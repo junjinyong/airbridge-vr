@@ -38,6 +38,8 @@ namespace AirBridge.VR
                 yaw = new InputAction("SurveyYaw", InputActionType.Value, expectedControlType: "Axis");
                 yaw.AddCompositeBinding("1DAxis")
                     .With("Negative", "<Keyboard>/leftArrow").With("Positive", "<Keyboard>/rightArrow");
+                yaw.AddBinding("<XRController>{RightHand}/primary2DAxis/x")
+                    .WithProcessor("axisDeadzone(min=0.2,max=0.95)");
                 yaw.Enable();
             }
             else

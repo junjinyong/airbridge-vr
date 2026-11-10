@@ -20,8 +20,12 @@ namespace AirBridge.UI
             if (Time.unscaledTime < nextRefresh)
                 return;
             nextRefresh = Time.unscaledTime + 0.2f;
+            bool quest = Application.platform == RuntimePlatform.Android && !Application.isEditor;
+            string controls = quest
+                ? "Left stick: move | Right stick L/R: turn, U/D: height | A: reset"
+                : "WASD: move | Left/Right: turn | Q/E: height | R: reset";
             string text = $"INJE / GANGWON  |  2 x 2 km  |  OSM + 30m DSM\n" +
-                $"WASD: move  |  Left/Right: turn  |  Q/E: height  |  R: reset\n" +
+                controls + "\n" +
                 $"E {p.x:0}m   N {p.z:0}m   Alt {p.y + heightfield.elevationOffset:0}m  |  " +
                 $"Detail tiles {streamer.LoadedTileCount}/9  |  {(streamer.IsBusy ? "STREAMING" : "READY")}\n" +
                 "© OpenStreetMap contributors / ODbL / openstreetmap.org/copyright\n" +

@@ -15,6 +15,7 @@ This project is being developed as the final team project for **Introduction to 
 
 별도 `Assets/_AirBridge/Scenes/GangwonMap.unity` 씬에는 **강원도 인제읍 2×2km의 OSM + 고도 데이터 지도 실험**이 있습니다. 가까운 상세 타일 최대 9개와 먼 지형을 구분해 로드합니다. [지도 실행 방법](docs/project/development.md#강원도-지도-데모)과 [데이터 출처·라이선스](data/NOTICE.md)를 확인하세요. 최종 임무 장소나 Quest 성능이 확정된 것은 아닙니다.
 지도에서는 **WASD 이동 / ←·→ 회전 / Q·E 높이 / R 위치·방향 초기화**로 조작합니다. WASD 이동은 회전한 시점의 수평 방향을 따릅니다.
+Quest에서는 **왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·상하 높이 / 오른쪽 A 초기화**입니다. [Quest PR 검증 안내](docs/project/development.md#지도-pr을-quest-3에서-검토할-때)에 따라 기기에서 지도 APK를 실행해 확인합니다.
 
 ## 처음 실행하기
 

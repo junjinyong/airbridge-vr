@@ -36,6 +36,7 @@ Local evidence is under ignored `Artifacts/`: `TestResults/playmode.xml`, `Diagn
 - Evidence checked on 2026-11-11: local `HEAD` and `origin/feat/unity-demo-bootstrap` matched that commit; the remote-tracking reflog recorded `update by push` at 03:30:27 KST. The working tree was clean before subsequent documentation updates.
 - The committed bootstrap includes source, scene/material assets and `.meta` files, package pins, project settings, tests, and documentation. Caches, personal settings, credentials, logs, and APK/build output are excluded from the shared content.
 - Live remote verification was attempted on 2026-11-11 but could not authenticate in the agent's terminal. PR creation and merge into `main` remain unverified. The recorded push evidence does not establish their current state; check authenticated GitHub or remote refs before reporting integration as complete.
+- The subsequent local/upstream map baseline was `a8cefbb` (`feat: add tiled Gangwon map with survey controls`). The user reported opening a PR and asking a teammate to validate on Quest 3 before merging. This is a user-reported review state, not a live GitHub query. That baseline has keyboard yaw only; the controller-yaw correction and its tests postdate it. Reviewers must receive the correction before checking controller rotation.
 
 ## Geographic prototype verification
 
@@ -51,8 +52,9 @@ The geographic prototype is subsequent work; the bootstrap sharing evidence abov
 | Rendered Game view | Passed: terrain, OSM roads/buildings, tile status and attribution visually inspected |
 | Survey translation/yaw separation and pose reset | Passed: keyboard arrows turn in place, W follows the changed heading, and R restores position and rotation |
 | Interactive survey yaw and updated controls display | Passed: frame 60 → 93, yaw 0 → 27.0 degrees, unchanged position; rendered capture inspected |
-| Full Unity Play Mode test suite | Passed: 4 tests, including the survey input integration test and the original keyboard demo |
-| Map-specific Android APK | Rebuilt with survey yaw: 67,420,582 bytes, 0 build errors; ARM64/OpenXR, min SDK 32 / target SDK 36 |
+| Full Unity Play Mode test suite | Passed: 5 tests, including keyboard and synthetic Touch-controller input, height sampling and actual tile replacement |
+| Touch-layout synthetic controller follow-up | Passed: movement, right-stick yaw/deadzone, height, and right A pose reset; no native OpenXR session is simulated |
+| Map-specific Android APK | Passed after controller-yaw fix: 67,423,818-byte APK, ARM64/OpenXR, minimum SDK 32 and target SDK 36; not executed on Quest |
 | Final GUI handoff after batch validation | Passed: saved map root open in edit mode, input enabled, 16 catalog entries, no missing scripts, Console errors 0 |
 | Quest memory, transition frame times, tracking and comfort | Not tested: headset unavailable |
 
@@ -61,6 +63,8 @@ Evidence: ignored `Artifacts/Geodata/generation.json`, `live-streaming.json`, `A
 The follow-up control suite is recorded in `Artifacts/TestResults/survey-controls-playmode.xml` (4 passed). The saved map scene and one-time generator both enable the survey input profile; geographic meshes were reused rather than regenerated.
 
 Interactive follow-up evidence is in `Artifacts/Geodata/survey-yaw.json` and `Artifacts/Captures/gangwon-map-yaw.png`. Pipeline HTTP response errors occurred during Play/domain-reload requests; the raw Editor log was retained locally, the connection recovered, and those known tool errors were cleared from the Console before handoff. See the development guide. These errors were separate from the passing keyboard integration test and Android build.
+
+The missing right-stick X/yaw binding is corrected after the shared map baseline. Android-specific controller instructions and a human Quest PR checklist are included in the follow-up. Configured bindings, synthetic controller events, a successful Android build, and actual headset operation are separate validation levels. The final passing controller suite is `Artifacts/TestResults/quest-controls-headless.xml` (5 passed); earlier fixture/debugging reports are not the final result. Directly constructing only the managed Touch class omitted the runtime XR descriptor layout, and a float delta was invalid for the bit-packed A control; the test now uses XR descriptor-based device creation and a correctly encoded state event. An intervening graphical batch run stalled before tests started and was terminated; the rerun used `-nographics -noaudio -job-worker-count 2`. This headless pass does not validate rendered output.
 
 ## Not implemented
 

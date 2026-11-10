@@ -1,17 +1,107 @@
 using System.Collections;
+using System.Collections.Generic;
 using AirBridge.Drone;
 using AirBridge.Environment.Geography;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Layouts;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using TouchController = UnityEngine.XR.OpenXR.Features.Interactions.OculusTouchControllerProfile.OculusTouchController;
 
 namespace AirBridge.Tests
 {
     public sealed class MapStreamingTests
     {
+        [UnityTest]
+        public IEnumerator TouchControllersDriveMovementYawHeightAndPoseReset()
+        {
+            yield return SceneManager.LoadSceneAsync("GangwonMap", LoadSceneMode.Single);
+            yield return null;
+            var rig = Object.FindFirstObjectByType<MapTileStreamer>().focus;
+            var movement = rig.GetComponent<WorkflowDemoDrone>();
+            Quaternion originalRotation = rig.rotation;
+            rig.position = new Vector3(0, 900, 0);
+            const string layout = "AirBridgeTestOculusTouch";
+            InputSystem.RegisterLayout<TouchController>(name: layout, matches: new InputDeviceMatcher()
+                .WithInterface("XRInputV1").WithProduct("AirBridgeTestTouch(Left|Right)"));
+            TouchController left = null, right = null;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            try
+            {
+                // XR descriptors supply the Axis2D/Stick child layout just as XR device discovery does.
+                // Instantiating only the bare managed Touch type omits this runtime-derived layout.
+                left = (TouchController)InputSystem.AddDevice(TouchDescription("Left"));
+                right = (TouchController)InputSystem.AddDevice(TouchDescription("Right"));
+                InputSystem.SetDeviceUsage(left, UnityEngine.InputSystem.CommonUsages.LeftHand);
+                InputSystem.SetDeviceUsage(right, UnityEngine.InputSystem.CommonUsages.RightHand);
+                Vector3 position = rig.position;
+                InputSystem.QueueDeltaStateEvent(left.thumbstick, Vector2.up);
+                yield return new WaitForSeconds(0.25f);
+                Assert.That(rig.position.z, Is.GreaterThan(position.z + 5), "Left stick must translate.");
+                InputSystem.QueueDeltaStateEvent(left.thumbstick, Vector2.zero);
+                yield return null;
+
+                position = rig.position;
+                InputSystem.QueueDeltaStateEvent(right.thumbstick, new Vector2(0.1f, 0));
+                yield return new WaitForSeconds(0.15f);
+                Assert.That(Quaternion.Angle(rig.rotation, originalRotation), Is.LessThan(0.1f), "Small stick drift must not turn.");
+                InputSystem.QueueDeltaStateEvent(right.thumbstick, Vector2.right);
+                yield return new WaitForSeconds(0.3f);
+                Assert.That(Mathf.DeltaAngle(originalRotation.eulerAngles.y, rig.eulerAngles.y), Is.GreaterThan(5), "Right stick X must turn.");
+                Assert.That(Vector3.Distance(rig.position, position), Is.LessThan(0.01f), "Turning alone must not translate or climb.");
+
+                Quaternion heading = rig.rotation;
+                InputSystem.QueueDeltaStateEvent(right.thumbstick, Vector2.up);
+                yield return new WaitForSeconds(0.25f);
+                Assert.That(rig.position.y, Is.GreaterThan(position.y + 5), "Right stick Y must change height.");
+                Assert.That(Quaternion.Angle(rig.rotation, heading), Is.LessThan(0.1f));
+                InputSystem.QueueDeltaStateEvent(right.thumbstick, Vector2.zero);
+                yield return null;
+                using (StateEvent.From(right, out var buttonEvent))
+                {
+                    // The binary A control is bit-packed, not a four-byte float delta.
+                    right.primaryButton.WriteValueIntoEvent(1f, buttonEvent);
+                    InputSystem.QueueEvent(buttonEvent);
+                }
+                yield return null;
+                Assert.That(Vector3.Distance(rig.position, movement.StartingPosition), Is.LessThan(0.01f), "Right A must reset position.");
+                Assert.That(Quaternion.Angle(rig.rotation, originalRotation), Is.LessThan(0.1f));
+            }
+            finally
+            {
+                string leftLayout = left?.layout, rightLayout = right?.layout;
+                if (left != null) InputSystem.RemoveDevice(left);
+                if (right != null) InputSystem.RemoveDevice(right);
+                if (leftLayout != null) InputSystem.RemoveLayout(leftLayout);
+                if (rightLayout != null) InputSystem.RemoveLayout(rightLayout);
+                InputSystem.RemoveLayout(layout);
+                InputSystem.settings.backgroundBehavior = previousBackground;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
+#endif
+            }
+        }
+
+        private static InputDeviceDescription TouchDescription(string hand)
+        {
+            var descriptor = new XRDeviceDescriptor { inputFeatures = new List<XRFeatureDescriptor> {
+                new XRFeatureDescriptor { name = "thumbstick", featureType = FeatureType.Axis2D },
+                new XRFeatureDescriptor { name = "primaryButton", featureType = FeatureType.Binary }
+            } };
+            return new InputDeviceDescription { interfaceName = "XRInputV1", manufacturer = "AirBridgeTest",
+                product = "AirBridgeTestTouch" + hand, capabilities = descriptor.ToJson() };
+        }
+
         [UnityTest]
         public IEnumerator SurveyArrowsTurnWithoutTranslatingAndWUsesHeadingAndRResetsPose()
         {
