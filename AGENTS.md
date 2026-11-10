@@ -38,9 +38,10 @@ Location: `docs/project/`
 
 - `proposal.pdf` — Original AirBridge project proposal
 - `requirements.md` — Current project requirements
-- `architecture.md` — System design
-- `decisions.md` — Accepted architectural decisions
-- `status.md` — Current implementation status and pending work
+- [development.md](docs/project/development.md) — Onboarding, human-agent control handoffs, commands, and troubleshooting; read before environment setup, Editor automation, tests, or builds.
+- [architecture.md](docs/project/architecture.md) — Current system design; read before changing component boundaries or dependencies.
+- [decisions.md](docs/project/decisions.md) — Accepted architectural decisions; read before proposing or revising a design choice.
+- [status.md](docs/project/status.md) — Implementation and verification status; read before planning work or reporting what is complete.
 
 Read only the materials relevant to the current task unless broader context is necessary.
 
@@ -64,7 +65,7 @@ Distinguish confirmed requirements from suggestions, assumptions, and experiment
 - Language: C#
 - VR target: Meta Quest 3
 - Build target: Android
-- Rendering pipeline: URP (planned)
+- Rendering pipeline: URP
 - Version control: Git / GitHub
 
 Read `ProjectSettings/ProjectVersion.txt` for the actual Unity Editor version.
@@ -72,6 +73,71 @@ Read `ProjectSettings/ProjectVersion.txt` for the actual Unity Editor version.
 Inspect `Packages/manifest.json` before assuming a package or XR framework is installed.
 
 Do not invent existing components, package dependencies, or completed features.
+
+### Human-Agent Unity Development Workflow
+
+The user continues to give natural-language instructions in **Codex CLI** and can open **Unity Editor** alongside it to inspect, edit, and play the project. The agent uses **Unity CLI** as an execution tool; the user does not need to move the conversation to Unity CLI or routinely run its commands themselves.
+
+Tool roles:
+
+- **Codex CLI**: The conversation and coding agent that reads project context, edits files, invokes tools, and interprets results.
+- **Official Unity CLI**: A separate command-line program that the agent uses to manage projects and send commands to Unity.
+- **Unity Pipeline package**: The project-side integration that lets Unity CLI communicate with a running Unity Editor.
+- **Unity Editor**: The shared environment in which changes take effect and the user can inspect scenes and play the simulator.
+
+Prefer the official Unity CLI and Unity Pipeline integration for interactive development with a running Editor. MCP is an optional connection protocol, not a requirement for this workflow. Evaluate additional integrations or custom tooling only when the official tools do not cover a concrete need.
+
+Distinguish Unity CLI commands such as `unity command` from launching the Unity Editor executable with arguments such as `-batchmode` and `-executeMethod`. The former can target an already running Editor through Pipeline; the latter starts a separate Editor process.
+
+### Implementation and Feedback Loop
+
+1. Inspect the repository state, relevant requirements, Unity version, and package manifest. If the Unity project has not been created yet, explicitly identify setup as pending rather than assuming it exists.
+2. Check the installed Unity CLI's `--help` and connection status. Verify that commands target this project and the intended Editor instance. Discover the commands actually exposed by that connection instead of assuming a tool or capability is available.
+3. Implement the requested change in code and assets. Use supported Editor commands or Unity Editor APIs for scene and prefab changes, preserving `.meta` files and GUID references.
+4. Wait for asset import and script compilation to finish, then perform the relevant checks: automated tests, Play Mode execution, scene or component inspection, and rendered image capture when visual behavior matters. Run the project through Unity where accessible rather than stopping at source inspection.
+5. Inspect logs and results, correct issues, and repeat the affected checks. If a check cannot be automated or a required connection is unavailable, state the limitation and provide a concrete manual verification procedure.
+6. Hand the result back to the user with the scene or asset location, how to run it, controls, expected behavior, and what was actually verified. Incorporate the user's direct playtesting feedback into the next iteration.
+
+The agent handles routine commands and debugging within the authorized task. Human involvement is appropriate for account sign-in or license prompts, direct assessment of usability and control feel, and physical Quest testing when those steps are needed.
+
+### Editor Coordination and Verification Limits
+
+- The user and agent work with the same project sources and assets. Coordinate scene edits and Play Mode control so they do not interfere with each other, and preserve the user's unsaved work.
+- Make control handoffs explicit in commentary: say when automated verification starts, whether it will operate Play Mode or restart the Editor, and when the Editor is handed back. Routine work within the authorized task does not require approval for every command, but the user must be able to tell whose turn it is.
+- After handing the Editor back, the user may explore, test, and edit independently; do not imply they must wait for agent instructions. The agent does not monitor or operate the Editor between requests.
+- When requesting a human playtest, give the scene, steps, expected behavior, and useful feedback to return. Until the user finishes or hands control back, avoid Play/Stop, scene changes, Editor shutdown, and source edits that trigger a disruptive reload. Continue independent documentation or other non-interfering work where useful.
+- Prefer the already open Editor for the next task. Before an operation that interrupts an active human session, coordinate completion and protect unsaved work. Announcing an interruption does not establish that an actively testing user has finished. Explain why a restart or batch run is needed; repeated opening and closing is not the normal iteration loop.
+- With Pipeline connected, keep using the running Editor where practical; it does not need to be closed for each agent action. Agent access does not imply desktop mouse or keyboard control: rely on the commands and APIs actually available.
+- A separate batch Editor cannot open the same project while its GUI Editor has it open. For batch tests or builds, coordinate a saved-and-closed Editor or use an isolated working copy. Do not bypass the project lock or discard unsaved work.
+- Retain batch execution for reproducible tests, builds, and suitable rendering tasks. Graphics-disabled execution (`-nographics`) does not verify rendered output or visual quality.
+- Distinguish host tool installation, project package configuration, a working Editor connection, successful compilation, runtime behavior, and device validation. An installed CLI or a successful temporary-project probe does not prove AirBridge integration works.
+- Keep shared setup instructions reproducible. Avoid hard-coding a developer's absolute installation paths or credentials in committed files; obtain project versions from project settings and document any required local configuration.
+
+### Development without a Headset
+
+- Keep a documented PC-playable scene and controls so both the user and agent can exercise the core scenario without Quest hardware. Share drone, payload, battery, and mission logic between PC and VR input paths.
+- Use XR input simulation when supported by the installed packages and development platform. Do not assume a particular simulator supports the host operating system.
+- Report PC and simulated-input checks separately from physical Quest 3 checks. Headset tracking, VR comfort, on-device performance, and the Android build's behavior still require device validation.
+
+Official integration references:
+
+- [Unity CLI reference](https://docs.unity.com/en-us/unity-cli/reference)
+- [Unity Pipeline package](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package)
+
+### Existing Project and Workflow Demo
+
+- This repository root is the Unity project. Read [development.md](docs/project/development.md) for onboarding, commands, output paths, and troubleshooting, and [status.md](docs/project/status.md) for the actual verification state. Read [architecture.md](docs/project/architecture.md) and [decisions.md](docs/project/decisions.md) before changing the bootstrap design.
+- New contributors clone and open the existing project; do not create another project or rerun initialization. The committed demo is `Assets/_AirBridge/Scenes/WorkflowDemo.unity`. The one-time `WorkflowDemoSetup.Initialize` generator refuses to overwrite it and must not be made to run automatically on import.
+- The demo uses primitives and generated materials. Do not download heavy sample projects, art packs, or geographic data to validate the development workflow. Required code/rendering/XR packages are distinct from optional content downloads.
+- Keep the runtime independent of agent commands. PC keyboard and OpenXR controller bindings feed the same movement component; desktop XR initialization is disabled, while Android is configured for Quest. `Assets/XR/` is package-managed shared configuration; project-owned code and assets belong under `Assets/_AirBridge/`.
+- Discover live commands for the installed Pipeline version. Before automated Play verification, enable background ticking when available, wait for domain-reload reconnection, prove that frames advance within the same Play session and test actual behavior, inspect Console errors, and inspect a rendered capture. Check that both samples are playing and refer to the same scene instance; a counter reset after stopping or reloading is not evidence of a frozen runtime. Restore temporary ticking settings afterward. A static screenshot or a Play-state flag alone is not runtime proof.
+- Frame ticking and input focus are separate. For virtual-input tests in an unfocused Editor, use temporary Input System routing overrides and restore them afterward; do not make normal gameplay consume keyboard input from other application windows.
+- Use `Artifacts/` for local logs, captures, test reports, and builds; it is ignored by Git. Do not commit caches, transient Editor connection descriptors, personal tool configuration, or credentials.
+- Keep Android builds working from the beginning, even without a headset. Record a built APK separately from real Quest execution. Obtain an early Quest test before substantial environment or XR interaction work; do not claim tracking, comfort, controller behavior or device performance from PC tests.
+- On CLI failures, distinguish C# compilation/Safe Mode, a wrong project target, a reload in progress, sandbox/cache/IPC restrictions, and missing local SDK modules before rebuilding the project or introducing replacement tooling. Preserve manual Editor operation if agent integration is unavailable.
+- For unexplained process termination, inspect host memory and system termination logs. The initial laptop's `earlyoom` killed Android build Editors; this was a local resource failure. Clean up only helper processes proven to belong to the current failed task, coordinate any cleanup of the user's other apps, and do not disable system protection or commit host-specific workarounds as shared project requirements.
+- A stale project lock can be inherited by Hub/helper processes even after an Editor failure. Verify the actual lock owners and protect unsaved work; restart only the confirmed stale owners instead of deleting the lock or repeatedly launching more Editors. Keep verified host-only launch workarounds in the troubleshooting guide, separate from shared build settings.
+- Unity launch logs can include account identifiers or access tokens. Inspect and redact logs before quoting or sharing them; keep raw logs under ignored local output and report only the relevant sanitized evidence.
 
 ## 4. Code Organization
 
@@ -149,6 +215,37 @@ Prioritize a coherent, working simulation over unnecessary realism.
 - Update relevant documentation when architecture or behavior changes.
 - Use pull requests for integration when practical.
 
+### Supporting Team Members with Different Experience
+
+- Expect different levels of familiarity with the project, Git, Unity, and agent-assisted development. Do not assume that another contributor has read this conversation, knows the terminology, or has completed the same local setup.
+- Use a friendly, patient tone. When experience is unknown, give enough context for a beginner to follow, briefly explain unfamiliar terms on first use, and adapt as the contributor becomes comfortable. Treat questions and unexpected results as useful feedback; do not make someone feel at fault for unfamiliar tools.
+- Explain the purpose of a change, why the proposed approach helps, its trade-offs, and its effect on teammates in clear, respectful language. Distinguish project requirements from recommendations and optional conveniences; build agreement through concrete reasoning rather than treating an agent's preference as authoritative.
+- Adjust the level of explanation to the contributor. When human action is needed, say who acts next, name the application and relevant window or menu, give a short sequence of manageable steps, describe the expected result, and explain what feedback to return. Make clear whether the user should act or wait while the agent continues. Avoid unexplained jargon or repeatedly teaching basics to an experienced teammate.
+- Keep users informed during long operations and before visible Editor changes, following the control handoffs in Section 3. Explain whether opening, closing, recompiling, or restarting is planned verification or recovery from a problem. At handoff, state the current Editor state and the user's next step so a beginner does not have to guess.
+- Perform routine tool operations and checks within the authorized task rather than passing avoidable setup or debugging work to the user. Request human help for steps that need their account, judgment, device, or active editing session, and explain why their involvement is needed.
+- The Codex CLI workflow in Section 3 is the default for this agent's collaboration with the user. Other contributors may work manually in Unity or use another compatible agent or editor; do not require everyone to adopt the same AI client or personal tooling.
+- Put reusable onboarding, run instructions, controls, and troubleshooting in the README or relevant project documentation. Preserve team knowledge in the repository rather than relying on individual chats or one developer's memory.
+
+### Shared Repository Content and Local Environment
+
+Classify files by their role and contents before adding, modifying, staging, or committing them. A file being generated, hidden, or located inside the repository does not by itself determine whether it belongs in Git.
+
+| Category | Examples and handling |
+| --- | --- |
+| Shared project content | Track project source and required assets with their `.meta` files, scenes and prefabs, `Packages/manifest.json`, `Packages/packages-lock.json`, and relevant `ProjectSettings/` files. Also track project documentation, portable tooling, and sanitized configuration templates. |
+| Personal or machine-specific state | Keep installed Editor/CLI binaries, SDK/NDK/JDK installations, absolute installation paths, account sessions, license data, credentials, signing keys, device identifiers, transient connection ports, and personal Codex/Unity CLI/MCP settings local. Do not copy this state into shared project configuration. |
+| Reproducible caches and working output | Normally exclude `Library/`, `Temp/`, `Obj/`, `Logs/`, `UserSettings/`, IDE-generated files, build output, and routine test reports or captures. Required runtime assets are shared project content even when produced by a generator. |
+| Large source data and deliverables | Choose Git, Git LFS, or external storage deliberately according to size, licensing, and team needs. Document provenance, retrieval, and generation steps; do not add large datasets or build/video artifacts to ordinary Git history by default. |
+
+- Treat the committed Editor version, package manifest and lockfile, and shared project settings as the reproducible project definition. Do not change them merely to match one developer's installed tools; explain and coordinate changes that affect the team.
+- Treat project package configuration and each person's tool installation, authentication, and Editor connection as separate setup steps. A fresh clone does not inherit another developer's working local environment. Check the current machine and connection instead of assuming prior validation applies to everyone.
+- Prefer repository-relative paths and portable tool discovery. When local overrides are necessary, document them, provide a sanitized example where useful, and ensure the actual local override is excluded from Git. Never put real secrets in example files.
+- Share project-scoped agent or MCP configuration only when its contents are portable, non-secret, and intended for the team. Review its contents rather than copying an entire personal configuration directory or assuming every agent configuration file must be shared.
+- Review the tracked files, diff, and actual ignore behavior before staging or committing. `.gitignore` does not stop tracking a file already in Git. Identify accidental machine-specific changes and keep unrelated user work intact; avoid indiscriminate staging.
+- In setup and handoff reports, distinguish changes committed or intended for Git from local environment changes and remaining per-user actions. State which machine, platform, and execution mode were verified without presenting local success as team-wide validation.
+
+### Completion Reports
+
 When reporting completed work, include:
 
 - What changed
@@ -213,6 +310,14 @@ Avoid prioritizing optional visual features at the expense of completing the cor
 - Do not assume proposed features have been implemented.
 - Keep code and documentation consistent.
 - Clearly communicate uncertainty and incomplete verification.
+
+### Maintaining These Instructions
+
+- Prefer a single root `AGENTS.md` while it remains reasonably readable. Do not split it merely because another section is added or an arbitrary line count is reached. Consider splitting when substantial specialized procedures or repetition make the shared rules difficult to find.
+- If splitting helps, keep project context, essential rules that apply to every task, source-of-truth priorities, collaboration expectations, and a document index in the root `AGENTS.md`. Move detailed guidance by topic into clearly named Markdown files under `docs/project/`, reusing existing guides such as `development.md` where appropriate.
+- In the same change, update the Project Documentation index in Section 2 with a repository-relative Markdown link, a short description, and an explicit condition for when each extracted document must be read. A file path alone is not a sufficient handoff. Agents must open the applicable linked documents before that work; do not assume linked files are loaded automatically with `AGENTS.md`.
+- Move detailed instructions rather than maintaining duplicate copies. Leave a concise summary and reading trigger in the root, state the extracted document's scope, and preserve the meaning and priority of the original rules. Keep onboarding and procedures consistent with the code and other shared documents.
+- After reorganizing, check that links resolve, applicable rules remain discoverable from the root, and no requirements were lost or contradicted. Report what moved and where contributors should look.
 
 The ultimate objective is a complete, reproducible, collaborative Unity VR project that meets the course requirements.
 
