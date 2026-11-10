@@ -126,3 +126,7 @@ InitTestScene*.unity*
 # Local validation output (logs, captures, reports, builds)
 /Artifacts/
 
+# Downloaded geographic source snapshots; processed demo inputs remain shared.
+/data/raw/
+__pycache__/
+

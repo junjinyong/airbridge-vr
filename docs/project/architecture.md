@@ -1,11 +1,11 @@
 # Current architecture
 
-This describes the workflow demo, not a completed emergency-delivery simulator.
+This describes the workflow and bounded geographic prototypes, not a completed emergency-delivery simulator.
 
 ## Runtime
 
-- `Drone/WorkflowDemoDrone.cs`: A bounded kinematic object controlled through `SetMoveInput`. It does not model thrust, collision, battery, or payload effects.
-- `VR/WorkflowDemoInput.cs`: Input System actions map keyboard and OpenXR controller input to the same movement component. Keyboard and controller details stay out of movement logic.
+- `Drone/WorkflowDemoDrone.cs`: Bounded kinematic movement and yaw through `SetMoveInput`/`SetYawInput`, with optional heading-relative translation and pose reset. It does not model thrust, collision, battery, or payload effects.
+- `VR/WorkflowDemoInput.cs`: Input System actions map keyboard and OpenXR controller input to the same movement component. The survey profile uses WASD movement and separate left/right arrow yaw; the original workflow profile retains arrow translation. Keyboard and controller details stay out of movement logic.
 - `VR/WorkflowDemoView.cs`: Selects the desktop camera in the Editor/desktop player and the XR Origin in the Android player. Android selection alone does not prove a headset is tracking.
 - `UI/WorkflowDemoReadout.cs`: Updates position and elapsed-time text on a world-space Canvas.
 - `Scenes/WorkflowDemo.unity`: One shared lightweight scene containing primitive geometry, generated materials, both view configurations, and the input driver.
@@ -22,3 +22,14 @@ The runtime assembly references Input System and uGUI, not Unity Editor or the a
 - `Artifacts/`: Ignored local build, log, report, and screenshot output.
 
 Editor and test assemblies are separate from runtime code. Future mission logic should use common state/data without depending on a keyboard, a particular XR controller, or agent tools. Do not assume the current kinematic demo is a production drone-control interface.
+
+## Geographic prototype
+
+- `Environment/Geography/MapHeightfield.cs`: Small local metric heightfield retained for survey clearance and coordinate context.
+- `Environment/Geography/MapTileStreamer.cs`: Sequential additive scene loading for a 3×3 detail window, with explicit eviction and unused-asset cleanup. The root holds scene paths rather than detailed mesh references.
+- `UI/MapSurveyStatus.cs`: Survey clearance, live tile status, and source attribution. The survey rig reuses the existing input/movement components with separate map-scale bounds; it does not add flight physics.
+- `Editor/GangwonMapSetup.cs` and `GeographicMeshBuilder.cs`: Offline input import, terrain/road/building baking, coarse backgrounds, scene creation, and map-only Android build. Runtime needs no GIS parser or network connection.
+- `Scenes/GangwonMap.unity` and `Scenes/GangwonTiles/`: One root and 16 independently loadable detail scenes. Coarse terrain is always resident; detailed scene residency is capped at nine.
+- `tools/geodata/` and `data/`: Reproducible source conversion, small shared processed inputs, source checksums and licence notices; downloaded originals are ignored.
+
+See [geodata.md](geodata.md) for the coordinate contract, source limitations, memory ownership, and scaling constraints. This map is a separate experimental scene; it is not yet integrated with missions, collisions, or validated Quest interactions.

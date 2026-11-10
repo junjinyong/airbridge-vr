@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-11-11. Results below describe the local bootstrap session, not all contributors' environments.
+Updated: 2026-11-11. Results below describe local bootstrap and geographic-prototype checks, not all contributors' environments.
 
 ## Implemented
 
@@ -10,8 +10,9 @@ Updated: 2026-11-11. Results below describe the local bootstrap session, not all
 - Shared movement code with PC keyboard and Quest controller bindings; desktop and Android XR views in the same scene.
 - Android ARM64/IL2CPP configuration with OpenXR, Meta Quest support, Touch profile, and Vulkan.
 - Reproducible build entry points and a Play Mode input integration test.
+- A separate 2×2km Inje-eup OSM/DEM map prototype with offline conversion, data provenance/licence notices, 16 geographic tiles, a nine-tile detail window, coarse terrain backgrounds, and a map-specific build entry point. See [geodata.md](geodata.md).
 
-## Verification
+## Bootstrap verification
 
 | Check | Result |
 | --- | --- |
@@ -26,14 +27,47 @@ Updated: 2026-11-11. Results below describe the local bootstrap session, not all
 
 Local setup findings: failed Android attempts were terminated by the laptop's `earlyoom` memory monitor, confirmed in system logs. Task-owned orphan compiler processes were cleaned up and the user freed other apps; the subsequent Android build completed with zero build errors in about five minutes using `-job-worker-count 2`. A GUI audio-initialization crash was bypassed locally with `-force-glcore -noaudio -job-worker-count 2`; this does not validate audio. A stale project lock was held by Hub/helper processes after an earlier Editor failure; restarting those confirmed lock holders released it without deleting the lock file. See the development guide for recovery steps.
 
-Local evidence is under ignored `Artifacts/`: `TestResults/playmode.xml`, `Diagnostics/workflow-check.json`, `Captures/workflow-demo.png`, and `Builds/Android/AirBridgeDemo.apk`. The Editor was left connected in edit mode with the saved demo scene open. These results are from the working tree on `feat/unity-demo-bootstrap`; the initial changes have not yet been committed or pushed.
+Local evidence is under ignored `Artifacts/`: `TestResults/playmode.xml`, `Diagnostics/workflow-check.json`, `Captures/workflow-demo.png`, and `Builds/Android/AirBridgeDemo.apk`. At the end of bootstrap validation, the Editor was left connected in edit mode with the saved demo scene open. These checks were performed on the working tree subsequently recorded in bootstrap commit `d556947`; they were not rerun merely because the commit was pushed.
+
+## Repository sharing
+
+- Repository: [junjinyong/airbridge-vr](https://github.com/junjinyong/airbridge-vr).
+- Bootstrap baseline: [d556947](https://github.com/junjinyong/airbridge-vr/commit/d5569471eb75b4b19268f767341ead69f7e3c376), `feat: bootstrap Unity project with PC demo and Quest build setup`, on `feat/unity-demo-bootstrap`.
+- Evidence checked on 2026-11-11: local `HEAD` and `origin/feat/unity-demo-bootstrap` matched that commit; the remote-tracking reflog recorded `update by push` at 03:30:27 KST. The working tree was clean before subsequent documentation updates.
+- The committed bootstrap includes source, scene/material assets and `.meta` files, package pins, project settings, tests, and documentation. Caches, personal settings, credentials, logs, and APK/build output are excluded from the shared content.
+- Live remote verification was attempted on 2026-11-11 but could not authenticate in the agent's terminal. PR creation and merge into `main` remain unverified. The recorded push evidence does not establish their current state; check authenticated GitHub or remote refs before reporting integration as complete.
+
+## Geographic prototype verification
+
+The geographic prototype is subsequent work; the bootstrap sharing evidence above applies only to `d556947`. Consult Git history for publication of later changes.
+
+| Check | Result |
+| --- | --- |
+| Actual bounded source acquisition | Passed: approximately 19MB DEM and 1.4MB OSM; no full-province download |
+| Coordinate, clipping, height-inference, and missing-node Python tests | Passed: 5 tests |
+| Offline regeneration and processed checksums | Passed: byte-identical output; about 255KB shared JSON |
+| Unity compilation and scene/mesh generation | Passed: 16 tiles, 86 building footprints, 0 skipped roofs; generated asset folder about 3.9MB |
+| Live Editor frame progression and tile eviction | Passed: frame 44 → 75 in one Play session; southwest detail unloaded, northeast loaded; peak 9 detail scenes, unused-asset release performed |
+| Rendered Game view | Passed: terrain, OSM roads/buildings, tile status and attribution visually inspected |
+| Survey translation/yaw separation and pose reset | Passed: keyboard arrows turn in place, W follows the changed heading, and R restores position and rotation |
+| Interactive survey yaw and updated controls display | Passed: frame 60 → 93, yaw 0 → 27.0 degrees, unchanged position; rendered capture inspected |
+| Full Unity Play Mode test suite | Passed: 4 tests, including the survey input integration test and the original keyboard demo |
+| Map-specific Android APK | Rebuilt with survey yaw: 67,420,582 bytes, 0 build errors; ARM64/OpenXR, min SDK 32 / target SDK 36 |
+| Final GUI handoff after batch validation | Passed: saved map root open in edit mode, input enabled, 16 catalog entries, no missing scripts, Console errors 0 |
+| Quest memory, transition frame times, tracking and comfort | Not tested: headset unavailable |
+
+Evidence: ignored `Artifacts/Geodata/generation.json`, `live-streaming.json`, `Artifacts/Captures/gangwon-map.png`, `Artifacts/TestResults/gangwon-playmode.xml`, and `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk`. Caches, raw downloads, and build/test output are local. The map has schematic widths, inferred building heights, a surface-model terrain, no colliders, and no mission integration; scene activation and asset cleanup may hitch. A nine-scene limit does not establish an on-device memory or frame-time budget. The APK uses the bootstrap app identifier and replaces that demo when installed on the same device.
+
+The follow-up control suite is recorded in `Artifacts/TestResults/survey-controls-playmode.xml` (4 passed). The saved map scene and one-time generator both enable the survey input profile; geographic meshes were reused rather than regenerated.
+
+Interactive follow-up evidence is in `Artifacts/Geodata/survey-yaw.json` and `Artifacts/Captures/gangwon-map-yaw.png`. Pipeline HTTP response errors occurred during Play/domain-reload requests; the raw Editor log was retained locally, the connection recovered, and those known tool errors were cleared from the Console before handoff. See the development guide. These errors were separate from the passing keyboard integration test and Android build.
 
 ## Not implemented
 
-Emergency scenarios, supply selection and handover, reviewed first-aid guidance, payload/battery simulation, validated drone physics, and geographic environment data are not part of this bootstrap demo.
+Emergency scenarios, supply selection and handover, reviewed first-aid guidance, payload/battery simulation, validated drone physics, and a mission-ready geographic environment are not implemented. The geographic work is a bounded inspection prototype.
 
 ## Next milestones
 
-1. Review and commit the bootstrap, then have another teammate follow the onboarding instructions from a fresh clone.
-2. Install the small APK on a borrowed Quest 3 and test tracking, controller bindings, stereoscopic rendering and readability.
+1. Confirm the PR/`main` integration state and integrate the bootstrap if still pending; have another teammate follow the onboarding instructions from a fresh clone of the shared project branch.
+2. Install the APKs on a borrowed Quest 3 and test tracking, controls, stereo rendering, readability, map memory/transition frame times, and comfort before expanding the geographic scope.
 3. Establish a minimal end-to-end mission before increasing environment detail or simulation scope.

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "region": "Inje-eup, Inje-gun, Gangwon, South Korea",
+  "boundsWgs84": [
+    128.15860400176646,
+    38.05999081102999,
+    128.1813959982335,
+    38.078009188970015
+  ],
+  "centerWgs84": [
+    128.17,
+    38.069
+  ],
+  "areaMeters": [
+    2000.0,
+    2000.0
+  ],
+  "osmSource": "osm-api",
+  "osmQuery": null,
+  "osmBaseTimestamp": null,
+  "sources": [
+    {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N38_00_E128_00_DEM/Copernicus_DSM_COG_10_N38_00_E128_00_DEM.tif",
+      "retrievedUtc": "2026-11-10T18:50:35.519891+00:00",
+      "bytes": 18904152,
+      "sha256": "ef70790d1e4c889f6a0965b7f39fb8627e5682ddad7cc893cf61084af8c7c012"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=128.15860400176646%2C38.05999081102999%2C128.1813959982335%2C38.078009188970015",
+      "retrievedUtc": "2026-11-10T18:58:52.171162+00:00",
+      "bytes": 1356152,
+      "sha256": "206d3a0c2388ebe9b022a5885ac4a05460fedb1b76e78880a0fb95758f3d7e6f"
+    }
+  ],
+  "osmLicense": "ODbL-1.0",
+  "demLicense": "Copernicus DEM GLO-30 Full, Free & Open",
+  "counts": {
+    "roadAndWaterSegments": 1084,
+    "buildings": 86,
+    "inferredBuildingHeights": 80
+  },
+  "outputs": {
+    "heightmap.json": "824560a0e1fb1815ae8e9e27b7b5e8efa002803ed54a743d96c22657307dd266",
+    "features.json": "9e7c6072feaca16883bccfbf55ab4633a5983b4e70a4262a85e90734f8632d43"
+  }
+}

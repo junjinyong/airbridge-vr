@@ -38,12 +38,21 @@ Location: `docs/project/`
 
 - `proposal.pdf` — Original AirBridge project proposal
 - `requirements.md` — Current project requirements
-- [development.md](docs/project/development.md) — Onboarding, human-agent control handoffs, commands, and troubleshooting; read before environment setup, Editor automation, tests, or builds.
-- [architecture.md](docs/project/architecture.md) — Current system design; read before changing component boundaries or dependencies.
-- [decisions.md](docs/project/decisions.md) — Accepted architectural decisions; read before proposing or revising a design choice.
-- [status.md](docs/project/status.md) — Implementation and verification status; read before planning work or reporting what is complete.
+- [README.md](README.md) — Human-facing introduction and quick start (Korean/English permitted); read when explaining the project or helping a new contributor start.
+- [development.md](docs/project/development.md) — Human-facing onboarding, human-agent control handoffs, commands, GitHub workflow, and troubleshooting (Korean/English permitted); read before environment setup, Editor automation, tests, builds, or contributor onboarding.
+- [architecture.md](docs/project/architecture.md) — Shared technical context for agents and maintainers (English); read before changing component boundaries or dependencies.
+- [decisions.md](docs/project/decisions.md) — Accepted decisions and agent context (English); read before proposing or revising a design choice.
+- [status.md](docs/project/status.md) — Implementation, verification, and repository-sharing context for agents and maintainers (English); read before planning work or reporting what is complete or shared.
+- [geodata.md](docs/project/geodata.md) — Geographic data, coordinates, tile streaming, and limitations for agents and maintainers (English); read before changing map data or loading behavior. [data/README.md](data/README.md) is the human-facing regeneration guide (Korean/English permitted); [data/NOTICE.md](data/NOTICE.md) contains English data licence notices.
 
 Read only the materials relevant to the current task unless broader context is necessary.
+
+### Documentation Language
+
+- Write LLM-facing instructions and context documents in English. This includes `AGENTS.md`, any extracted agent instructions, and the current architecture, decisions, and status documents.
+- Human-facing documents such as `README.md` and `development.md` may use Korean, English, or a mixture, choosing clear wording for the team. Classify a document by its primary audience and purpose; an agent reading a human-facing guide does not make that guide English-only.
+- For new or extracted documents, identify the audience and language in the index above. Preserve actual code identifiers, commands, paths, UI labels, source quotations, and original reference materials where translation would change their meaning.
+- This policy governs repository documentation. Continue user-facing conversation and handoff instructions in the user's preferred language.
 
 ### Source-of-Truth Rules
 
@@ -179,7 +188,7 @@ A C# script compiling successfully does not prove that the Unity scene or VR int
 
 The team is considering an OSM/DEM-based environment using geographic data from Gangwon Province.
 
-This approach is exploratory and may be adjusted.
+An initial bounded Inje-eup prototype exists; the final mission location and extent remain exploratory. Read [geodata.md](docs/project/geodata.md) before extending it. Preserve the offline pipeline, source provenance, attribution, and the distinction between coarse backgrounds, detailed tile residency, and actual measured device memory. Do not treat LOD or object visibility as automatic memory streaming.
 
 If geographic data is used:
 
@@ -214,6 +223,14 @@ Prioritize a coherent, working simulation over unnecessary realism.
 - Preserve existing public interfaces unless changes are justified and coordinated.
 - Update relevant documentation when architecture or behavior changes.
 - Use pull requests for integration when practical.
+
+### GitHub Sharing and Verification
+
+- Distinguish a local commit, a push to a remote branch, a pull request, and a merge into the integration branch. Explain these stages when helping inexperienced contributors; pushing a feature branch does not establish that `main` contains it.
+- Discover the remote and branch from Git rather than assuming a repository URL or branch state. Verify live remote refs and PR/merge state through available authenticated tools when needed. Local remote-tracking refs and an `update by push` reflog entry provide evidence of an earlier push, not a fresh remote query or PR/merge verification.
+- Record meaningful sharing milestones in `status.md` with the baseline commit, branch, verification date, evidence, and unresolved checks. Replace obsolete setup statements such as "not committed or pushed" once the evidence changes. Keep historical validation results tied to the code that was tested; a push alone is not a new test run.
+- If remote authentication is unavailable, report what local evidence establishes and what remains unverified. Keep credentials local and do not ask contributors to paste tokens into chat or documentation.
+- Follow the user's existing authorization for commits, pushes, and merges. A documentation-update or status-check request alone does not establish publication authorization. Report local edits and remaining publication steps clearly.
 
 ### Supporting Team Members with Different Experience
 
@@ -315,7 +332,7 @@ Avoid prioritizing optional visual features at the expense of completing the cor
 
 - Prefer a single root `AGENTS.md` while it remains reasonably readable. Do not split it merely because another section is added or an arbitrary line count is reached. Consider splitting when substantial specialized procedures or repetition make the shared rules difficult to find.
 - If splitting helps, keep project context, essential rules that apply to every task, source-of-truth priorities, collaboration expectations, and a document index in the root `AGENTS.md`. Move detailed guidance by topic into clearly named Markdown files under `docs/project/`, reusing existing guides such as `development.md` where appropriate.
-- In the same change, update the Project Documentation index in Section 2 with a repository-relative Markdown link, a short description, and an explicit condition for when each extracted document must be read. A file path alone is not a sufficient handoff. Agents must open the applicable linked documents before that work; do not assume linked files are loaded automatically with `AGENTS.md`.
+- In the same change, update the Project Documentation index in Section 2 with a repository-relative Markdown link, a short description, its audience and language, and an explicit condition for when each extracted document must be read. A file path alone is not a sufficient handoff. Agents must open the applicable linked documents before that work; do not assume linked files are loaded automatically with `AGENTS.md`.
 - Move detailed instructions rather than maintaining duplicate copies. Leave a concise summary and reading trigger in the root, state the extracted document's scope, and preserve the meaning and priority of the original rules. Keep onboarding and procedures consistent with the code and other shared documents.
 - After reorganizing, check that links resolve, applicable rules remain discoverable from the root, and no requirements were lost or contradicted. Report what moved and where contributors should look.
 
