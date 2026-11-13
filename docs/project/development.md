@@ -39,7 +39,7 @@
 
 ## Codex CLI와 Unity CLI의 역할
 
-사용자는 Codex CLI에 자연어로 요청하고 Unity Editor에서 결과를 확인합니다. 에이전트가 별도 프로그램인 공식 Unity CLI를 호출하며, 프로젝트의 `com.unity.pipeline` 패키지가 실행 중인 Editor와 통신합니다. 대화 장소를 Unity CLI로 옮기거나 모든 팀원이 같은 AI 도구를 쓸 필요는 없습니다. 수동 Unity 개발도 지원합니다.
+사용자는 Codex CLI에 자연어로 요청하고 Unity Editor에서 결과를 확인합니다. 에이전트가 별도 프로그램인 공식 Unity CLI를 호출하며, 프로젝트의 `com.unity.pipeline` 패키지가 실행 중인 Editor와 통신합니다. 패키지의 역할과 지원 명령은 [공식 Unity Pipeline 문서](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package)를 참고합니다. 대화 장소를 Unity CLI로 옮기거나 모든 팀원이 같은 AI 도구를 쓸 필요는 없습니다. 수동 Unity 개발도 지원합니다.
 
 Unity CLI는 사용하는 사람의 PC에 별도 설치합니다. 아래는 macOS/Linux 셸 예시이며 Windows에서는 해당 셸의 경로·인용 방식을 사용합니다. 설치·명령 세부는 [공식 Unity CLI 안내](https://docs.unity.com/en-us/unity-cli/reference)를 참고합니다.
 
