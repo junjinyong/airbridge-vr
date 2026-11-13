@@ -1,27 +1,41 @@
-# Accepted initial decisions
+# Accepted project decisions
 
-## 2026-11-11: Unity workflow bootstrap
+Reviewed: 2026-11-13. This document records choices that currently govern implementation and their rationale. Implementation and verification are in [status.md](status.md); Git history retains superseded edits and setup chronology. Do not interpret a decision as a completed feature.
 
-- Use the existing repository root as the Unity project and preserve its documents and Git history. Do not introduce a nested Git repository or require Unity Cloud.
-- Start with Unity **6000.3.24f1 LTS**, URP, Input System, and Unity OpenXR. `ProjectVersion.txt` and the package manifest/lockfile are authoritative for the exact versions.
-- Use package versions compatible with the installed Editor's package requirements. The bundled URP template's older package numbers are not copied blindly.
-- Build one lightweight shared scene with primitive geometry and generated materials. No external art, fonts, terrain datasets, or Asset Store content are needed.
-- Share movement logic between PC and Quest inputs. Keep desktop Play available without a headset; enable OpenXR on Android rather than requiring an XR runtime on every contributor's desktop.
-- Prefer the official Unity CLI and Pipeline for agent interaction with an open Editor, while preserving manual Editor use and batch tests/builds. Pin the resolved Pipeline dependency in Git; CLI installation and authentication remain local.
-- Commit the generated scene, materials, project settings, package pins, tests, and `.meta` files. New contributors open the existing project rather than rerunning the bootstrap generator.
-- Treat PC validation, Android APK construction, and physical Quest validation as separate milestones. Require early device validation before investing in expensive graphics or substantial XR-specific interactions.
+## Project baseline and shared logic
 
-Known trade-offs: the official Unity CLI is beta and Pipeline is prerelease; local Editor automation is therefore not a runtime dependency. The first host runs Ubuntu 26.04, outside Unity 6.3's documented Linux OS support list; success on that host does not establish support on all machines.
+- Use the repository root as the Unity project. Contributors open the existing project instead of reinitializing it. No nested repository or mandatory Unity Cloud service is needed.
+- Use Unity 6000.3.24f1 LTS, URP, Input System, and Unity OpenXR. Shared version files, package pins/lockfile, and settings govern the environment; changing them is a team decision rather than a way to match one machine's tools.
+- Preserve a small primitive workflow scene alongside the separate map prototype. The primitive scene requires no external art pack; the map deliberately uses bounded, licensed geographic data and generated meshes.
+- Feed shared movement and future mission/state logic from PC and VR input paths. Keep desktop Play independent of a headset; initialize XR on Android, with desktop XR disabled in the current configuration. The existing kinematic movement is a development scaffold rather than accepted realistic drone physics.
+- Implement a coherent emergency-delivery/first-aid educational experience before expanding visual scope. The proposal is the baseline; scenario detail and physical approximations still need explicit decisions during implementation. Medical guidance must use predefined, reviewed references.
 
-## 2026-11-11: Documentation language and GitHub reporting
+## Development integration and validation
 
-- Write LLM-facing instructions and context documents in English. Human-facing onboarding and run guides, including `README.md` and `development.md`, may use Korean, English, or both. The index and language policy in [AGENTS.md](../../AGENTS.md) identify the current documents' roles.
-- Keep reusable instructions in the root `AGENTS.md` while it remains readable. If detailed agent instructions are extracted, keep them in English and index their links, audience, language, and reading conditions in the root.
-- Distinguish commits, pushes, PRs, and merges. Record sharing milestones and their evidence in [status.md](status.md); local push history does not substitute for live remote or PR verification. Document uncertainty when authentication prevents those checks.
+- Prefer the official Unity CLI and the pinned Pipeline package for agent interaction with a running Editor. Users may work manually in Unity or use another compatible client. Runtime has no dependency on agent commands.
+- Preserve human/agent control handoffs and saved work. Prefer the existing Editor; use separate batch execution only with a saved/closed project or a suitable isolated copy. Do not bypass project locks.
+- Use laptop-first iteration with relevant Editor/PC checks, automated tests, and Android builds when warranted. Treat compilation, rendered behavior, synthetic input, native OpenXR operation, and physical device measurements as distinct evidence.
+- Quest checks are nonperiodic at substantial updates or major integration milestones, and before final demonstration. Ordinary changes/PRs do not wait for the next headset session. Apply the relevant device checklist when a device session is scheduled, rather than making the full checklist a universal merge gate.
+- The initial map-device check is complete with user-confirmed visuals/controls; performance and more detailed QA remain follow-up work. Preserve the tested APK/commit distinction in [status.md](status.md).
+- CLI/Pipeline prerelease behavior and host-specific workarounds are development-tool limitations, not runtime design requirements. Keep recovery guidance in [development.md](development.md) and measured latency analysis in [workflow-profiling.md](workflow-profiling.md).
 
-## 2026-11-11: Bounded Gangwon geographic prototype
+## Geographic environment
 
-- The user authorized selecting a first 2×2km region and Editor verification. Use Inje-eup as a reversible sample, keeping the original workflow scene. Do not infer that all of Gangwon or this particular location is required by the course or final mission.
-- Combine a small cached OSM extract with public Copernicus GLO-30 surface heights through an offline, reproducible conversion pipeline. Keep source/processed/runtime data separate, record hashes and coordinate assumptions, and preserve data licence notices and visible attribution.
-- Start with 16 locally packaged additive tiles, a nine-tile detail window, coarse resident terrain, and explicit unused-asset cleanup. Avoid runtime data downloads, full-province imports, textures, or a new streaming package until a concrete need and Quest measurements justify them. The trade-off is simple bounded loading with possible activation/cleanup hitches, not a proven open-world framework.
-- For the map survey, use WASD for heading-relative translation and left/right arrows for yaw; reset both position and rotation with R. Keep the original workflow scene's input profile, and apply control updates through Unity APIs without regenerating geographic assets.
+- Use the Inje-eup 2×2km sample as a reversible geographic prototype. The final mission place and extent are not fixed by this implementation. Avoid province-wide open-world scope unless the mission and measured device budget justify it.
+- Combine cached OSM features and Copernicus GLO-30 surface heights through an offline, reproducible pipeline. Separate original sources, processed JSON, conversion tools, and baked runtime assets; preserve coordinate assumptions, hashes, licences, and visible attribution.
+- Keep sixteen locally packaged detail scenes, a nine-tile residency window, coarse resident backgrounds, and explicit unused-asset cleanup. This is bounded loading with possible activation/cleanup hitches, not a measured open-world framework. Additional streaming infrastructure requires a concrete need.
+- Keep map survey controls separate from the primitive profile: heading-relative WASD/left-stick translation, left/right-arrow or right-stick X yaw, Q/E or right-stick Y height, and R/right A pose reset. Physical head orientation is independent of virtual rig heading. Scene edits use Unity APIs and preserve existing geographic asset GUIDs.
+
+## Short-lived branches and sharing
+
+- Keep `main` as the long-lived integration baseline. Start a focused task branch from its updated state, including the task's related tests/documentation, and integrate reviewable increments promptly rather than accumulating unrelated work.
+- At major milestones, perform the agreed Quest check before integrating that milestone. For routine changes, complete relevant laptop validation, then PR/review/merge without waiting for hardware.
+- After merge, verify integration, preserve unique commits and uncommitted/untracked work, and retire the completed remote and local branches. Start the next task on a fresh branch. Account for squash/rebase merges and coordinate branches still used by teammates; do not bypass unexplained deletion safety checks.
+- At handoffs, identify remaining unpublished work and the next integration/cleanup step. Use completion-based cleanup rather than an arbitrary age limit. Follow existing authorization for publication/merge; a documentation review does not authorize those actions.
+- Distinguish commit, push, PR, merge, and branch deletion. Use live remote evidence when available and mark user-reported milestones honestly when authentication prevents verification. Never request or commit shared credentials.
+
+## Documentation and reproducibility
+
+- Write agent instructions, architecture, decisions, and status in English. Human-facing onboarding, data regeneration, and timing guides may use Korean/English. The [AGENTS.md](../../AGENTS.md) index defines audience and reading triggers.
+- Keep reusable root instructions together while readable. If specialized guidance is extracted, preserve essential rules in the root and index the new document's purpose, audience/language, and required reading condition. Avoid duplicated procedures and unexplained links.
+- Shared project content includes required generated assets and `.meta` files, portable tools, project settings, package pins, and documentation. Personal installs/authentication, raw downloads, caches, logs, captures, builds, and device identifiers remain local or use deliberately selected external storage/LFS. Git history is not the default store for large source data or videos.

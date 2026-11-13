@@ -1,77 +1,65 @@
-# Implementation status
+# Current implementation and validation status
 
-Updated: 2026-11-11. Results below describe local bootstrap and geographic-prototype checks, not all contributors' environments.
+Reviewed: 2026-11-13 against the local code, shared settings/assets, saved validation output, and the user's device feedback. This is a current snapshot; Git and fresh checks establish later state. This documentation revision does not rerun Unity, rebuild an APK, or claim validation on every contributor's machine.
 
-## Implemented
+## Implemented now
 
-- Unity 6000.3.24f1 LTS project in the repository root.
-- URP 17.3.0, Input System 1.20.0, OpenXR 1.16.1, XR Management 4.6.1, XR Core Utils 2.6.0, and Pipeline 1.0.0-pre.1 pinned in the package manifest.
-- Primitive-only workflow scene with bounded demo movement, reset input, world-space instructions and a live position/time readout.
-- Shared movement code with PC keyboard and Quest controller bindings; desktop and Android XR views in the same scene.
-- Android ARM64/IL2CPP configuration with OpenXR, Meta Quest support, Touch profile, and Vulkan.
-- Reproducible build entry points and a Play Mode input integration test.
-- A separate 2×2km Inje-eup OSM/DEM map prototype with offline conversion, data provenance/licence notices, 16 geographic tiles, a nine-tile detail window, coarse terrain backgrounds, and a map-specific build entry point. See [geodata.md](geodata.md).
-
-## Bootstrap verification
-
-| Check | Result |
+| Area | Current implementation |
 | --- | --- |
-| Source import, C# compilation and scene generation | Passed |
-| Automated Play Mode keyboard movement/reset test | Passed: 1 integration test |
-| Live Editor connection through official Unity CLI/Pipeline | Passed: one ready Editor; scene open, code recompile, state queries, capture and normal shutdown |
-| Play Mode frame advancement and rendered screenshot | Passed: frame 1 → 22 in the same running scene instance, Console errors 0; 1280×720 Game view capture inspected |
-| Android APK build | Passed: 49,097,029-byte development APK; ARM64 only, min SDK 32, target SDK 36; OpenXR libraries, VR activity category and Quest 3 metadata confirmed |
-| Linux desktop executable build | Entry point provided; not run in this session |
-| Physical Quest 3 execution, tracking, input and performance | Not tested: headset unavailable |
-| Other contributors' machines / supported host OS | Not tested |
+| Project | Repository-root Unity 6000.3.24f1 LTS project; URP 17.3.0, Input System 1.20.0, OpenXR 1.16.1, XR Management 4.6.1, XR Core Utils 2.6.0, Pipeline 1.0.0-pre.1 |
+| Small workflow demo | Primitive geometry, bounded kinematic drone-object movement/reset, live position/time text, desktop and Android XR views |
+| Geographic demo | Separate Inje-eup 2×2km map, OSM roads/waterways/buildings, Copernicus GLO-30 surface heights, offline processing and visible attribution |
+| Map streaming | Sixteen additive 500m detail tiles, at most nine loaded; coarse backgrounds remain resident; outgoing detail and unused assets are released |
+| Map controls | PC WASD translation, left/right-arrow yaw, Q/E height, R pose reset; Quest left-stick movement, right-stick X yaw/Y height, right A reset |
+| Builds | Separate map and primitive Android build entry points; ARM64/IL2CPP, Vulkan, OpenXR/Meta Quest/Touch; minimum SDK 32, automatic target SDK |
+| Development tools | Official Unity CLI/Pipeline integration, five Unity tests, five conversion tests, and a portable workflow-timing tool |
 
-Local setup findings: failed Android attempts were terminated by the laptop's `earlyoom` memory monitor, confirmed in system logs. Task-owned orphan compiler processes were cleaned up and the user freed other apps; the subsequent Android build completed with zero build errors in about five minutes using `-job-worker-count 2`. A GUI audio-initialization crash was bypassed locally with `-force-glcore -noaudio -job-worker-count 2`; this does not validate audio. A stale project lock was held by Hub/helper processes after an earlier Editor failure; restarting those confirmed lock holders released it without deleting the lock file. See the development guide for recovery steps.
+See [architecture.md](architecture.md) for file roles and [development.md](development.md) for scenes, controls, commands, and human/agent handoffs.
 
-Local evidence is under ignored `Artifacts/`: `TestResults/playmode.xml`, `Diagnostics/workflow-check.json`, `Captures/workflow-demo.png`, and `Builds/Android/AirBridgeDemo.apk`. At the end of bootstrap validation, the Editor was left connected in edit mode with the saved demo scene open. These checks were performed on the working tree subsequently recorded in bootstrap commit `d556947`; they were not rerun merely because the commit was pushed.
+## Scope still to implement
 
-## Repository sharing
+The proposal's emergency scenario flow, supply selection/loading, mass/payload effects, battery/energy model, control-station drone interaction, delivery/handover, and reviewed first-aid guidance/feedback are not implemented. The map rig is an observation viewpoint and has no flight physics or collisions. Final mission location, environment extent, and measured Quest performance budgets remain undecided.
 
-- Repository: [junjinyong/airbridge-vr](https://github.com/junjinyong/airbridge-vr).
-- Bootstrap baseline: [d556947](https://github.com/junjinyong/airbridge-vr/commit/d5569471eb75b4b19268f767341ead69f7e3c376), `feat: bootstrap Unity project with PC demo and Quest build setup`, on `feat/unity-demo-bootstrap`.
-- Evidence checked on 2026-11-11: local `HEAD` and `origin/feat/unity-demo-bootstrap` matched that commit; the remote-tracking reflog recorded `update by push` at 03:30:27 KST. The working tree was clean before subsequent documentation updates.
-- The committed bootstrap includes source, scene/material assets and `.meta` files, package pins, project settings, tests, and documentation. Caches, personal settings, credentials, logs, and APK/build output are excluded from the shared content.
-- Live remote verification was attempted on 2026-11-11 but could not authenticate in the agent's terminal. PR creation and merge into `main` remain unverified. The recorded push evidence does not establish their current state; check authenticated GitHub or remote refs before reporting integration as complete.
-- The subsequent local/upstream map baseline was `a8cefbb` (`feat: add tiled Gangwon map with survey controls`). The user reported opening a PR and asking a teammate to validate on Quest 3 before merging. This is a user-reported review state, not a live GitHub query. That baseline has keyboard yaw only; the controller-yaw correction and its tests postdate it. Reviewers must receive the correction before checking controller rotation.
+The course references and [proposal.pdf](proposal.pdf) are present. A separate `requirements.md` is not present; do not treat it as an existing approved specification. Use the proposal as the scope baseline, record agreed refinements in [decisions.md](decisions.md), and check [course requirements](../course/project.pdf) for academic deliverables and deadlines.
 
-## Geographic prototype verification
+## Validation
 
-The geographic prototype is subsequent work; the bootstrap sharing evidence above applies only to `d556947`. Consult Git history for publication of later changes.
-
-| Check | Result |
+| Check | Latest recorded evidence and limits |
 | --- | --- |
-| Actual bounded source acquisition | Passed: approximately 19MB DEM and 1.4MB OSM; no full-province download |
-| Coordinate, clipping, height-inference, and missing-node Python tests | Passed: 5 tests |
-| Offline regeneration and processed checksums | Passed: byte-identical output; about 255KB shared JSON |
-| Unity compilation and scene/mesh generation | Passed: 16 tiles, 86 building footprints, 0 skipped roofs; generated asset folder about 3.9MB |
-| Live Editor frame progression and tile eviction | Passed: frame 44 → 75 in one Play session; southwest detail unloaded, northeast loaded; peak 9 detail scenes, unused-asset release performed |
-| Rendered Game view | Passed: terrain, OSM roads/buildings, tile status and attribution visually inspected |
-| Survey translation/yaw separation and pose reset | Passed: keyboard arrows turn in place, W follows the changed heading, and R restores position and rotation |
-| Interactive survey yaw and updated controls display | Passed: frame 60 → 93, yaw 0 → 27.0 degrees, unchanged position; rendered capture inspected |
-| Full Unity Play Mode test suite | Passed: 5 tests, including keyboard and synthetic Touch-controller input, height sampling and actual tile replacement |
-| Touch-layout synthetic controller follow-up | Passed: movement, right-stick yaw/deadzone, height, and right A pose reset; no native OpenXR session is simulated |
-| Map-specific Android APK | Passed after controller-yaw fix: 67,423,818-byte APK, ARM64/OpenXR, minimum SDK 32 and target SDK 36; not executed on Quest |
-| Final GUI handoff after batch validation | Passed: saved map root open in edit mode, input enabled, 16 catalog entries, no missing scripts, Console errors 0 |
-| Quest memory, transition frame times, tracking and comfort | Not tested: headset unavailable |
+| Unity import/compilation and generated assets | Passed during the 2026-11-11 implementation sessions; saved scenes/assets are shared. No new Unity compilation was performed for this documentation review. |
+| Unity Play Mode suite | 5 passed: primitive keyboard/reset/view selection; map height sampling, tile replacement/cap, keyboard heading/yaw/reset, and synthetic Touch input/deadzone/reset. Final report: `Artifacts/TestResults/quest-controls-headless.xml`. Headless tests do not validate rendering or native tracking. |
+| Conversion pipeline | 5 Python tests passed; cached offline regeneration reproduced processed checksums. Tests cover coordinates, clipping, inferred heights, missing nodes, and height orientation. |
+| Live Editor/map rendering | Frame progression and rendered captures inspected; tile eviction/replacement, nine-detail cap, and heading/yaw separation observed. Evidence: `Artifacts/Captures/gangwon-map.png`, `gangwon-map-yaw.png`, and `Artifacts/Geodata/` reports. |
+| Android builds | Primitive and map APK builds passed. The latest recorded map APK is 67,423,818 bytes, ARM64/OpenXR, min SDK 32 and resolved target SDK 36. The primitive-only Linux build entry point exists but has not been executed. |
+| Physical Quest 3 (2026-11-13) | Map APK installed and launched; native OpenXR session state changes logged. The user explicitly confirmed clear visuals and working controls. This is a basic human device check, not instrumented performance measurement or an exhaustive input matrix. |
+| Remaining device checks | Separate stereo/tracking sign-off, comfort, long-session stability, transition frame times, FPS and memory budget measurements remain unrecorded. The primitive APK has not had a separate device test. |
+| Other machines | Fresh-clone execution and tool/device setup on other contributors' machines remain unverified. |
 
-Evidence: ignored `Artifacts/Geodata/generation.json`, `live-streaming.json`, `Artifacts/Captures/gangwon-map.png`, `Artifacts/TestResults/gangwon-playmode.xml`, and `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk`. Caches, raw downloads, and build/test output are local. The map has schematic widths, inferred building heights, a surface-model terrain, no colliders, and no mission integration; scene activation and asset cleanup may hitch. A nine-scene limit does not establish an on-device memory or frame-time budget. The APK uses the bootstrap app identifier and replaces that demo when installed on the same device.
+The map has 86 building footprints (80 heights inferred), 1084 road/waterway segments, and approximately 185–535m sampled elevations. Roofs were generated for all footprints. These counts are dataset/generator checks, not claims of surveyed accuracy or final gameplay readiness. See [geodata.md](geodata.md) for assumptions and memory limitations.
 
-The follow-up control suite is recorded in `Artifacts/TestResults/survey-controls-playmode.xml` (4 passed). The saved map scene and one-time generator both enable the survey input profile; geographic meshes were reused rather than regenerated.
+### Device artifact provenance
 
-Interactive follow-up evidence is in `Artifacts/Geodata/survey-yaw.json` and `Artifacts/Captures/gangwon-map-yaw.png`. Pipeline HTTP response errors occurred during Play/domain-reload requests; the raw Editor log was retained locally, the connection recovered, and those known tool errors were cleared from the Console before handoff. See the development guide. These errors were separate from the passing keyboard integration test and Android build.
+The tested APK is `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk`, SHA-256 `163d30a7b6badac1acfed5e306d5aa9275c6ec00b1fab5426c4cfc1b106a4a47`. The device reported Quest 3, Android 14 / API 34; these values do not identify the complete Horizon OS release.
 
-The missing right-stick X/yaw binding is corrected after the shared map baseline. Android-specific controller instructions and a human Quest PR checklist are included in the follow-up. Configured bindings, synthetic controller events, a successful Android build, and actual headset operation are separate validation levels. The final passing controller suite is `Artifacts/TestResults/quest-controls-headless.xml` (5 passed); earlier fixture/debugging reports are not the final result. Directly constructing only the managed Touch class omitted the runtime XR descriptor layout, and a float delta was invalid for the bit-packed A control; the test now uses XR descriptor-based device creation and a correctly encoded state event. An intervening graphical batch run stalled before tests started and was terminated; the rerun used `-nographics -noaudio -job-worker-count 2`. This headless pass does not validate rendered output.
+Its build provenance records a dirty tree based on `a8cefbb`, before the controller correction was committed as `1392468`. The APK was reused for the device check, not freshly rebuilt from the latest PR commit. Identify that check by artifact hash; it is not exact-commit device certification. The user accepted this scope for initial integration. More detailed QA is follow-up work rather than a new merge prerequisite.
 
-## Not implemented
+The app was stopped and its process exit confirmed. The user subsequently reported disconnecting the headset. Routine development has returned to the laptop; do not assume a connected device or a particular Editor state from this record.
 
-Emergency scenarios, supply selection and handover, reviewed first-aid guidance, payload/battery simulation, validated drone physics, and a mission-ready geographic environment are not implemented. The geographic work is a bounded inspection prototype.
+Local evidence: `Artifacts/Diagnostics/quest-device-smoke.json`, `Artifacts/Logs/quest-map-device.log`, APK provenance, and `Artifacts/Diagnostics/feedback-timing.jsonl`. These ignored files may be absent in another clone. Raw logs, account data, and device identifiers are not shared project dependencies.
 
-## Next milestones
+## Repository integration
 
-1. Confirm the PR/`main` integration state and integrate the bootstrap if still pending; have another teammate follow the onboarding instructions from a fresh clone of the shared project branch.
-2. Install the APKs on a borrowed Quest 3 and test tracking, controls, stereo rendering, readability, map memory/transition frame times, and comfort before expanding the geographic scope.
-3. Establish a minimal end-to-end mission before increasing environment detail or simulation scope.
+Verified through authenticated GitHub CLI and Git fetch on 2026-11-13.
+
+- Repository: [junjinyong/airbridge-vr](https://github.com/junjinyong/airbridge-vr). [PR #1](https://github.com/junjinyong/airbridge-vr/pull/1) is `MERGED` into `main`, with merge commit `44a53aac28494f38b66997cf7c2e8bbed073650b` and merge timestamp 2026-11-13 02:39:26 UTC. This supersedes the earlier user-reported-only integration status.
+- The map/controller commit `1392468` and bootstrap commit `d556947` are ancestors of verified `origin/main`. The merge commit has the same source tree as `1392468`; it is not a new build or test run.
+- Local `main` and the current working branch `chore/docs-and-workflow` now both point to `44a53aa`. Existing documentation/profiling edits and untracked files were backed up/hash-checked and preserved while the references advanced. These edits still await their own commit/PR at this pre-publication snapshot.
+- Completed local branch refs have been retired. The two completed remote feature branches were deleted after confirming containment in `main`, using exact expected-tip checks to protect against concurrent updates. A fresh remote-head query confirmed only `main` remains on GitHub; locally, `main` and the active documentation/tooling branch remain.
+- Authentication is local machine state and is not committed. Refresh remote state before future integration/cleanup rather than assuming this dated snapshot still describes every clone or remote branch. Preserve uncommitted work and account for squash/rebase merges.
+
+## Next work
+
+1. Commit and publish the reviewed documentation/tooling changes from `chore/docs-and-workflow` through a focused PR, verify its integration, and retire that task branch after preserving remaining work. Follow the short-lived branch procedure in [development.md](development.md).
+2. Select and implement one minimal end-to-end mission from the proposal, clarifying scenario/supplies, payload/battery assumptions, handover criteria, and reviewed medical content. Prioritize this over larger maps or optional visual detail.
+3. Continue laptop/Editor development and relevant tests/builds. Schedule nonperiodic Quest checks for substantial updates or major integration milestones and complete a device rehearsal before final evaluation. Record the applicable checks and artifact/commit for each session.
+4. Keep academic deliverables aligned with `docs/course/project.pdf`, including the final report, presentation materials, and demonstration video. Consult the official PDF for dates and detailed requirements rather than inferring them from old conversation plans.

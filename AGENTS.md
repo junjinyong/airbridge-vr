@@ -4,7 +4,7 @@
 
 AirBridge is a Unity-based VR educational simulator developed as the final team project for **Seoul National University's Introduction to VR/AR and Practice (001), Fall 2026**.
 
-The project simulates drone-based emergency supply delivery and on-site first-aid guidance using Meta Quest 3.
+The project aims to simulate drone-based emergency supply delivery and on-site first-aid guidance using Meta Quest 3. The current implementation contains a primitive workflow demo and a bounded geographic survey demo, not the complete mission. Read `status.md` for implemented behavior and validation.
 
 The original proposal includes:
 
@@ -30,19 +30,20 @@ Location: `docs/course/`
 
 These materials provide academic constraints, expected deliverables, and relevant course concepts.
 
-Do not assume that all referenced materials have already been added.
+All three course PDFs are present at this review. Confirm the materials relevant to each task and consult them for academic deliverables and deadlines; do not infer requirements from old progress notes.
 
 ### Project Documentation
 
-Location: `docs/project/`
+Paths in this index are relative to the repository root.
 
-- `proposal.pdf` — Original AirBridge project proposal
-- `requirements.md` — Current project requirements
+- [proposal.pdf](docs/project/proposal.pdf) — Original team proposal and baseline scope; read before changing scenario scope or planning mission implementation. Preserve the original reference material.
+- `docs/project/requirements.md` — Not present. A future approved requirements document may refine the proposal; do not assume it exists or cite it as an implemented specification.
 - [README.md](README.md) — Human-facing introduction and quick start (Korean/English permitted); read when explaining the project or helping a new contributor start.
 - [development.md](docs/project/development.md) — Human-facing onboarding, human-agent control handoffs, commands, GitHub workflow, and troubleshooting (Korean/English permitted); read before environment setup, Editor automation, tests, builds, or contributor onboarding.
+- [workflow-profiling.md](docs/project/workflow-profiling.md) — Human-facing measured feedback-loop timings, limitations, and profiling commands (Korean/English permitted); read before diagnosing development latency or changing the measurement procedure.
 - [architecture.md](docs/project/architecture.md) — Shared technical context for agents and maintainers (English); read before changing component boundaries or dependencies.
 - [decisions.md](docs/project/decisions.md) — Accepted decisions and agent context (English); read before proposing or revising a design choice.
-- [status.md](docs/project/status.md) — Implementation, verification, and repository-sharing context for agents and maintainers (English); read before planning work or reporting what is complete or shared.
+- [status.md](docs/project/status.md) — Current capabilities, validation evidence, integration uncertainty, and next work for agents and maintainers (English); read before planning work or reporting what is complete or shared.
 - [geodata.md](docs/project/geodata.md) — Geographic data, coordinates, tile streaming, and limitations for agents and maintainers (English); read before changing map data or loading behavior. [data/README.md](data/README.md) is the human-facing regeneration guide (Korean/English permitted); [data/NOTICE.md](data/NOTICE.md) contains English data licence notices.
 
 Read only the materials relevant to the current task unless broader context is necessary.
@@ -128,6 +129,13 @@ The agent handles routine commands and debugging within the authorized task. Hum
 - Use XR input simulation when supported by the installed packages and development platform. Do not assume a particular simulator supports the host operating system.
 - Report PC and simulated-input checks separately from physical Quest 3 checks. Headset tracking, VR comfort, on-device performance, and the Android build's behavior still require device validation.
 
+### Device Validation Status and Cadence
+
+- On 2026-11-13, the map demo APK was installed and launched on a physical Quest 3, native OpenXR session changes were logged, and the user confirmed clear visuals and working controls. This is a basic device check, not an exhaustive input matrix, separate stereo/tracking sign-off, comfort assessment, or performance measurement. See [status.md](docs/project/status.md) for artifact provenance and evidence.
+- Normal development uses the laptop through Unity Editor, PC controls, relevant automated checks, and Android builds when warranted. The headset was disconnected after the check; inspect current availability rather than assuming it remains connected or requesting it for each small change or PR.
+- Physical Quest testing is nonperiodic and reserved for substantial updates or major integration milestones, plus final demonstration preparation. Relevant milestones may include substantial XR/input changes, rendering or Android/XR dependency changes, major environment/performance changes, or a new end-to-end mission. Agree on the applicable checks when arranging that session; do not turn the complete device checklist into a routine per-feature or per-PR merge gate.
+- Keep device evidence tied to its tested artifact/commit and distinguish user-reported integration from a live remote query. Current evidence and uncertainty belong in [status.md](docs/project/status.md), not a permanent assumption about branch or Editor state. Preserve local work before updating the integration baseline. Status checks do not authorize publication or merge.
+
 Official integration references:
 
 - [Unity CLI reference](https://docs.unity.com/en-us/unity-cli/reference)
@@ -135,27 +143,28 @@ Official integration references:
 
 ### Existing Project and Workflow Demo
 
-- This repository root is the Unity project. Read [development.md](docs/project/development.md) for onboarding, commands, output paths, and troubleshooting, and [status.md](docs/project/status.md) for the actual verification state. Read [architecture.md](docs/project/architecture.md) and [decisions.md](docs/project/decisions.md) before changing the bootstrap design.
+- This repository root is the Unity project. Read [development.md](docs/project/development.md) for onboarding, commands, output paths, and troubleshooting, and [status.md](docs/project/status.md) for the actual verification state. Read [architecture.md](docs/project/architecture.md) and [decisions.md](docs/project/decisions.md) before changing component boundaries, build composition, or shared design.
 - New contributors clone and open the existing project; do not create another project or rerun initialization. The committed demo is `Assets/_AirBridge/Scenes/WorkflowDemo.unity`. The one-time `WorkflowDemoSetup.Initialize` generator refuses to overwrite it and must not be made to run automatically on import.
-- The demo uses primitives and generated materials. Do not download heavy sample projects, art packs, or geographic data to validate the development workflow. Required code/rendering/XR packages are distinct from optional content downloads.
+- The primitive demo uses generated shapes/materials; the map uses existing bounded OSM/DSM-derived assets. Neither requires a new content download for normal play. Do not download heavy sample projects, art packs, or geographic data merely to validate the development workflow. Required code/rendering/XR packages are distinct from optional content downloads.
 - Keep the runtime independent of agent commands. PC keyboard and OpenXR controller bindings feed the same movement component; desktop XR initialization is disabled, while Android is configured for Quest. `Assets/XR/` is package-managed shared configuration; project-owned code and assets belong under `Assets/_AirBridge/`.
 - Discover live commands for the installed Pipeline version. Before automated Play verification, enable background ticking when available, wait for domain-reload reconnection, prove that frames advance within the same Play session and test actual behavior, inspect Console errors, and inspect a rendered capture. Check that both samples are playing and refer to the same scene instance; a counter reset after stopping or reloading is not evidence of a frozen runtime. Restore temporary ticking settings afterward. A static screenshot or a Play-state flag alone is not runtime proof.
 - Frame ticking and input focus are separate. For virtual-input tests in an unfocused Editor, use temporary Input System routing overrides and restore them afterward; do not make normal gameplay consume keyboard input from other application windows.
 - Use `Artifacts/` for local logs, captures, test reports, and builds; it is ignored by Git. Do not commit caches, transient Editor connection descriptors, personal tool configuration, or credentials.
-- Keep Android builds working from the beginning, even without a headset. Record a built APK separately from real Quest execution. Obtain an early Quest test before substantial environment or XR interaction work; do not claim tracking, comfort, controller behavior or device performance from PC tests.
-- When changing controls, audit the PC and Quest bindings together and update each platform's instructions. Add relevant input tests, distinguishing synthetic XR devices from a native OpenXR session and physical controllers. The current VR validation path is an Android APK on Quest; desktop Editor/Link VR is not configured. Give reviewers the map-specific build entry point and ensure they test the same commit being reviewed.
+- Keep Android builds working from the beginning, even without a headset. Record a built APK separately from real Quest execution. The initial Quest smoke check is recorded; follow the milestone cadence above for subsequent device sessions. Do not claim tracking, comfort, controller behavior or device performance from PC tests.
+- When changing controls, audit the PC and Quest bindings together and update each platform's instructions. Add relevant input tests, distinguishing synthetic XR devices from a native OpenXR session and physical controllers. The current VR validation path is an Android APK on Quest; desktop Editor/Link VR is not configured. When device review is scheduled, give reviewers the map-specific build entry point and record the tested artifact/commit accurately; disclose any unverified match to the PR head.
 - On CLI failures, distinguish C# compilation/Safe Mode, a wrong project target, a reload in progress, sandbox/cache/IPC restrictions, and missing local SDK modules before rebuilding the project or introducing replacement tooling. Preserve manual Editor operation if agent integration is unavailable.
-- For unexplained process termination, inspect host memory and system termination logs. The initial laptop's `earlyoom` killed Android build Editors; this was a local resource failure. Clean up only helper processes proven to belong to the current failed task, coordinate any cleanup of the user's other apps, and do not disable system protection or commit host-specific workarounds as shared project requirements.
+- For unexplained process termination, inspect host memory and system termination logs before blaming project code. Condition-based recovery examples are in the development guide. Clean up only helper processes proven to belong to the current failed task, coordinate any cleanup of the user's other apps, and do not disable system protection or commit host-specific workarounds as shared project requirements.
 - A stale project lock can be inherited by Hub/helper processes even after an Editor failure. Verify the actual lock owners and protect unsaved work; restart only the confirmed stale owners instead of deleting the lock or repeatedly launching more Editors. Keep verified host-only launch workarounds in the troubleshooting guide, separate from shared build settings.
 - Unity launch logs can include account identifiers or access tokens. Inspect and redact logs before quoting or sharing them; keep raw logs under ignored local output and report only the relevant sanitized evidence.
+- For substantial Unity tasks, record UTC phase boundaries and time major validation/build commands using `tools/workflow/profile_feedback.py run` where appropriate. Keep timing output in ignored `Artifacts/Diagnostics/`. Report elapsed time and the slowest measured span at handoff; distinguish tool activity, retries, context compaction, and unattributed gaps. Do not label unattributed gaps as model inference or sum overlapping intervals. Read the profiling guide before investigating latency; never share raw session content as a timing report.
 
 ## 4. Code Organization
 
 Project-owned Unity content should normally be placed under `Assets/_AirBridge/`.
 
-Primary feature boundaries:
+Use these feature boundaries for implementation. Currently `Core/` contains rendering assets, and `Mission/` does not yet exist; this list describes intended responsibilities rather than claiming every module is implemented. See `architecture.md` for the actual files.
 
-- `Core/` — Shared interfaces, events, and data models
+- `Core/` — Shared rendering assets; common interfaces, events, and data models when needed
 - `Environment/` — Terrain, buildings, roads, geographic environment
 - `Drone/` — Drone movement, payload, energy consumption
 - `VR/` — XR input and VR interactions
@@ -224,6 +233,15 @@ Prioritize a coherent, working simulation over unnecessary realism.
 - Preserve existing public interfaces unless changes are justified and coordinated.
 - Update relevant documentation when architecture or behavior changes.
 - Use pull requests for integration when practical.
+
+### Short-Lived Branch Lifecycle
+
+- Start each coherent task from a freshly updated `main` baseline after preserving existing local work. Keep its implementation, relevant tests, and documentation together; split large work into independently reviewable increments when practical.
+- Keep task branches short-lived: once a coherent change is ready, prepare its PR and integrate it promptly after review instead of accumulating unrelated work or retaining the branch for future features. Review unfinished or unpublished work at task handoffs and state the next action needed to close it. Do not impose an arbitrary age limit that encourages unsafe cleanup.
+- Use laptop/Editor validation and relevant automated checks for routine changes. At substantial updates or major integration milestones, perform the agreed Quest 3 demo checks before integrating that milestone. Do not keep ordinary branches open merely to wait for the next nonperiodic device session.
+- Follow this lifecycle: updated `main` -> focused branch -> implementation and relevant validation -> Quest check when applicable -> PR -> merge into `main` -> verify integration and preserve remaining work -> delete the completed remote and local task branches. Keep `main` as the long-lived integration branch.
+- Before deletion, verify the merged content and check for unique local commits, unpushed changes, uncommitted edits, and untracked files that still need preservation. Account for squash/rebase merges, where commit ancestry alone may not establish content integration. Remote branch deletion and local branch deletion are separate operations. Do not force-delete to bypass an unexplained safety refusal or remove another contributor's active branch without coordination.
+- Start the next task on a new branch from the updated integration baseline rather than continuing on a merged branch. If authentication or review blocks integration/cleanup, preserve the work and report the outstanding step; do not describe the lifecycle as complete. A documentation-only request does not itself perform or authorize publication, merge, or branch deletion.
 
 ### GitHub Sharing and Verification
 
@@ -297,7 +315,7 @@ For each relevant change:
 2. Run available automated tests when possible.
 3. Verify Unity serialization and asset references where applicable.
 4. Perform Unity Editor testing when accessible.
-5. Perform Quest 3 device testing for VR interaction and runtime performance when accessible.
+5. Perform Quest 3 device testing at the agreed substantial-update/integration milestones and before the final demonstration; availability alone does not require a device test for every change or PR.
 
 Distinguish automated verification from manual verification.
 
@@ -307,7 +325,7 @@ If Unity Editor or Quest 3 hardware is unavailable, explicitly state that limita
 
 Follow this general order unless project requirements change:
 
-1. Establish a working Unity and Quest 3 environment.
+1. Maintain the working Unity/PC baseline and milestone-based Quest validation; do not restart completed initialization.
 2. Implement the basic drone control and mission flow.
 3. Integrate supply selection, payload effects, and battery simulation.
 4. Implement delivery handover and emergency guidance.
