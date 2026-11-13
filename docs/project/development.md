@@ -52,6 +52,30 @@ unity command --project-path "$PWD" --detail compact --json
 
 Editor가 이미 열려 있으면 기존 연결부터 확인합니다. 패키지 복원·컴파일 전에는 연결이 나타나지 않을 수 있습니다. Editor 버전, 외부 CLI 버전, 프로젝트 Pipeline 버전은 서로 다른 번호 체계입니다. 새 환경이나 버전 변경 시 `--help`와 실제 명령 목록을 확인합니다. `unity command`는 기존 Editor를 제어하지만, Editor 실행 파일의 `-batchmode`는 별도 프로세스를 시작합니다.
 
+### Agent plugins and skills
+
+Codex를 통한 Unity 개발은 **공식 Unity plugin 설치·활성화**를 기본 설정으로 합니다. Skill은 작업 지침과 참고 자료·선택적 스크립트이고, 이 plugin은 관련 Skill을 묶어 제공합니다. 각자의 Codex 환경에 설치하므로 저장소 clone만으로 전달되지 않으며 Unity Package Manager의 설치 대상도 아닙니다. [공식 설치 안내](https://docs.unity.com/en-us/ai/unity-plugin/codex)에 따라 일반 터미널에서 실행합니다.
+
+```bash
+codex plugin marketplace add Unity-Technologies/unity-agent-plugin
+codex plugin add unity@unity-agent-plugin
+codex plugin list
+```
+
+설치·활성화 상태와 현재 세션의 Unity Skill 목록을 확인합니다. 목록이 이미 반영됐다면 세션을 유지할 수 있고, 나타나지 않으면 같은 프로젝트에서 새 Codex 세션을 시작합니다. 공식 plugin에 포함된 `unity-cli`를 `unity skill install codex` 등으로 중복 설치할 필요는 없습니다. 에이전트는 작업에 맞는 Skill과 참고 파일만 읽습니다. 설치나 Skill 인식 성공은 Editor 연결·Play 동작·Quest 실행 성공과 별개입니다.
+
+**Meta VR Agentic Tools와 `metavr` CLI는 도입 예정**입니다. 아직 설치·실행 검증이 완료된 것으로 가정하지 않습니다. 도입할 때는 [Meta 공식 안내](https://github.com/meta-quest/agentic-tools#install-the-metavr-cli)에 따라 CLI를 별도 설치한 뒤 다음 명령으로 확인하고 plugin을 추가합니다.
+
+```bash
+metavr --version
+codex plugin marketplace add meta-quest/agentic-tools
+codex plugin add meta-vr
+```
+
+Quest UI·기기 진단 등 해당 작업에 맞춰 사용하며, 기기를 다루는 기능은 연결된 기기가 필요합니다. Skill 설치만을 이유로 현재 Unity OpenXR 구성을 Meta XR SDK로 전환하거나 패키지를 업그레이드하지 않습니다. 특정 SDK를 전제로 한 예제는 현재 프로젝트에 맞는지 먼저 확인합니다.
+
+역할이 겹치는 커뮤니티 Unity CLI/MCP plugin과 동명 Skill의 추가 설치는 지양합니다. 공식 경로가 충족하지 못하는 구체적인 필요가 있을 때만 대안을 검토합니다. 역할을 보완하는 plugin은 함께 쓸 수 있지만 자동 hook, 추가 MCP 서버, 파일·캐시·설정 변경과 같은 상태를 확인해야 합니다. 한 Skill만 선택해도 다른 plugin의 자동 동작까지 중단된다고 가정하지 않으며, 공유 Editor의 조작 차례와 임시 설정 복구 규칙을 지킵니다. 설치 캐시·인증·개인 설정은 로컬에 두고 설치법과 팀 방침을 문서로 공유합니다.
+
 ## 사람과 에이전트의 조작 차례
 
 사용자는 언제든 직접 Play·씬 탐색·편집을 할 수 있습니다. 에이전트 지시 때만 테스트해야 하는 것은 아니며, 응답이 끝난 뒤 에이전트가 Editor를 계속 감시하거나 조작하지 않습니다.
