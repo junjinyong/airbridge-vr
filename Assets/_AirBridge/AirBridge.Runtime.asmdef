@@ -1,0 +1,5 @@
+{
+  "name": "AirBridge.Runtime",
+  "rootNamespace": "AirBridge",
+  "references": ["Unity.InputSystem", "Unity.ugui"]
+}

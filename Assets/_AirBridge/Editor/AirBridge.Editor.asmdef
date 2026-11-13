@@ -1,0 +1,18 @@
+{
+  "name": "AirBridge.Editor",
+  "rootNamespace": "AirBridge.Editor",
+  "references": [
+    "AirBridge.Runtime",
+    "Unity.InputSystem",
+    "Unity.ugui",
+    "Unity.XR.CoreUtils",
+    "Unity.XR.Management",
+    "Unity.XR.Management.Editor",
+    "Unity.XR.OpenXR",
+    "Unity.XR.OpenXR.Editor",
+    "Unity.XR.OpenXR.Features.MetaQuestSupport",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/WorkflowDemo.unity
+    guid: 32b4af20e1aaa147e91cae4fbe44ddeb
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonMap.unity
+    guid: 9667e94e23b6f43ad84661694bf7a5dc
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_0_0.unity
+    guid: 2cc3dba693375e0cc9bdeb1e0e33d109
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_1_0.unity
+    guid: 9da9b51d2f31b726886666da71698728
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_2_0.unity
+    guid: aaaecb2df78dd837eaebf771b0de180c
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_3_0.unity
+    guid: 885caa868a4c6338b87b2bc1da9ed675
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_0_1.unity
+    guid: a434cc4a4ad98bac3a390ad73859b7db
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_1_1.unity
+    guid: 36b2b3dafa58239fd9baa3c5e7ad4c52
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_2_1.unity
+    guid: 1f5d2e14b1e000e60a258dc8bca117e1
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_3_1.unity
+    guid: 948fa74c7355bc2e1996071e210de942
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_0_2.unity
+    guid: 8fa3e6d368d5c47b88c54ff73024652c
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_1_2.unity
+    guid: 50916b2ea89a350fca3d71e180828a7b
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_2_2.unity
+    guid: 7d9162e532739eb259465564969cb6a9
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_3_2.unity
+    guid: 0d19c10f2e73e6177ac910f981194ccc
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_0_3.unity
+    guid: e03b0f7ee51dd9d0c915a9f88a17c11d
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_1_3.unity
+    guid: 5ccdfb5531c785c12921e5da4da237a5
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_2_3.unity
+    guid: 5416758ab48f695ba95b453620520024
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/GangwonTiles/Inje_3_3.unity
+    guid: 966441266607d3a8392ca288f5f76b30
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 1e645333e2ca1ba3ebfd205e57095cfa, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 4275b66e48ef2c31d9dfb7e5e405081c, type: 2}
+  m_UseUCBPForAssetBundles: 0
