@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AirBridge.Drone;
 using AirBridge.Environment.Geography;
+using AirBridge.VR;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,6 +17,86 @@ namespace AirBridge.Tests
 {
     public sealed class MapStreamingTests
     {
+        [UnityTest]
+        public IEnumerator UpDownLookInBothViewsWithoutMovingDroneOrTrackedHead()
+        {
+            yield return SceneManager.LoadSceneAsync("GangwonMap", LoadSceneMode.Single);
+            yield return null;
+            var rig = Object.FindFirstObjectByType<MapTileStreamer>().focus;
+            var view = rig.GetComponent<DroneCameraView>();
+            var desktop = rig.Find("Desktop Survey Camera");
+            Transform head = null;
+            foreach (var camera in rig.GetComponentsInChildren<Camera>(true))
+                if (camera.name == "Quest Survey Camera") head = camera.transform;
+            Assert.That(head, Is.Not.Null);
+            rig.position = new Vector3(0, 900, 0);
+            Vector3 position = rig.position;
+            Quaternion heading = rig.rotation, firstRotation = desktop.localRotation;
+            head.localPosition = new Vector3(0.15f, 1.7f, 0.2f);
+            head.localRotation = Quaternion.Euler(12, 24, 3);
+            Vector3 headPosition = head.localPosition;
+            Quaternion headRotation = head.localRotation;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.UpArrow));
+                yield return new WaitForSeconds(0.2f);
+                float firstPitch = Mathf.DeltaAngle(0f, desktop.localEulerAngles.x);
+                Assert.That(firstPitch, Is.LessThan(firstRotation.eulerAngles.x - 5f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.DownArrow));
+                yield return new WaitForSeconds(0.2f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.GreaterThan(firstPitch + 5f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                Quaternion rememberedFirst = desktop.localRotation;
+                view.ToggleView();
+                Vector3 chaseTarget = desktop.localPosition + desktop.localRotation * Vector3.forward
+                    * Vector3.Distance(new Vector3(0, 0.4f, 1.5f), new Vector3(0, 3, -9));
+                Vector3 originPosition = head.parent.parent.localPosition;
+                float chasePitch = Mathf.DeltaAngle(0f, desktop.localEulerAngles.x);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.UpArrow));
+                yield return new WaitForSeconds(0.2f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.LessThan(chasePitch - 5f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.DownArrow));
+                yield return new WaitForSeconds(0.2f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                Assert.That(Vector3.Dot(desktop.forward, (rig.TransformPoint(chaseTarget) - desktop.position).normalized), Is.GreaterThan(0.999f), "Orbit must keep looking at the drone.");
+                view.AdjustPitch(1000f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.EqualTo(80f).Within(0.01f));
+                view.AdjustPitch(-2000f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.EqualTo(-80f).Within(0.01f));
+                Assert.That(head.parent.parent.localPosition, Is.EqualTo(originPosition), "Desktop look must not move the XR origin.");
+                view.ToggleView();
+                Assert.That(Quaternion.Angle(desktop.localRotation, rememberedFirst), Is.LessThan(0.01f), "Each view remembers its pitch.");
+                view.AdjustPitch(1000f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.EqualTo(80f).Within(0.01f));
+                view.AdjustPitch(-2000f);
+                Assert.That(Mathf.DeltaAngle(0f, desktop.localEulerAngles.x), Is.EqualTo(-80f).Within(0.01f));
+                Assert.That(Vector3.Distance(rig.position, position), Is.LessThan(0.01f));
+                Assert.That(Quaternion.Angle(rig.rotation, heading), Is.LessThan(0.01f));
+                Assert.That(head.localPosition, Is.EqualTo(headPosition));
+                Assert.That(Quaternion.Angle(head.localRotation, headRotation), Is.LessThan(0.01f));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+                yield return null;
+                Assert.That(Quaternion.Angle(desktop.localRotation, firstRotation), Is.LessThan(0.01f), "R restores the original look angle.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = previousBackground;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
+#endif
+            }
+        }
+
         [UnityTest]
         public IEnumerator TouchControllersDriveMovementYawHeightAndPoseReset()
         {
@@ -67,9 +148,21 @@ namespace AirBridge.Tests
                 Assert.That(Quaternion.Angle(rig.rotation, heading), Is.LessThan(0.1f));
                 InputSystem.QueueDeltaStateEvent(right.thumbstick, Vector2.zero);
                 yield return null;
+                var view = rig.GetComponent<DroneCameraView>();
+                using (StateEvent.From(right, out var viewEvent))
+                {
+                    right.secondaryButton.WriteValueIntoEvent(1f, viewEvent);
+                    InputSystem.QueueEvent(viewEvent);
+                }
+                yield return new WaitForSeconds(0.1f);
+                Assert.That(view.IsThirdPerson, Is.True,
+                    "Right B must select the chase view.");
+                yield return new WaitForSeconds(0.1f);
+                Assert.That(view.IsThirdPerson, Is.True, "Holding B must not toggle repeatedly.");
                 using (StateEvent.From(right, out var buttonEvent))
                 {
                     // The binary A control is bit-packed, not a four-byte float delta.
+                    right.secondaryButton.WriteValueIntoEvent(0f, buttonEvent);
                     right.primaryButton.WriteValueIntoEvent(1f, buttonEvent);
                     InputSystem.QueueEvent(buttonEvent);
                 }
@@ -96,10 +189,77 @@ namespace AirBridge.Tests
         {
             var descriptor = new XRDeviceDescriptor { inputFeatures = new List<XRFeatureDescriptor> {
                 new XRFeatureDescriptor { name = "thumbstick", featureType = FeatureType.Axis2D },
-                new XRFeatureDescriptor { name = "primaryButton", featureType = FeatureType.Binary }
+                new XRFeatureDescriptor { name = "primaryButton", featureType = FeatureType.Binary },
+                new XRFeatureDescriptor { name = "secondaryButton", featureType = FeatureType.Binary }
             } };
             return new InputDeviceDescription { interfaceName = "XRInputV1", manufacturer = "AirBridgeTest",
                 product = "AirBridgeTestTouch" + hand, capabilities = descriptor.ToJson() };
+        }
+
+        [UnityTest]
+        public IEnumerator CameraKeyTogglesWithoutTeleportingAndPreservesTrackedHeadPose()
+        {
+            yield return SceneManager.LoadSceneAsync("GangwonMap", LoadSceneMode.Single);
+            yield return null;
+            var rig = Object.FindFirstObjectByType<MapTileStreamer>().focus;
+            var view = rig.GetComponent<DroneCameraView>();
+            var desktop = rig.Find("Desktop Survey Camera");
+            Transform head = null;
+            foreach (var camera in rig.GetComponentsInChildren<Camera>(true))
+                if (camera.name == "Quest Survey Camera") head = camera.transform;
+            Assert.That(view, Is.Not.Null);
+            Assert.That(head, Is.Not.Null);
+            rig.position = new Vector3(0, 900, 0);
+            Vector3 position = rig.position, firstPosition = desktop.localPosition;
+            Quaternion rotation = rig.rotation, firstRotation = desktop.localRotation;
+            head.localPosition = new Vector3(0.15f, 1.7f, 0.2f);
+            head.localRotation = Quaternion.Euler(12, 24, 3);
+            Vector3 headPosition = head.localPosition;
+            Quaternion headRotation = head.localRotation;
+            Assert.That(view.IsThirdPerson, Is.False);
+            Assert.That(view.DroneVisual.activeSelf, Is.False, "First-person model must not obscure the camera.");
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.C));
+                yield return null;
+                Assert.That(view.IsThirdPerson, Is.True);
+                Assert.That(view.DroneVisual.activeInHierarchy, Is.True);
+                Assert.That(desktop.localPosition.z, Is.LessThan(-1), "Chase camera must be behind the drone.");
+                Assert.That(desktop.localPosition.y, Is.GreaterThan(1), "Chase camera must be above the drone.");
+                yield return new WaitForSeconds(0.15f);
+                Assert.That(view.IsThirdPerson, Is.True, "Holding C must toggle only once.");
+                Assert.That(Vector3.Distance(rig.position, position), Is.LessThan(0.01f));
+                Assert.That(Quaternion.Angle(rig.rotation, rotation), Is.LessThan(0.01f));
+                Assert.That(head.localPosition, Is.EqualTo(headPosition));
+                Assert.That(Quaternion.Angle(head.localRotation, headRotation), Is.LessThan(0.01f));
+                rig.rotation = Quaternion.Euler(0, 90, 0);
+                Assert.That(Vector3.Dot(desktop.position - rig.position, rig.forward), Is.LessThan(-1),
+                    "Chase camera must stay behind after turning.");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.C));
+                yield return null;
+                Assert.That(view.IsThirdPerson, Is.False);
+                Assert.That(desktop.localPosition, Is.EqualTo(firstPosition));
+                Assert.That(Quaternion.Angle(desktop.localRotation, firstRotation), Is.LessThan(0.01f));
+                Assert.That(view.DroneVisual.activeSelf, Is.False);
+                Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = previousBackground;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
+#endif
+            }
         }
 
         [UnityTest]
@@ -189,7 +349,14 @@ namespace AirBridge.Tests
             Assert.That(streamer.AssetReleasePasses, Is.GreaterThanOrEqualTo(1));
             Assert.That(SceneManager.GetSceneByName("Inje_0_0").isLoaded, Is.False);
             Assert.That(SceneManager.GetSceneByName("Inje_3_3").isLoaded, Is.True);
-            Assert.That(SceneManager.sceneCount, Is.EqualTo(10), "One root plus nine detail scenes.");
+            int mapScenes = 0;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                string path = SceneManager.GetSceneAt(i).path;
+                if (path == "Assets/_AirBridge/Scenes/GangwonMap.unity" ||
+                    path.StartsWith("Assets/_AirBridge/Scenes/GangwonTiles/")) mapScenes++;
+            }
+            Assert.That(mapScenes, Is.EqualTo(10), "One root plus nine detail scenes, excluding Test Runner scenes.");
         }
 
         private static IEnumerator WaitForTile(MapTileStreamer streamer, string scene)

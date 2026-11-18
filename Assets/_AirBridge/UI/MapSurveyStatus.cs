@@ -1,4 +1,5 @@
 using AirBridge.Environment.Geography;
+using AirBridge.VR;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +11,7 @@ namespace AirBridge.UI
         public MapHeightfield heightfield;
         public MapTileStreamer streamer;
         public Text[] outputs;
+        public DroneCameraView cameraView;
         private float nextRefresh;
 
         private void LateUpdate()
@@ -22,10 +24,11 @@ namespace AirBridge.UI
             nextRefresh = Time.unscaledTime + 0.2f;
             bool quest = Application.platform == RuntimePlatform.Android && !Application.isEditor;
             string controls = quest
-                ? "Left stick: move | Right stick L/R: turn, U/D: height | A: reset"
-                : "WASD: move | Left/Right: turn | Q/E: height | R: reset";
+                ? "Left stick: move | Right stick L/R: turn, U/D: height | A: reset | B: view"
+                : "WASD: move | Left/Right: turn | Up/Down: look | Q/E: height | R: reset | C: view";
+            string view = cameraView != null && cameraView.IsThirdPerson ? "THIRD PERSON" : "FIRST PERSON";
             string text = $"INJE / GANGWON  |  2 x 2 km  |  OSM + 30m DSM\n" +
-                controls + "\n" +
+                controls + "  |  " + view + "\n" +
                 $"E {p.x:0}m   N {p.z:0}m   Alt {p.y + heightfield.elevationOffset:0}m  |  " +
                 $"Detail tiles {streamer.LoadedTileCount}/9  |  {(streamer.IsBusy ? "STREAMING" : "READY")}\n" +
                 "© OpenStreetMap contributors / ODbL / openstreetmap.org/copyright\n" +
