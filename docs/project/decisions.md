@@ -26,6 +26,7 @@ Reviewed: 2026-11-13. This document records choices that currently govern implem
 - Combine cached OSM features and Copernicus GLO-30 surface heights through an offline, reproducible pipeline. Separate original sources, processed JSON, conversion tools, and baked runtime assets; preserve coordinate assumptions, hashes, licences, and visible attribution.
 - Keep sixteen locally packaged detail scenes, a nine-tile residency window, coarse resident backgrounds, and explicit unused-asset cleanup. This is bounded loading with possible activation/cleanup hitches, not a measured open-world framework. Additional streaming infrastructure requires a concrete need.
 - Keep map survey controls separate from the primitive profile: heading-relative WASD/left-stick translation, left/right-arrow or right-stick X yaw, Q/E or right-stick Y height, and R/right A pose reset. Physical head orientation is independent of virtual rig heading. Scene edits use Unity APIs and preserve existing geographic asset GUIDs.
+- Keep the map's existing first-person view as default and provide C/right B to toggle third-person chase view. PC Up/Down adjusts camera pitch (±80 degrees); chase mode orbits its target to keep the drone visible. Preserve yaw-based movement and Q/E height. Quest retains a fixed tracking-origin offset and independent HMD pose; desktop look must not rotate the tracked camera. Keep the replaceable drone visual separate from movement/input; this demo does not introduce flight physics or imply device comfort validation.
 
 ## Short-lived branches and sharing
 

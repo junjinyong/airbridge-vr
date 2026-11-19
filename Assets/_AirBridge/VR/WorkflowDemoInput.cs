@@ -10,10 +10,17 @@ namespace AirBridge.VR
     {
         [SerializeField] private WorkflowDemoDrone drone;
         [SerializeField] private bool surveyControls;
+        [SerializeField] private DroneCameraView cameraView;
         private InputAction horizontal;
         private InputAction vertical;
         private InputAction reset;
         private InputAction yaw;
+        private InputAction pitch;
+        private InputAction toggleView;
+        private bool resetRequested;
+        private bool viewToggleRequested;
+
+        public void ConfigureCameraView(DroneCameraView view) => cameraView = view;
 
         public void Configure(WorkflowDemoDrone target)
         {
@@ -41,6 +48,13 @@ namespace AirBridge.VR
                 yaw.AddBinding("<XRController>{RightHand}/primary2DAxis/x")
                     .WithProcessor("axisDeadzone(min=0.2,max=0.95)");
                 yaw.Enable();
+                if (cameraView != null)
+                {
+                    pitch = new InputAction("SurveyLookPitch", InputActionType.Value, expectedControlType: "Axis");
+                    pitch.AddCompositeBinding("1DAxis")
+                        .With("Negative", "<Keyboard>/upArrow").With("Positive", "<Keyboard>/downArrow");
+                    pitch.Enable();
+                }
             }
             else
             {
@@ -60,6 +74,16 @@ namespace AirBridge.VR
             reset = new InputAction("DemoReset", InputActionType.Button);
             reset.AddBinding("<Keyboard>/r");
             reset.AddBinding("<XRController>{RightHand}/primaryButton");
+            reset.performed += _ => resetRequested = true;
+            if (cameraView != null)
+            {
+                toggleView = new InputAction("DemoToggleView", InputActionType.Button);
+                toggleView.AddBinding("<Keyboard>/c");
+                toggleView.AddBinding("<XRController>{RightHand}/secondaryButton");
+                // Retain presses delivered between player-loop updates (including XR updates).
+                toggleView.performed += _ => viewToggleRequested = true;
+                toggleView.Enable();
+            }
             horizontal.Enable();
             vertical.Enable();
             reset.Enable();
@@ -70,13 +94,22 @@ namespace AirBridge.VR
             if (drone == null)
                 return;
 
-            if (reset.WasPressedThisFrame())
+            if (viewToggleRequested)
             {
+                viewToggleRequested = false;
+                cameraView.ToggleView();
+            }
+
+            if (resetRequested)
+            {
+                resetRequested = false;
                 drone.ResetPosition();
+                cameraView?.ResetLook();
                 return;
             }
 
             Vector2 value = horizontal.ReadValue<Vector2>();
+            cameraView?.AdjustPitch((pitch?.ReadValue<float>() ?? 0f) * 60f * Time.deltaTime);
             drone.SetYawInput(yaw?.ReadValue<float>() ?? 0f);
             drone.SetMoveInput(new Vector3(value.x, vertical.ReadValue<float>(), value.y));
         }
@@ -93,6 +126,12 @@ namespace AirBridge.VR
             reset?.Dispose();
             yaw?.Dispose();
             yaw = null;
+            pitch?.Dispose();
+            pitch = null;
+            toggleView?.Dispose();
+            toggleView = null;
+            resetRequested = false;
+            viewToggleRequested = false;
         }
     }
 }

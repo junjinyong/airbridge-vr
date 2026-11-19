@@ -21,12 +21,18 @@
 | 목적 | 인제읍 2×2km 관측과 타일 로딩 | 작은 공간의 도형·파란 드론으로 개발 경로 확인 |
 | PC 수평 이동 | WASD, 가상 관측 리그의 수평 방향 기준 | WASD 또는 방향키, 월드 좌표 기준 |
 | 회전 | PC ←/→, Quest 오른쪽 스틱 좌우 | 별도 회전 입력 없음 |
+| 위아래 보기 | PC ↑/↓; Quest는 실제 고개 움직임 | 별도 키 입력 없음 |
 | 높이 | PC Q/E, Quest 오른쪽 스틱 상하 | PC Q/E, Quest 오른쪽 스틱 상하 |
 | 초기화 | PC R, Quest 오른쪽 A: 위치·방향 복귀 | PC R, Quest 오른쪽 A: 초기 pose 복귀 |
+| 시점 전환 | PC C, Quest 오른쪽 B: 1인칭 ↔ 3인칭 | 없음 |
 | Quest 이동 | 왼쪽 스틱 | 왼쪽 스틱 |
 | 화면 확인 | 지형·도로·건물, `Detail tiles`, 출처 안내판 | 바닥·주황 큐브·초록 구·착륙 표식, 위치와 `LIVE` 시간 |
 
 둘 다 단순한 기구학적 이동 데모입니다. 물리 충돌·추력·질량·배터리·응급 임무는 구현되어 있지 않습니다. 지도는 카메라 관측 리그를 이동시키며 실제 드론을 조종하는 완성된 임무가 아닙니다. Quest의 고개 방향과 리그의 가상 이동 방향은 별개입니다.
+
+지도는 기존 1인칭으로 시작합니다. C/B를 한 번 누르면 기본 위치가 드론 뒤 9m·위 3m인 3인칭으로 전환됩니다. 길게 눌러도 반복 전환되지 않습니다. PC ↑/↓는 초당 60도로 위아래를 보며 ±80도로 제한됩니다. 3인칭 카메라는 드론을 바라보며 위아래로 돌고, 각 시점의 각도를 기억합니다. R/A는 선택한 시점을 유지하며 위치·방향과 PC 시야 각도를 초기화합니다. Quest에서는 추적 카메라 대신 XR Origin의 위치를 옮겨 실제 머리 움직임을 보존합니다. 시점 전환의 실제 기기 시야·편안함은 별도 검증 대상입니다.
+
+임시 드론 외형은 `Assets/_AirBridge/Drone/SurveyDrone.prefab`이며 3인칭에서만 표시됩니다. 후속 모델로 교체할 수 있도록 이동·입력·카메라 로직과 분리했습니다. 카메라 충돌 회피·드론 비행 물리는 없습니다. 저장된 지도 씬에 연결돼 있으므로 일반 실행 때 생성 메뉴를 다시 실행하지 않습니다. `AirBridge/Maps/Apply Camera Toggle`은 기존 지도에 적용하는 명시적인 1회 마이그레이션 도구입니다.
 
 ## 강원도 지도 데모
 
@@ -117,6 +123,8 @@ unity command 'editor set_auto_tick' --project-path "$PWD" -- --enabled false
 동일 폴더를 GUI와 별도 배치 Editor로 동시에 열지 않습니다. 저장·종료를 조율하거나 적절한 별도 작업 사본을 사용합니다. 잠금 파일을 삭제해 우회하지 않습니다.
 
 현재 Unity 테스트는 기본 도형 입력/초기화/카메라 선택과 지도 높이·타일 교체·키보드·가상 Touch 입력을 검사합니다. 가상 입력 검사는 실제 OpenXR 세션이나 기기 검증을 대신하지 않습니다.
+
+실행 중인 Editor에서는 Pipeline의 `test run --mode playmode --async-tests true`로 검사하고 `test status`로 결과를 확인할 수 있습니다. `script recompile` 직후에는 기존 연결이 잠시 ready로 보일 수 있으므로 재로드 재연결뿐 아니라 `script recompile_status`의 `completed`/`up_to_date` 및 오류 없음도 확인합니다. 재로드 중의 일시적 연결 단절은 예상되는 상태입니다. Pipeline 1.0.0-pre.1에서 실패 응답에 요약만 보일 때는 `Temp/pipeline_test_status.json`의 개별 결과를 확인하고 `Artifacts/Diagnostics/`에 복사합니다. `Temp/` 결과는 Editor 종료 후 없어질 수 있습니다.
 
 ```bash
 unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeout 600 --json

@@ -18,6 +18,8 @@ Paths below are relative to `Assets/_AirBridge/`.
 | `Drone/WorkflowDemoDrone.cs` | Bounded kinematic translation, yaw, optional heading-relative movement, and initial position/rotation reset |
 | `VR/WorkflowDemoInput.cs` | Keyboard and OpenXR actions feeding the shared movement component; separate workflow and survey control profiles |
 | `VR/WorkflowDemoView.cs` | Desktop camera selection in Editor/desktop players; XR view selection in Android players |
+| `VR/DroneCameraView.cs` | Map first/chase-view switching, bounded desktop pitch/orbit and look reset, XR Origin offset and visual visibility |
+| `Drone/SurveyDrone.prefab` | Replaceable primitive drone visual; contains no movement or flight logic |
 | `UI/WorkflowDemoReadout.cs` | Primitive-demo position and elapsed-time readout |
 | `UI/MapSurveyStatus.cs` | Map readout, platform-specific controls, attribution, and minimum 20m clearance above sampled terrain |
 | `Environment/Geography/MapHeightfield.cs` | Metric heightfield data and interpolated/clamped height sampling |
@@ -29,6 +31,8 @@ Paths below are relative to `Assets/_AirBridge/`.
 | `Scenes/GangwonTiles/` | Sixteen 500m detail scenes loaded by the map root |
 
 Input actions call `SetMoveInput`/`SetYawInput`; the movement component applies bounds and updates its transform. The map profile interprets translation relative to the virtual rig heading. HMD tracking changes the camera pose independently and does not redefine that movement heading. The small workflow profile uses world-relative translation and arrow-key movement instead of arrow-key yaw. Controls are listed in [development.md](development.md).
+
+The map starts in its original first-person view. C/right B toggles to chase view and back; the drone visual is shown only in chase view. Desktop Up/Down adjusts pitch at 60 degrees/second, clamped to ±80 degrees. First person rotates in place; third person orbits its look target at a constant distance, starting 9m behind and 3m above the rig. Each mode remembers its pitch; reset restores both default angles while preserving the selected mode. Quest retains the fixed XR Origin offset without writing the tracked camera pose; keyboard pitch only affects the desktop camera. The same rig still owns movement and streaming focus. There is no camera collision avoidance or smoothing, and native Quest comfort/tracking during switching still requires device validation.
 
 The map rig is an inspection viewpoint, not the proposed control-station drone interface. Neither demo implements thrust, collisions, payload mass, energy consumption, deliveries, or missions. Terrain clearance is a camera-position clamp rather than a collider or flight model.
 
@@ -47,6 +51,7 @@ The saved map Quest origin still carries the historical object-name suffix `(unv
 | `AirBridge.Editor.asmdef` | Editor-only assembly with rendering/XR setup dependencies |
 | `WorkflowDemoSetup.cs` | One-time primitive scene/configuration generation, and primitive-scene Android/Linux builds |
 | `GangwonMapSetup.cs` | One-time map generation, survey-control migration utility, and map-only Android build |
+| `MapCameraSetup.cs` | Explicit camera-toggle migration for an existing map; creates/reuses the visual prefab and preserves subsequent edits |
 | `GeographicMeshBuilder.cs` | Terrain, draped ribbons, and triangulated building meshes used by map generation |
 
 Generators run only when explicitly invoked and refuse to overwrite an existing root scene. Existing scenes/assets and their GUIDs are the normal starting point. `Apply Survey Controls` is an explicit migration utility; the saved map already has the survey profile, so routine startup does not require it.
@@ -66,7 +71,7 @@ The offline pipeline is source data -> processed JSON -> Editor baking -> shared
 
 ## Tests and local output
 
-`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates test dependencies from runtime. `WorkflowDemoInputTests.cs` verifies the actual primitive scene's keyboard movement/reset and desktop-camera selection. `MapStreamingTests.cs` covers height sampling, real scene-window replacement and the nine-tile cap, keyboard translation/yaw/reset, and synthetic Oculus Touch movement/yaw/deadzone/height/A reset. The five Unity tests include one synchronous heightfield test. Synthetic devices do not create a native OpenXR session.
+`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates test dependencies from runtime. `WorkflowDemoInputTests.cs` verifies the actual primitive scene's keyboard movement/reset and desktop-camera selection. `MapStreamingTests.cs` covers height sampling, real scene-window replacement and the nine-tile cap, keyboard translation/yaw/reset, C view switching/hold behavior/pose preservation, and synthetic Oculus Touch movement/yaw/deadzone/height/B view/A reset. The six Unity tests include one synchronous heightfield test. The scene-count assertion excludes the GUI Test Runner's own scene. Synthetic devices do not create a native OpenXR session.
 
 The official Pipeline package enables development commands from the externally installed Unity CLI. Scenes run without those tools. `Artifacts/` contains ignored logs, captures, test XML, APKs, provenance, and timing records; `Library/`, `Temp/`, `Logs/`, and `UserSettings/` are local generated state. Fresh clones do not inherit them or any developer's authentication, SDK installation, or device approvals.
 
