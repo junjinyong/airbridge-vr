@@ -32,7 +32,7 @@ Reviewed: 2026-11-19. This document records choices that currently govern implem
 
 - Implement the middle flight segment first: hospital ground launch, drone first/chase views, HUD/destination guidance, recognizable destination and a lying patient, controlled arrival/landing, result and retry. The detailed scope, acceptance checks and integration gaps are in [part2-plan.md](part2-plan.md); implementation status is separate.
 - Part 1 ends after loading/control-station transition; Part 3 starts after successful flight and handles handover/guidance. For standalone Part 2, fixed mission/load data and a start button replace Part 1, and a result screen replaces Part 3. Preserve data boundaries without inventing existing interfaces.
-- Initially build the drone-view experience on PC without requiring a furnished control room. Keep aircraft motion, camera output and HMD tracking separable; final Quest presentation remains to be chosen/validated. A stable short flight loop precedes dynamic payload/energy behavior and broader scenario integration.
+- Initially build the drone-view experience on PC without requiring a furnished control room. Keep aircraft motion, camera output and HMD tracking separable; the user chose direct immersive first/chase Quest views on 2026-11-20 KST, matching the earlier map demo. Preserve local HMD tracking, stabilize the horizon against aircraft tilt, and use a head-following world-space HUD with shared Touch controls. Physical comfort/performance remain validation tasks. A stable short flight loop precedes dynamic payload/energy behavior and broader scenario integration.
 
 ## Asset review and cargo representation
 

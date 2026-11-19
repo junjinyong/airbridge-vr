@@ -2,7 +2,7 @@
 
 Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내 VR 교육 시뮬레이터**를 개발하는 프로젝트입니다. 서울대학교 **VR/AR의 개론 및 실습 (001), 2026년 2학기** 팀 프로젝트입니다.
 
-현재 **Part 2 PC 비행 데모**에서 새 드론과 물리 제어로 병원 발착장 이륙 → 약 209m 항로 → 환자 옆 안전 착륙 → 결과·재시작을 실행할 수 있습니다. 1인칭/3인칭, HUD·목적지 안내를 지원하며 기존 관측·에셋 비교 데모도 유지합니다. [구현 계획](docs/project/part2-plan.md)과 [검증 현황](docs/project/status.md)은 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내와 Part 2의 최종 Quest 화면은 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
+현재 **Part 2 PC/Quest 비행 데모**에서 새 드론과 물리 제어로 병원 발착장 이륙 → 약 209m 항로 → 환자 옆 안전 착륙 → 결과·재시작을 실행할 수 있습니다. 1인칭/3인칭, HUD·목적지 안내를 지원하며 기존 관측·에셋 비교 데모도 유지합니다. [구현 계획](docs/project/part2-plan.md)과 [검증 현황](docs/project/status.md)은 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내는 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
 
 ## 지금 실행할 수 있는 것
 
@@ -17,9 +17,11 @@ Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내
 
 지도 데모의 이동은 **가상 관측 리그의 수평 방향** 기준이며, Quest에서 고개를 돌리는 방향과는 별개입니다. 기본 도형 데모의 이동은 월드 좌표 기준입니다.
 
+Part 2 Quest 조작은 **왼쪽 X 시작 / 왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·상하 높이 / 왼쪽 grip 정밀 조작 / 오른쪽 grip 제동 / 오른쪽 B 시점 / 오른쪽 A 초기화**입니다. 조작 방향은 드론 yaw 기준이며 고개 방향과 별개입니다.
+
 Quest 지도 조작은 **왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·상하 높이 / 오른쪽 A 초기화 / 오른쪽 B 시점 전환**입니다. 지도는 기존 1인칭으로 시작하며, C/B를 누를 때마다 드론 뒤를 따라가는 3인칭과 전환됩니다. 기본 도형 데모에는 스틱 좌우 회전과 시점 전환이 없습니다.
 
-2026-11-13 실제 Quest 3에서 당시 지도 APK 설치·실행과 OpenXR 세션 시작을 확인했고, 사용자가 화면과 조작이 정상이라고 확인했습니다. 이 기기 검증은 이후 추가한 시점 전환을 포함하지 않습니다. 장시간 안정성·멀미·FPS·메모리 예산 검증도 남아 있습니다. 테스트한 APK와 PR 커밋의 관계는 [검증 기록](docs/project/status.md#validation)에서 구분합니다.
+2026-11-13 실제 Quest 3에서 당시 지도 APK 설치·실행과 OpenXR 세션 시작을 확인했고, 사용자가 화면과 조작이 정상이라고 확인했습니다. 이후 지도/시점 PR의 기기 smoke test도 통과했습니다. 새 Part 2 비행은 별도 APK·검증 대상입니다. 장시간 안정성·멀미·FPS·메모리 예산 검증도 남아 있습니다. 테스트한 APK와 PR 커밋의 관계는 [검증 기록](docs/project/status.md#validation)에서 구분합니다.
 
 ## 처음 실행하기
 
@@ -28,7 +30,7 @@ Quest 지도 조작은 **왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·
 3. 패키지 복원·컴파일이 끝나면 `Assets/_AirBridge/Scenes/Part2Flight.unity` 또는 **AirBridge → Part 2 → Open Flight Demo**를 엽니다. 상세 타일 씬은 수동으로 열지 않습니다.
 4. **Play → Game 뷰 클릭 → Enter**로 시작합니다. E로 건물보다 높이 이륙하고 초록색 패드로 이동해 **Shift + Q**로 천천히 착륙합니다. C로 시점을 바꾸고 R로 초기화합니다. 같은 Play 버튼으로 정지합니다.
 
-PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬과 생성된 에셋으로 실행하며 데이터를 다시 다운로드하지 않습니다. Android 빌드에는 같은 Editor의 Android Build Support 및 SDK·NDK·OpenJDK 모듈이 필요합니다. 기존 Quest 관측 지도 APK는 `AirBridge/Build/Gangwon Map Quest APK`로 만듭니다. Part 2는 현재 PC 화면이며 최종 VR 화면·추적·기기 검증은 별도입니다. 일반 Build 또는 기본 도형 빌드와 구분하세요.
+PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬과 생성된 에셋으로 실행하며 데이터를 다시 다운로드하지 않습니다. Android 빌드에는 같은 Editor의 Android Build Support 및 SDK·NDK·OpenJDK 모듈이 필요합니다. 기존 Quest 관측 지도 APK는 `AirBridge/Build/Gangwon Map Quest APK`로 만듭니다. Part 2 Quest APK는 **AirBridge → Part 2 → Build Quest APK**로 만듭니다. 직접 드론 공간에 들어가 1·3인칭으로 고개를 돌려 보는 방식이며, 실제 기기 검증 현황은 status에서 확인합니다. 일반 Build 또는 기본 도형 빌드와 구분하세요.
 
 ## 디렉토리와 파일 안내
 
@@ -38,7 +40,7 @@ PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬�
 | `Assets/XR/` | Unity XR 패키지에서 생성한 공유 XR 설정 |
 | `Packages/`, `ProjectSettings/` | 패키지 고정, Editor·렌더링·플랫폼·빌드 설정 |
 | `tools/geodata/`, `data/` | 지도 소스 변환 도구, 가공 입력, 출처·라이선스 |
-| `tools/flight/` | 명시적인 Part 2 씬 생성·환자 자세 보정·격리 물리/전체 경로 검증 도구 |
+| `tools/flight/` | 명시적인 Part 2 씬 생성·XR 연결·환자 자세 보정·격리 물리/전체 경로 검증 도구 |
 | `tools/workflow/` | 개발 feedback loop 시간 분석·명령 측정 도구 |
 | `tools/assets/`, `data/processed/asset-preview/` | 명시적인 에셋 변환·비교 씬 도구, 작은 원본 드론과 출처·해시 |
 | `docs/course/` | 강의계획·오리엔테이션·공식 프로젝트 요건 PDF |

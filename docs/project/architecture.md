@@ -1,6 +1,6 @@
 # Current architecture
 
-This is the implemented structure of the standalone Part 2 PC flight loop, two retained development demos and an isolated asset-review trial. The complete emergency-delivery simulator is not implemented. Implementation and device evidence are in [status.md](status.md); accepted design choices are in [decisions.md](decisions.md).
+This is the implemented structure of the standalone Part 2 PC/Quest flight loop, two retained development demos and an isolated asset-review trial. The complete emergency-delivery simulator is not implemented. Implementation and device evidence are in [status.md](status.md); accepted design choices are in [decisions.md](decisions.md).
 
 ## Project definition and boundaries
 
@@ -17,7 +17,8 @@ Paths below are relative to `Assets/_AirBridge/`.
 | `AirBridge.Runtime.asmdef` | Runtime assembly referencing Input System and uGUI; no Unity Editor or agent dependency |
 | `Drone/QuadcopterPid.cs`, `Drone/ThirdParty/UnityDroneControl/` | Adapted upstream Kontrola3 cascaded PID/rotor-force control, original text and licence declaration/provenance |
 | `Mission/FlightMission.cs` | Ready/flying/success/failure, fixed AED scenario list, ground launch, collision/arrival dwell, outcomes and reset |
-| `VR/FlightInput.cs`, `VR/FlightCamera.cs` | Shared PC/Touch flight commands and separate PC gimbal first/chase camera |
+| `VR/FlightInput.cs`, `VR/FlightCamera.cs` | Shared PC/Touch flight commands; PC gimbal and yaw-stabilized Quest first/chase origin, preserving tracked head pose |
+| `VR/FlightQuestPresentation.cs` | Selects desktop versus Android XR camera/audio and HUD presentation; keeps the follower active in both modes |
 | `UI/FlightHud.cs` | Part 2 telemetry, destination bearing/range, controls, start/result/retry UI |
 | `Environment/Geography/FlightMapColliders.cs` | Opt-in building collision on loaded map tiles, only in Part 2 |
 | `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight-specific visual prefabs/materials, static patient clothing, resident collision mesh and hospital-to-patient scene |
@@ -48,6 +49,8 @@ The map rig is an inspection viewpoint, not the proposed control-station drone i
 
 `Part2Flight` copies the saved map root once, replaces its observation rig/status with a physical aircraft, and retains the shared map assets/streamer. The 20m observation clamp is absent. The aircraft has one Rigidbody/box collider and one controller; the legacy transform mover does not drive it. `FlightMission` consumes fixed scenario/launch/destination fields, starts from the ground, requires real destination-pad contact and stable arrival, and resets the body, controller, timer and result without leaving Play. The item list is a scenario preset, not a loading/inventory system.
 
+`FlightCamera` keeps the PC gimbal active while moving only the Quest origin with aircraft yaw and first/chase offsets; HMD local tracking is independent. `FlightQuestPresentation` selects the Android XR camera/audio and reparents the existing HUD as a world-space Canvas at 2m. `FlightHudOverlay.shader` draws it over scene depth so ground/buildings cannot hide controls. The PC Canvas and original materials are restored for desktop use. `ConfigurePart2Quest.cs` explicitly migrates the saved scene without regenerating sites or changing package pins.
+
 The selected source is `mihasm/unity-drone-control` revision `8f9eb2d057da013aa736a13d5a442d304bad9c90`, `Kontrola3.cs`. Its README declares MIT; the revision has no standalone LICENSE/copyright header. Original text and declaration are preserved without inventing an owner/year. Adaptations replace legacy input and logging/UI, use fixed-step timing/Unity 6 APIs and mass-aware gravity bias, bound integrals/tilt/nonnegative rotor forces, and expose resettable command input. Isolated local-physics validation precedes map integration. It is velocity-assisted, uncalibrated flight, including the upstream simplified lateral-force yaw approximation; it does not simulate detailed rotor/motor or aerodynamic behavior.
 
 Current configurable defaults: 1kg control-test mass, 8m/s horizontal command reference, 3m/s climb command, 45°/s yaw command, 25° target tilt and 12N per-rotor cap. These are prototype parameters, not a real drone/AED mass specification. Dynamic payload and energy effects remain future work. Precision input scales commands to 20%; because the inherited horizontal velocity feedback is quadratic, this is not a promise of 20% of top speed. Zero commands request braking/vertical-speed hold, not position lock.
@@ -71,7 +74,7 @@ The saved map Quest origin still carries the historical object-name suffix `(unv
 | `AirBridge.Editor.asmdef` | Editor-only assembly with rendering/XR setup dependencies |
 | `WorkflowDemoSetup.cs` | One-time primitive scene/configuration generation, and primitive-scene Android/Linux builds |
 | `GangwonMapSetup.cs` | One-time map generation, survey-control migration utility, and map-only Android build |
-| `FlightBuild.cs` | Open Part 2 and build its root plus all map tiles; Android entry exists but was not executed in this milestone |
+| `FlightBuild.cs` | Open Part 2 and build its root plus all map tiles; native XR camera and world-space HUD on Android; desktop remains available |
 | `MapCameraSetup.cs` | Explicit camera-toggle migration for an existing map; creates/reuses the visual prefab and preserves subsequent edits |
 | `GeographicMeshBuilder.cs` | Terrain, draped ribbons, and triangulated building meshes used by map generation |
 
@@ -99,7 +102,7 @@ The official Pipeline package enables development commands from the externally i
 
 ## Next implementation boundary
 
-The first [Part 2 flight milestone](part2-plan.md) is implemented and automatically checked on PC; human flight-feel review is next. Subsequent work adds load/energy behavior, chooses/validates Quest presentation and integrates Part 1 loading and Part 3 handover/guidance. Fixed scenario fields preserve these responsibilities without introducing a cross-part framework. Medical content still requires reviewed references.
+The first [Part 2 flight milestone](part2-plan.md) is implemented and automatically checked on PC; human flight-feel review is next. Subsequent work adds load/energy behavior, validates the accepted immersive Quest presentation and integrates Part 1 loading and Part 3 handover/guidance. Fixed scenario fields preserve these responsibilities without introducing a cross-part framework. Medical content still requires reviewed references.
 
 The bounded asset-review experiment is described in [asset-review.md](asset-review.md). Its one-time builder is `tools/assets/BuildAssetReview.cs` (outside Assets, executed through Pipeline); `tools/assets/glb_to_obj.py` converts the uncompressed drone GLB offline. These tools do not alter the normal map, runtime input/controller code, package pins or Android build composition.
 

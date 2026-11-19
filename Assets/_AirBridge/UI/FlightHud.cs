@@ -8,6 +8,7 @@ namespace AirBridge.UI
     {
         public FlightMission mission;
         public FlightCamera cameraView;
+        public FlightQuestPresentation presentation;
         public UnityEngine.UI.Text state,telemetry,navigation,instructions,buttonText;
         public UnityEngine.UI.Button actionButton;
         private void Start() { actionButton.onClick.AddListener(Act); }
@@ -15,6 +16,7 @@ namespace AirBridge.UI
         private void Update()
         {
             bool flying=mission.State==FlightState.Flying;
+            bool quest=presentation!=null && presentation.IsQuest;
             state.text=mission.State switch {
                 FlightState.Ready=>"READY  /  HOSPITAL LAUNCH",
                 FlightState.Flying=>"IN FLIGHT  /  PATIENT DELIVERY",
@@ -26,10 +28,16 @@ namespace AirBridge.UI
             float angle=Vector3.SignedAngle(Quaternion.Euler(0,mission.transform.eulerAngles.y,0)*Vector3.forward,direction,Vector3.up);
             string turn=Mathf.Abs(angle)<5?"AHEAD":(angle>0?"RIGHT":"LEFT")+" "+Mathf.Abs(angle).ToString("0")+" deg";
             navigation.text=$"BLUE-ROOF HOUSE  /  {mission.Distance:0} m\n{turn}    |    GREEN LANDING PAD";
-            if(mission.Distance<15 && flying)navigation.text+=$"\nHOLD SHIFT + Q TO LAND SLOWLY\nSettled: {Mathf.Clamp01(mission.LandingProgress/mission.landingHoldSeconds)*100:0}%";
+            if(mission.Distance<15 && flying)navigation.text+="\n"+(quest?"LEFT GRIP + RIGHT STICK DOWN":"HOLD SHIFT + Q TO LAND SLOWLY")+$"\nSettled: {Mathf.Clamp01(mission.LandingProgress/mission.landingHoldSeconds)*100:0}%";
             instructions.text=mission.State==FlightState.Ready?"1  Press ENTER or START FLIGHT\n2  Hold E to rise above buildings\n3  Fly toward the green beacon\n4  Hold SHIFT + Q for landing\n\nScenario cargo: "+string.Join(", ",mission.loadedItems)+"\nMass / battery models follow later.":
                 flying?"WASD  move   |   Q / E  down / up\nARROWS  yaw / camera pitch\nSHIFT  precision   |   SPACE  brake\nC  first / chase   |   R  reset\n\nLand inside the green pad.\nPassing overhead does not finish.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress R or RETRY to return to hospital.";
             buttonText.text=mission.State==FlightState.Ready?"START FLIGHT  [ENTER]":flying?"RESET  [R]":"RETRY  [R]";
+            if(quest)
+            {
+                instructions.text=mission.State==FlightState.Ready?"1  Press LEFT X to start\n2  RIGHT STICK up to take off\n3  Fly toward the green beacon\n4  LEFT GRIP + right stick down\n\nCargo: "+string.Join(", ",mission.loadedItems)+"\nMass / battery models follow later.":
+                    flying?"LEFT STICK  move\nRIGHT STICK  yaw / height\nLEFT GRIP  precision\nRIGHT GRIP  brake\nRIGHT B  first / chase\nRIGHT A  reset\nLook around with your head.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress RIGHT A to retry at hospital.";
+                buttonText.text=mission.State==FlightState.Ready?"START FLIGHT  [LEFT X]":flying?"RESET  [RIGHT A]":"RETRY  [RIGHT A]";
+            }
         }
     }
 }

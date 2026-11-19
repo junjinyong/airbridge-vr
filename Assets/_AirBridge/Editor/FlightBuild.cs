@@ -10,7 +10,7 @@ namespace AirBridge.Editor
         public const string ScenePath="Assets/_AirBridge/Scenes/Part2Flight.unity";
         [MenuItem("AirBridge/Part 2/Open Flight Demo")]
         public static void Open() { if(UnityEditor.EditorApplication.isPlaying)throw new InvalidOperationException("Stop Play first.");UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath); }
-        [MenuItem("AirBridge/Part 2/Build Android (PC presentation, XR pending)")]
+        [MenuItem("AirBridge/Part 2/Build Quest APK")]
         public static void BuildAndroid()
         {
             var scenes=new System.Collections.Generic.List<string>{ScenePath};

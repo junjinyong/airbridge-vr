@@ -65,9 +65,11 @@
 
 PC 비행·충돌·결과/재시작과 실제 씬의 자동 입력 검사를 실행했습니다. 고정 AED 시나리오 목록을 사용하지만 실제 적재·인벤토리, 적재 중량 변화·에너지 모델은 없습니다. 물리는 실제 항공기와 보정하지 않은 교육용 모델이며, 병원·환자 지점은 지형 위에 배치한 가상의 훈련 시설입니다. 기존 관측 지도와 도형 데모는 개발용으로 유지합니다.
 
-현재 Part 2는 PC 카메라·화면 HUD입니다. Touch 명령 바인딩은 공유 제어기에 연결돼 있으나 이 새 씬의 native XR 화면·HMD 추적·편안함은 구현/기기 검증이 남습니다. 기존 관측 지도 APK의 기기 확인과 혼동하지 않습니다. `AirBridge/Part 2/Build Android (PC presentation, XR pending)`는 별도 빌드 진입점이며 이번에는 실행하지 않았습니다.
+Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개 움직임을 유지합니다. 기체 roll/pitch와 PC 카메라 pitch는 Quest 시야에 전달하지 않고 yaw와 가상 이동만 따라갑니다. HUD는 머리를 따라가는 World Space Canvas이며 지면·건물에 가려지지 않게 표시합니다. **왼쪽 X 시작 / 왼쪽 스틱 이동 / 오른쪽 스틱 좌우 yaw·상하 상승/하강 / 왼쪽 grip 정밀 조작 / 오른쪽 grip 제동 / 오른쪽 B 시점 / 오른쪽 A 초기화**를 사용합니다. A 이후 X로 재시작합니다. 처음에는 제자리 상승·정지·시점 전환부터 확인합니다.
 
-`tools/flight/BuildPart2Flight.cs`의 `BuildPart2Flight.Build`는 명시적인 최초 생성 도구이며 기존 Part 2 씬이 있으면 중단합니다. `ProbeDronePhysics.cs`는 Play 안의 격리 물리 씬, `VerifyPart2Route.cs`는 테스트 전용 외부 조종기로 검증하며 사용자 게임에 자동 조종 기능을 추가하지 않습니다. `CorrectPatientPose.cs`는 초기 FBX 방향 보정의 명시적인 마이그레이션이며 일반 실행에 필요하지 않습니다.
+**AirBridge → Part 2 → Build Quest APK**는 `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`를 만듭니다. 기존 관측 지도 APK와 구분하며 실제 기기 검증·편안함·성능은 [status](status.md)에 기록합니다. 같은 앱 ID로 설치하면 기존 지도 데모를 대체합니다.
+
+`tools/flight/BuildPart2Flight.cs`의 `BuildPart2Flight.Build`는 명시적인 최초 생성 도구이며 기존 Part 2 씬이 있으면 중단합니다. `ProbeDronePhysics.cs`는 Play 안의 격리 물리 씬, `VerifyPart2Route.cs`는 테스트 전용 외부 조종기로 검증하며 사용자 게임에 자동 조종 기능을 추가하지 않습니다. `CorrectPatientPose.cs`는 초기 FBX 방향 보정, `ConfigurePart2Quest.cs`의 `ConfigurePart2Quest.Run`은 저장된 씬의 명시적인 XR 연결 마이그레이션입니다. 둘 다 일반 실행에 필요하지 않습니다.
 
 ## Codex CLI와 Unity CLI의 역할
 
@@ -160,6 +162,7 @@ unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeo
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | 출력 |
 | --- | --- | --- | --- |
+| Part 2 Quest | `AirBridge/Part 2/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildAndroid` | `Artifacts/Builds/Part2/Android/AirBridgePart2.apk` |
 | 지도 Android | `AirBridge/Build/Gangwon Map Quest APK` | `AirBridge.Editor.GangwonMapSetup.BuildAndroid` | `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk` |
 | 기본 도형 Android | `AirBridge/Build/Android Quest APK` | `AirBridge.Editor.WorkflowDemoSetup.BuildAndroid` | `Artifacts/Builds/Android/AirBridgeDemo.apk` |
 | 기본 도형 Linux | `AirBridge/Build/Linux Desktop` | `AirBridge.Editor.WorkflowDemoSetup.BuildLinux` | `Artifacts/Builds/Linux/AirBridgeDemo.x86_64` |

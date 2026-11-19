@@ -53,7 +53,7 @@ Keep increments focused and runnable. Profile substantial implementation using t
 ## Deferred work and open choices
 
 - Telephone-to-ear detection, a furnished office, full city/rural dressing, trees/livestock and sophisticated patient animations are later work. A small number of useful landmarks has higher immediate value than broad visual realism.
-- Part 2 can initially show only the drone camera full-screen on PC. A future VR control-station display can reuse that output. Final Quest presentation (stationary monitor versus direct immersive drone view) and controller ergonomics still require an explicit choice and device check; no room/monitor implementation is required now.
+- Part 2 can initially show only the drone camera full-screen on PC. A future VR control-station display can reuse that output. For the current Quest demo, the user chose direct immersive first/chase views on 2026-11-20 KST. Move a yaw-stabilized XR origin while preserving tracked head pose; use a head-following world-space HUD and shared Touch flight commands. No room/monitor implementation is required. Controller ergonomics, comfort and device budgets still require physical checks.
 - First completion is the outbound safe arrival. Return-flight requirements, aircraft parameters, numeric tolerances and detailed scenario/location are not finalized by this plan.
 - Prefer clear, repeatable low-battery states and feedback over an unexplained random-wobble/crash effect. Define any modeled failure behavior deliberately. Patient outcomes/deadlines must come from reviewed scenarios; a universal death timer has not been accepted.
 
