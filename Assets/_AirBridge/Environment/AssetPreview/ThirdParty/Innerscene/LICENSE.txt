@@ -1,0 +1,5 @@
+Quadcopter with flight electronics — original Innerscene model.
+CC0 1.0 Public Domain Dedication, per creator listing.
+https://www.innerscene.com/tools/library/3d-parts/quadcopter-with-flight-electronics-a25968c1
+https://creativecommons.org/publicdomain/zero/1.0/
+Original GLB converted offline to OBJ/MTL for this preview; normals regenerated on import.

@@ -1,6 +1,6 @@
 # Accepted project decisions
 
-Reviewed: 2026-11-13. This document records choices that currently govern implementation and their rationale. Implementation and verification are in [status.md](status.md); Git history retains superseded edits and setup chronology. Do not interpret a decision as a completed feature.
+Reviewed: 2026-11-19. This document records choices that currently govern implementation and their rationale. Implementation and verification are in [status.md](status.md); Git history retains superseded edits and setup chronology. Do not interpret a decision as a completed feature.
 
 ## Project baseline and shared logic
 
@@ -27,6 +27,19 @@ Reviewed: 2026-11-13. This document records choices that currently govern implem
 - Keep sixteen locally packaged detail scenes, a nine-tile residency window, coarse resident backgrounds, and explicit unused-asset cleanup. This is bounded loading with possible activation/cleanup hitches, not a measured open-world framework. Additional streaming infrastructure requires a concrete need.
 - Keep map survey controls separate from the primitive profile: heading-relative WASD/left-stick translation, left/right-arrow or right-stick X yaw, Q/E or right-stick Y height, and R/right A pose reset. Physical head orientation is independent of virtual rig heading. Scene edits use Unity APIs and preserve existing geographic asset GUIDs.
 - Keep the map's existing first-person view as default and provide C/right B to toggle third-person chase view. PC Up/Down adjusts camera pitch (±80 degrees); chase mode orbits its target to keep the drone visible. Preserve yaw-based movement and Q/E height. Quest retains a fixed tracking-origin offset and independent HMD pose; desktop look must not rotate the tracked camera. Keep the replaceable drone visual separate from movement/input; this demo does not introduce flight physics or imply device comfort validation.
+
+## Current milestone: Part 2 flight
+
+- Implement the middle flight segment first: hospital ground launch, drone first/chase views, HUD/destination guidance, recognizable destination and a lying patient, controlled arrival/landing, result and retry. The detailed scope, acceptance checks and integration gaps are in [part2-plan.md](part2-plan.md); implementation status is separate.
+- Part 1 ends after loading/control-station transition; Part 3 starts after successful flight and handles handover/guidance. For standalone Part 2, fixed mission/load data and a start button replace Part 1, and a result screen replaces Part 3. Preserve data boundaries without inventing existing interfaces.
+- Initially build the drone-view experience on PC without requiring a furnished control room. Keep aircraft motion, camera output and HMD tracking separable; the user chose direct immersive first/chase Quest views on 2026-11-20 KST, matching the earlier map demo. Preserve local HMD tracking, stabilize the horizon against aircraft tilt, and use a head-following world-space HUD with shared Touch controls. Physical comfort/performance remain validation tasks. A stable short flight loop precedes dynamic payload/energy behavior and broader scenario integration.
+
+## Asset review and cargo representation
+
+- The user accepted the Innerscene drone's appearance on 2026-11-19 and subsequently chose it for the normal playable flight path, retiring the primitive visual there. Optional retention/isolation/removal of old assets is authorized after checking references; the separate primitive development test may remain. The accepted visual is now used in Part2Flight; primitive visuals remain in the retained observation/development samples. Optional cleanup is not required for this milestone. Cargo selection/loading will use controller selection plus an interaction action and a separate inventory GUI. Visible objects fitting inside a realistic drone container are not required. This abstracts cargo presentation, not the proposal's mass/battery behavior; inventory/loading and those systems remain unimplemented.
+- The user approved continuing with the reviewed asset direction and active reuse of the other assets. Remaining presentation/integration work includes a portable AED/case, scale adaptation, OSM/slope road integration, and richer clothing/poses for people. Part2Flight now includes a simple clothed static face-up patient; animation remains deferred. Later review-scene checks of house enlargement, flat road seams and an arms-lowered pose are recorded in status. This approval is not proof of completed mission integration or device performance.
+- The user confirmed that the asset-review controls work and the development UI is acceptable. Preserve that usable review path; do not polish away useful inspection information merely to simplify its appearance.
+- Proposed road integration (not yet accepted): keep OSM geometry/coordinates as the map's geographic source, use selected modular pieces in bounded mission areas, and replace overlapping old road surfaces only where a detailed substitute is installed. Province-wide prefab tiling is not the default. Flat modular seam checks do not establish slope conformity or Quest performance.
 
 ## Short-lived branches and sharing
 

@@ -7,12 +7,14 @@
 1. [저장소](https://github.com/junjinyong/airbridge-vr)를 clone합니다. 새 작업은 최신 `main`, PR 검토는 해당 브랜치에서 시작합니다. 브랜치의 실제 파일·원격 상태를 확인하며, 오래된 문서의 초기 브랜치를 재생성하지 않습니다.
 2. Unity Hub에서 [ProjectVersion.txt](../../ProjectSettings/ProjectVersion.txt)의 Editor를 설치합니다. 현재는 **6000.3.24f1 LTS**입니다. 개인 설치 버전에 맞추어 프로젝트를 업그레이드하지 않습니다.
 3. Unity Hub의 **Add project from disk**로 저장소 루트를 엽니다. `Assets`, `Packages`, `ProjectSettings`가 프로젝트 루트에 있어야 합니다. 패키지는 manifest/lockfile로 복원합니다.
-4. 복원·컴파일 후 지도 루트 `Assets/_AirBridge/Scenes/GangwonMap.unity` 또는 작은 `WorkflowDemo.unity`를 엽니다. **Play → Game 뷰 클릭**으로 조작하고 같은 버튼으로 정지합니다.
+4. 복원·컴파일 후 `Assets/_AirBridge/Scenes/Part2Flight.unity`를 엽니다. 관측·기본 입력 확인에는 기존 `GangwonMap.unity` 또는 작은 `WorkflowDemo.unity`를 사용할 수 있습니다. **Play → Game 뷰 클릭**으로 조작하고 같은 버튼으로 정지합니다.
 5. Android 빌드가 필요할 때 같은 Editor의 **Android Build Support, Android SDK & NDK Tools, OpenJDK** 모듈을 설치합니다. PC Play에는 이 모듈·Quest·Python·Unity CLI가 필요하지 않습니다.
 
 기존 프로젝트를 재초기화하지 않습니다. `AirBridge/Setup/Create Workflow Demo (once)`와 `AirBridge/Maps/Create Gangwon Prototype (once)`는 명시적인 최초 생성 도구이며 기존 루트 씬을 덮어쓰지 않습니다. 저장된 지도에는 이미 survey 입력이 적용돼 있어 `Apply Survey Controls`도 일상 실행 단계가 아닙니다.
 
 기획·구현 범위를 정할 때는 [수행계획서](proposal.pdf)와 [공식 과제 요건](../course/project.pdf)을 확인합니다. 별도 `requirements.md`는 아직 없으며, 구현된 기능은 제안서 전체보다 작습니다.
+
+현재 [Part 2 비행 계획](part2-plan.md)의 첫 PC 비행 루프가 구현돼 사용자 검토를 기다립니다. 아래의 기존 관측·기본 입력·에셋 검토 경로도 유지합니다. 실제 물리 비행·병원 이륙·환자 옆 착륙은 아래 Part 2 절을, 에셋 비교는 [별도 사용법](asset-review.md)을 따릅니다.
 
 ## 씬과 조작
 
@@ -32,7 +34,7 @@
 
 지도는 기존 1인칭으로 시작합니다. C/B를 한 번 누르면 기본 위치가 드론 뒤 9m·위 3m인 3인칭으로 전환됩니다. 길게 눌러도 반복 전환되지 않습니다. PC ↑/↓는 초당 60도로 위아래를 보며 ±80도로 제한됩니다. 3인칭 카메라는 드론을 바라보며 위아래로 돌고, 각 시점의 각도를 기억합니다. R/A는 선택한 시점을 유지하며 위치·방향과 PC 시야 각도를 초기화합니다. Quest에서는 추적 카메라 대신 XR Origin의 위치를 옮겨 실제 머리 움직임을 보존합니다. 시점 전환의 실제 기기 시야·편안함은 별도 검증 대상입니다.
 
-임시 드론 외형은 `Assets/_AirBridge/Drone/SurveyDrone.prefab`이며 3인칭에서만 표시됩니다. 후속 모델로 교체할 수 있도록 이동·입력·카메라 로직과 분리했습니다. 카메라 충돌 회피·드론 비행 물리는 없습니다. 저장된 지도 씬에 연결돼 있으므로 일반 실행 때 생성 메뉴를 다시 실행하지 않습니다. `AirBridge/Maps/Apply Camera Toggle`은 기존 지도에 적용하는 명시적인 1회 마이그레이션 도구입니다.
+현재 지도에 연결된 임시 도형 드론은 `Assets/_AirBridge/Drone/SurveyDrone.prefab`이며 3인칭에서만 표시됩니다. 새 Innerscene 모델은 별도 Part2Flight의 실제 비행 경로에 연결됐습니다. 이 관측 씬의 기본 도형은 개발용 샘플로 유지하며, 이 씬에는 카메라 충돌 회피·드론 비행 물리가 없습니다. 저장된 지도 씬에 연결돼 있으므로 일반 실행 때 생성 메뉴를 다시 실행하지 않습니다. `AirBridge/Maps/Apply Camera Toggle`은 기존 지도에 적용하는 명시적인 1회 마이그레이션 도구입니다.
 
 ## 강원도 지도 데모
 
@@ -42,6 +44,32 @@
 - `Detail tiles`는 최대 9개입니다. 충분히 이동하면 상세 타일이 교체되고, 먼 지형은 간단한 배경으로 남습니다. 이동은 지도 범위 안으로 제한됩니다.
 - 도로·건물은 OSM에 있는 것만 표시합니다. 건물 높이·도로 폭 일부는 추정값이고, 고도는 나무·구조물을 포함하는 DSM입니다. 실사 외형이나 측량 정확도를 보장하지 않습니다.
 - 일반 실행에는 다운로드·Python이 필요하지 않습니다. 재가공은 [데이터 안내](../../data/README.md), 좌표·메모리 구조는 [geodata.md](geodata.md), 출처는 [NOTICE](../../data/NOTICE.md)를 확인합니다.
+
+## Part 2 PC 비행 데모
+
+`Assets/_AirBridge/Scenes/Part2Flight.unity` 또는 **AirBridge → Part 2 → Open Flight Demo**를 열고 **Play → Game 뷰 클릭**합니다. 저장된 씬으로 실행하며 생성·다운로드를 반복하지 않습니다. 지도의 관측용 20m 높이 제한은 이 씬에 적용하지 않습니다.
+
+| 입력 | 동작 |
+| --- | --- |
+| Enter / START FLIGHT | 병원 발착장에서 비행 시작 |
+| WASD | 드론 수평 방향 기준 이동 명령 |
+| E / Q | 상승 / 하강 |
+| ← / → | 물리 드론 yaw 회전 |
+| ↑ / ↓ | 기체 기울기와 분리된 카메라 pitch |
+| C | 1인칭 / 3인칭 추적 시점 |
+| Shift | 이동·상하·회전 명령을 20%로 줄여 정밀 접근 |
+| Space | 이동 명령을 0으로 보내 감속; 즉시 정지·공간 고정은 아님 |
+| R / RESET / RETRY | 같은 Play에서 병원으로 초기화; Enter로 다시 시작 |
+
+처음에는 E로 건물보다 충분히 높게 올라간 뒤 HUD의 **BLUE-ROOF HOUSE / GREEN LANDING PAD** 방향으로 이동합니다. 목적지는 약 209m 거리입니다. 도착지 가까이에서는 Shift를 누른 채 접근하고 **Shift + Q**로 천천히 내려옵니다. 초록 패드 중심 3.5m 이내, 접촉·속도 0.8m/s 이하·기울기 15° 이하를 1.5초 유지하면 성공합니다. 상공 통과는 성공이 아니며, 착지 충격 2m/s 초과는 실패입니다. 환자는 패드 밖에 있습니다.
+
+PC 비행·충돌·결과/재시작과 실제 씬의 자동 입력 검사를 실행했습니다. 고정 AED 시나리오 목록을 사용하지만 실제 적재·인벤토리, 적재 중량 변화·에너지 모델은 없습니다. 물리는 실제 항공기와 보정하지 않은 교육용 모델이며, 병원·환자 지점은 지형 위에 배치한 가상의 훈련 시설입니다. 기존 관측 지도와 도형 데모는 개발용으로 유지합니다.
+
+Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개 움직임을 유지합니다. 기체 roll/pitch와 PC 카메라 pitch는 Quest 시야에 전달하지 않고 yaw와 가상 이동만 따라갑니다. HUD는 머리를 따라가는 World Space Canvas이며 지면·건물에 가려지지 않게 표시합니다. **왼쪽 X 시작 / 왼쪽 스틱 이동 / 오른쪽 스틱 좌우 yaw·상하 상승/하강 / 왼쪽 grip 정밀 조작 / 오른쪽 grip 제동 / 오른쪽 B 시점 / 오른쪽 A 초기화**를 사용합니다. A 이후 X로 재시작합니다. 처음에는 제자리 상승·정지·시점 전환부터 확인합니다.
+
+**AirBridge → Part 2 → Build Quest APK**는 `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`를 만듭니다. 기존 관측 지도 APK와 구분하며 실제 기기 검증·편안함·성능은 [status](status.md)에 기록합니다. 같은 앱 ID로 설치하면 기존 지도 데모를 대체합니다.
+
+`tools/flight/BuildPart2Flight.cs`의 `BuildPart2Flight.Build`는 명시적인 최초 생성 도구이며 기존 Part 2 씬이 있으면 중단합니다. `ProbeDronePhysics.cs`는 Play 안의 격리 물리 씬, `VerifyPart2Route.cs`는 테스트 전용 외부 조종기로 검증하며 사용자 게임에 자동 조종 기능을 추가하지 않습니다. `CorrectPatientPose.cs`는 초기 FBX 방향 보정, `ConfigurePart2Quest.cs`의 `ConfigurePart2Quest.Run`은 저장된 씬의 명시적인 XR 연결 마이그레이션입니다. 둘 다 일반 실행에 필요하지 않습니다.
 
 ## Codex CLI와 Unity CLI의 역할
 
@@ -134,6 +162,7 @@ unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeo
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | 출력 |
 | --- | --- | --- | --- |
+| Part 2 Quest | `AirBridge/Part 2/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildAndroid` | `Artifacts/Builds/Part2/Android/AirBridgePart2.apk` |
 | 지도 Android | `AirBridge/Build/Gangwon Map Quest APK` | `AirBridge.Editor.GangwonMapSetup.BuildAndroid` | `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk` |
 | 기본 도형 Android | `AirBridge/Build/Android Quest APK` | `AirBridge.Editor.WorkflowDemoSetup.BuildAndroid` | `Artifacts/Builds/Android/AirBridgeDemo.apk` |
 | 기본 도형 Linux | `AirBridge/Build/Linux Desktop` | `AirBridge.Editor.WorkflowDemoSetup.BuildLinux` | `Artifacts/Builds/Linux/AirBridgeDemo.x86_64` |
@@ -217,6 +246,8 @@ AIRBRIDGE_QUEST_SERIAL="replace-with-your-local-device-serial"
 
 ## 문제 해결
 
+- **임시 worktree 용량:** `/tmp`가 RAM 디스크인지와 실제 여유 공간을 먼저 확인합니다. 이 호스트에서는 7.5GiB tmpfs에 새 Unity/Android 캐시가 약 6GiB까지 늘어난 뒤 네이티브 라이브러리 복사가 실패했습니다. 테스트 전용 `Library/Bee`를 별도 디스크 캐시로 옮기고 정상 종료·재시작한 뒤 빌드가 통과했습니다. 원본 프로젝트의 mutable Library를 공유하지 말고, 큰 빌드는 디스크 공간과 캐시 재사용을 계획합니다.
+- **Linux ADB 승인 후 연결 불안정:** 설치된 SDK/USB 백엔드를 확인합니다. 이 검증에서는 ADB 36.0.0의 libusb 연결이 끊겼고, 해당 서버를 `ADB_LIBUSB=0`으로 시작한 native 백엔드에서 연결됐습니다(기기 업데이트·개발자 모드 재설정도 같은 세션에 있었음). [공식 릴리스 노트](https://developer.android.com/tools/releases/platform-tools)는 Linux libusb 불안정과 36.0.2의 legacy 기본값 복귀를 설명합니다. 호스트별 진단 옵션이며 팀 공통 패키지/프로젝트 설정으로 저장하지 않습니다.
 - **연결 없음/시간 초과:** 대상 프로젝트·인스턴스, 컴파일/Safe Mode, 재로드 상태와 CLI/Pipeline 버전을 확인합니다. 실제 명령 목록을 사용하고 수동 Editor 개발 경로를 유지합니다.
 - **샌드박스에서만 실패:** 사용자 캐시 쓰기와 로컬 IPC 제한을 확인합니다. 기동 실패를 게임 코드 오류로 단정하거나 인증정보를 프로젝트로 옮기지 않습니다.
 - **키 입력/프레임 정지:** Game 뷰 포커스와 별개로 ticking을 확인합니다. 같은 Play·같은 인스턴스에서 프레임이 증가하는지 봅니다. 테스트용 라우팅 설정은 복구합니다.

@@ -36,3 +36,7 @@ Artifacts/Tools/geo-venv/bin/python -m unittest discover -s tools/geodata -p 'te
 **JSON 재가공과 Unity 에셋 생성은 별도 단계**입니다. 변환 결과의 최초 Unity 에셋 생성은 `AirBridge/Maps/Create Gangwon Prototype (once)` 메뉴를 사용합니다. 기존 지도 씬이 있으면 덮어쓰지 않습니다. 재다운로드·재가공만으로 기존 Unity 씬이 자동 갱신되지는 않습니다. 현재는 기존 지도를 안전하게 증분 재생성하는 명령이 없으므로, 지도 변경 시 GUID를 보존하는 갱신이나 새 출력 경로를 먼저 설계합니다. 기존 씬·`.meta`를 지워서 생성 제한을 우회하지 않습니다. 이 작업은 별도 브랜치에서 팀원과 조율하며 관련 코드·생성 에셋·씬·`.meta`·provenance 변경을 함께 검토합니다.
 
 [출처·라이선스](NOTICE.md), [기술 설계와 제한](../docs/project/geodata.md), [팀원용 실행 방법](../docs/project/development.md#강원도-지도-데모)을 함께 확인하세요.
+
+## 에셋 비교용 소스
+
+지리데이터와 별도로 `data/processed/asset-preview/`에는 작은 원본 드론 GLB와 출처·크기·해시 기록이 있습니다. 전체 원본 팩은 Git 제외 `data/raw/asset-preview/`에 보관합니다. 실제 실행 모델·텍스처·재질은 `Assets/_AirBridge/Environment/AssetPreview/`에 있으며, [에셋 안내](../docs/project/asset-review.md)와 [제작자별 고지](../Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md)를 참고하세요.
