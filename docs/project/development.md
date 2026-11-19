@@ -14,7 +14,7 @@
 
 기획·구현 범위를 정할 때는 [수행계획서](proposal.pdf)와 [공식 과제 요건](../course/project.pdf)을 확인합니다. 별도 `requirements.md`는 아직 없으며, 구현된 기능은 제안서 전체보다 작습니다.
 
-현재 [Part 2 비행 계획](part2-plan.md)의 첫 PC 비행 루프가 구현돼 사용자 검토를 기다립니다. 아래의 기존 관측·기본 입력·에셋 검토 경로도 유지합니다. 실제 물리 비행·병원 이륙·환자 옆 착륙은 아래 Part 2 절을, 에셋 비교는 [별도 사용법](asset-review.md)을 따릅니다.
+현재 Part 2 PC/Quest 비행 루프는 통합·기본 사용자 확인을 마쳤고 세부 개선 단계입니다. [Part 1·2·3 구분](../../README.md#part-123의-구분)과 [현재 검증 범위](status.md)는 각각의 문서에서 확인합니다. 실제 비행은 아래 Part 2 절, 보존된 개발 샘플은 다음 표, 에셋 비교는 [별도 사용법](asset-review.md)을 따릅니다.
 
 ## 씬과 조작
 
@@ -45,7 +45,7 @@
 - 도로·건물은 OSM에 있는 것만 표시합니다. 건물 높이·도로 폭 일부는 추정값이고, 고도는 나무·구조물을 포함하는 DSM입니다. 실사 외형이나 측량 정확도를 보장하지 않습니다.
 - 일반 실행에는 다운로드·Python이 필요하지 않습니다. 재가공은 [데이터 안내](../../data/README.md), 좌표·메모리 구조는 [geodata.md](geodata.md), 출처는 [NOTICE](../../data/NOTICE.md)를 확인합니다.
 
-## Part 2 PC 비행 데모
+## Part 2 비행 데모
 
 `Assets/_AirBridge/Scenes/Part2Flight.unity` 또는 **AirBridge → Part 2 → Open Flight Demo**를 열고 **Play → Game 뷰 클릭**합니다. 저장된 씬으로 실행하며 생성·다운로드를 반복하지 않습니다. 지도의 관측용 20m 높이 제한은 이 씬에 적용하지 않습니다.
 
@@ -62,6 +62,8 @@
 | R / RESET / RETRY | 같은 Play에서 병원으로 초기화; Enter로 다시 시작 |
 
 처음에는 E로 건물보다 충분히 높게 올라간 뒤 HUD의 **BLUE-ROOF HOUSE / GREEN LANDING PAD** 방향으로 이동합니다. 목적지는 약 209m 거리입니다. 도착지 가까이에서는 Shift를 누른 채 접근하고 **Shift + Q**로 천천히 내려옵니다. 초록 패드 중심 3.5m 이내, 접촉·속도 0.8m/s 이하·기울기 15° 이하를 1.5초 유지하면 성공합니다. 상공 통과는 성공이 아니며, 착지 충격 2m/s 초과는 실패입니다. 환자는 패드 밖에 있습니다.
+
+저장된 씬의 훈련 경계는 X/Z 각각 ±950m, 지표 기준 최대 높이는 150m입니다. 범위·높이를 벗어나거나 지형 표면보다 5m 넘게 아래로 내려가면 실패합니다. 속도·충돌 수치는 교육용 임시값이며 실제 드론 운용 규정이 아닙니다.
 
 PC 비행·충돌·결과/재시작과 실제 씬의 자동 입력 검사를 실행했습니다. 고정 AED 시나리오 목록을 사용하지만 실제 적재·인벤토리, 적재 중량 변화·에너지 모델은 없습니다. 물리는 실제 항공기와 보정하지 않은 교육용 모델이며, 병원·환자 지점은 지형 위에 배치한 가상의 훈련 시설입니다. 기존 관측 지도와 도형 데모는 개발용으로 유지합니다.
 
@@ -129,28 +131,28 @@ Play 중 오브젝트의 임시 변경은 정지하면 보통 사라집니다. �
 4. 문제가 있으면 관련 검사만 다시 수행합니다. 변경·실패·새 우려가 없으면 이미 통과한 검사를 반복하지 않습니다.
 5. 검증 후 임시 ticking·입력 라우팅 설정을 복구하고 결과와 미확인 항목을 설명합니다. 시간이 길어지면 [측정 안내](workflow-profiling.md)에 따라 단계와 소요 시간을 기록합니다.
 
-다음은 Pipeline **1.0.0-pre.1**에서 검증된 명령 예시입니다. 화면 밖의 Editor는 느려지거나 정지할 수 있으므로 지원되는 background ticking을 사용합니다.
+다음은 Pipeline **1.0.0-pre.1** 명령으로 Part 2를 확인하는 예입니다. 조작 차례와 저장 상태를 먼저 확인합니다. 화면 밖의 Editor를 검사할 때만 임시 background ticking을 사용합니다.
 
 ```bash
-unity command 'scene open' --project-path "$PWD" -- --path Assets/_AirBridge/Scenes/WorkflowDemo.unity
-unity command 'editor set_auto_tick' --project-path "$PWD"
+unity command 'scene open' --project-path "$PWD" -- --path Assets/_AirBridge/Scenes/Part2Flight.unity
+unity command 'editor set_auto_tick' --project-path "$PWD" -- --enabled true
 unity command 'editor.playmode start' --project-path "$PWD"
 unity status --until-ready --project-path "$PWD" --timeout 45 --json
-unity command 'script eval' --project-path "$PWD" -- --code 'return new { playing = UnityEngine.Application.isPlaying, frames = UnityEngine.Time.frameCount, droneInstance = UnityEngine.Object.FindFirstObjectByType<AirBridge.Drone.WorkflowDemoDrone>().GetInstanceID() };'
-unity command 'capture game_view' --project-path "$PWD" -- --source screen --output-path Artifacts/Captures/workflow-demo.png
-unity command 'script eval' --project-path "$PWD" -- --code 'return new { playing = UnityEngine.Application.isPlaying, frames = UnityEngine.Time.frameCount, droneInstance = UnityEngine.Object.FindFirstObjectByType<AirBridge.Drone.WorkflowDemoDrone>().GetInstanceID() };'
+unity command 'script eval' --project-path "$PWD" -- --code 'return new { playing = UnityEngine.Application.isPlaying, frames = UnityEngine.Time.frameCount, missionInstance = UnityEngine.Object.FindFirstObjectByType<AirBridge.Mission.FlightMission>()?.GetInstanceID() };'
+unity command 'capture game_view' --project-path "$PWD" -- --source screen --output-path Artifacts/Captures/part2-flight.png
+unity command 'script eval' --project-path "$PWD" -- --code 'return new { playing = UnityEngine.Application.isPlaying, frames = UnityEngine.Time.frameCount, missionInstance = UnityEngine.Object.FindFirstObjectByType<AirBridge.Mission.FlightMission>()?.GetInstanceID() };'
 unity command 'console get' --project-path "$PWD" -- --tail 30 --level error
 unity command 'editor.playmode stop' --project-path "$PWD"
 unity command 'editor set_auto_tick' --project-path "$PWD" -- --enabled false
 ```
 
-두 프레임 조회는 `playing=true`이고 같은 `droneInstance`를 가리키며 값이 증가해야 합니다. 재시작·재로드 뒤의 카운터 감소를 정지 증거로 보지 않습니다. 정적 캡처나 Play 플래그만으로 실제 동작을 입증하지 않습니다. 프레임 ticking과 Game 뷰 포커스는 별개이며, 일반 수동 조작은 Game 뷰를 클릭합니다. 테스트의 임시 Input System 라우팅 변경은 복구하고 평소 앱이 다른 창의 키 입력을 소비하도록 설정하지 않습니다.
+Play/재로드 직후 일시적 연결 오류가 나면 실제 상태가 안정된 뒤 재시도합니다. 두 조회는 `playing=true`, null이 아닌 같은 `missionInstance`, 증가한 frames여야 합니다. 재시작·재로드 후 카운터 감소는 정지 증거가 아니며 캡처/Play 플래그만으로 통과시키지 않습니다. 프레임 ticking과 입력 포커스는 별개입니다. 일반 조작은 Game 뷰를 클릭하고, 테스트의 임시 Input System 라우팅은 복구해 다른 앱에 입력하는 키를 게임이 소비하지 않게 합니다.
 
 ## 자동 테스트와 빌드
 
 동일 폴더를 GUI와 별도 배치 Editor로 동시에 열지 않습니다. 저장·종료를 조율하거나 적절한 별도 작업 사본을 사용합니다. 잠금 파일을 삭제해 우회하지 않습니다.
 
-현재 Unity 테스트는 기본 도형 입력/초기화/카메라 선택과 지도 높이·타일 교체·키보드·가상 Touch 입력을 검사합니다. 가상 입력 검사는 실제 OpenXR 세션이나 기기 검증을 대신하지 않습니다.
+현재 Unity 테스트 12개는 기본 도형 입력·카메라, 지도 높이·타일 교체·키보드·가상 Touch 입력에 더해 Part 2의 이륙·정밀 조작·시점·초기화, 실제 접촉 착륙과 상공 통과 구분, 실패·재시작, Quest 입력·HMD pose 보존·화면 전환 복구를 검사합니다. 실행 결과와 최종 수정 후 재검사 범위는 [status](status.md#validation)를 따릅니다. 가상 입력 검사는 실제 OpenXR 세션이나 기기 검증을 대신하지 않습니다.
 
 실행 중인 Editor에서는 Pipeline의 `test run --mode playmode --async-tests true`로 검사하고 `test status`로 결과를 확인할 수 있습니다. `script recompile` 직후에는 기존 연결이 잠시 ready로 보일 수 있으므로 재로드 재연결뿐 아니라 `script recompile_status`의 `completed`/`up_to_date` 및 오류 없음도 확인합니다. 재로드 중의 일시적 연결 단절은 예상되는 상태입니다. Pipeline 1.0.0-pre.1에서 실패 응답에 요약만 보일 때는 `Temp/pipeline_test_status.json`의 개별 결과를 확인하고 `Artifacts/Diagnostics/`에 복사합니다. `Temp/` 결과는 Editor 종료 후 없어질 수 있습니다.
 
@@ -175,20 +177,20 @@ unity build . --target Android --execute-method AirBridge.Editor.GangwonMapSetup
 
 기본 도형은 메서드를 표의 값으로 바꿉니다. Linux는 `--target StandaloneLinux64`를 사용하며 아직 실행 검증하지 않았습니다. `--allow-dirty-build`는 미커밋 변경을 시험하는 옵션으로 커밋·push를 하지 않습니다. 검증할 버전의 재현성이 필요하면 깨끗한 커밋에서 빌드하고 provenance·APK 해시를 기록합니다. 메모리가 제한되면 `--args='-job-worker-count 2'`를 추가할 수 있습니다.
 
-지도 메서드는 지도 루트+16개 타일, 기본 도형 메서드는 `WorkflowDemo`만 포함합니다. 전체 Editor Build Settings 목록을 그대로 빌드하면 시작 씬이 다를 수 있으므로 위 메뉴/메서드를 사용합니다. Editor 메뉴 빌드는 Build Profiles에서 필요한 플랫폼으로 전환하고 해당 모듈을 설치해야 합니다. 플랫폼 전환은 재임포트를 유발할 수 있습니다.
+Part 2 메서드는 `Part2Flight`+16개 타일, 지도 메서드는 `GangwonMap`+같은 타일, 기본 도형 메서드는 `WorkflowDemo`만 포함합니다. 전체 Editor Build Settings 목록을 그대로 빌드하면 시작 씬이 다를 수 있으므로 위 메뉴/메서드를 사용합니다. 현재 Part 2처럼 기존 Editor가 열린 상태에서는 해당 메뉴 또는 CLI/Pipeline의 `AirBridge.Editor.FlightBuild.BuildAndroid()` 호출을 사용합니다. 위 `unity build` 배치 예시는 저장·종료를 조율했거나 분리된 작업 사본일 때 사용합니다. Editor 메뉴 빌드는 Build Profiles에서 필요한 플랫폼으로 전환하고 해당 모듈을 설치해야 합니다. 플랫폼 전환은 재임포트를 유발할 수 있습니다.
 
-Android 설정은 ARM64/IL2CPP, Vulkan, min SDK 32, target SDK 자동 선택입니다. 기록된 APK의 target은 36이었으며 다른 도구 체인에서는 실제 APK를 확인합니다. 두 Android 빌드는 앱 식별자 `edu.snu.airbridge.workflowdemo`와 표시 이름 **AirBridge Workflow Demo**를 공유하므로 서로 대체 설치됩니다.
+Android 설정은 ARM64/IL2CPP, Vulkan, min SDK 32, target SDK 자동 선택입니다. 기록된 APK의 target은 36이었으며 다른 도구 체인에서는 실제 APK를 확인합니다. Part 2·관측 지도·기본 도형의 세 Android 빌드는 앱 식별자 `edu.snu.airbridge.workflowdemo`와 표시 이름 **AirBridge Workflow Demo**를 공유하므로 서로 대체 설치됩니다.
 
 ## Quest 검증 시점과 연결
 
-일상 개발은 노트북에서 진행합니다. **큰 업데이트·주요 통합 단계에서 비정기적으로** Quest 검증을 수행하고, 최종 시연 전 전체 흐름을 기기에서 확인합니다. 작은 기능·PR마다 기기 재연결이나 전체 체크리스트를 요구하지 않습니다. 2026-11-13 사용자는 지도 화면과 조작이 정상이라고 확인했으며, 상세 측정과 APK 출처의 한계는 [status.md](status.md)에 있습니다.
+일상 개발은 노트북에서 진행합니다. **큰 업데이트·주요 통합 단계에서 비정기적으로** Quest 검증을 수행하고, 최종 시연 전 전체 흐름을 기기에서 확인합니다. 작은 기능·PR마다 기기 재연결이나 전체 체크리스트를 요구하지 않습니다. 관측 지도 확인에 이어 2026-11-20 KST Part 2도 사용자가 기본 동작을 확인했습니다. 항목별 확인 범위·측정·APK 출처의 한계는 [status.md](status.md)에 있습니다.
 
 현재 VR 경로는 **Quest 자체의 Android APK 실행**입니다. PC의 Standalone XR 로더는 꺼져 있으므로 Link+Editor Play를 같은 VR 검증 경로로 가정하지 않습니다. 연결·계정 단계는 사용자가, 설치·로그 수집 등 반복 명령은 사용할 수 있는 도구로 에이전트가 담당할 수 있습니다.
 
 1. Quest와 연결된 휴대폰의 Meta Horizon 앱에서 대상 헤드셋의 개발자 모드를 켭니다. 휴대폰 페어링과 노트북의 USB 디버깅 승인은 별개입니다. 개발자 메뉴가 없으면 계정 인증·개발자 팀·기기 관리 제한을 공식 안내에서 확인합니다.
 2. 데이터 USB 케이블로 PC에 연결하고 **헤드셋 안에서 USB 디버깅을 허용**합니다. 파일 접근 알림과 구분하며, 필요하면 기기 개발자 설정의 MTP Notification을 확인합니다.
 3. SDK의 `platform-tools/adb`로 상태를 확인합니다. `device`는 승인 완료, `unauthorized`는 헤드셋 승인 필요입니다. 목록에 없으면 USB 인식·개발자 모드·디버깅 인터페이스·OS 권한을 나누어 확인하고 무조건 시스템 규칙부터 바꾸지 않습니다.
-4. 검증할 APK를 설치하고 **라이브러리 → 알 수 없는 출처 → AirBridge Workflow Demo**에서 실행합니다. 처음에는 아래쪽 지도를 보고 머리 움직임과 조작을 확인합니다.
+4. 검증할 APK를 설치하고 **라이브러리 → 알 수 없는 출처 → AirBridge Workflow Demo**에서 실행합니다. Part 2는 병원 바닥 시점·HUD부터 확인하고 왼쪽 X로 시작합니다. 관측 지도 APK라면 아래쪽 지도를 봅니다. 앱 이름이 같으므로 이름만으로 설치된 데모를 구분하지 않습니다.
 
 macOS/Linux 명령 예시입니다. SDK 도구 경로와 기기 식별자는 로컬 값으로 지정하고 저장소에 실제 값을 넣지 않습니다. Windows는 `adb.exe`와 해당 셸 문법을 사용합니다.
 
@@ -201,6 +203,17 @@ AIRBRIDGE_QUEST_SERIAL="replace-with-your-local-device-serial"
 ```
 
 마지막 명령은 검증이 끝난 뒤 해당 데모 앱만 종료할 때 사용합니다. 앱은 기기에 남습니다. 결과 기록 후 전송이 끝났다면 USB를 분리할 수 있습니다. 연결 설정의 최신 메뉴와 계정 요건은 [Meta 공식 안내](https://developers.meta.com/vr/documentation/android-apps/enable-developer-mode/)를 참고합니다.
+
+### Part 2를 Quest 3에서 검토할 때
+
+기기 세션이 잡혔을 때 필요한 항목을 고르는 목록입니다. 기본 동작 확인과 아래 전체 검사·성능 측정은 구분합니다. `FlightBuild.BuildAndroid`로 만든 Part 2 APK를 사용하고, 항목별 실제 확인 결과를 남깁니다.
+
+- [ ] 병원 바닥에서 시작, HUD 가독성, 양안 화면과 고개 추적
+- [ ] 왼쪽 X 시작, 양 스틱의 이동·yaw·상승/하강, 중립에서의 비행 응답
+- [ ] 왼쪽 grip 정밀 조작, 오른쪽 grip 제동, 오른쪽 B 시점 전환과 시야 안정성
+- [ ] 목적지 안내, 초록 패드 접근·착륙 성공, 충돌/실패 표시
+- [ ] 오른쪽 A 초기화 후 X로 재시작; 선택한 시점 유지와 상태 복구
+- [ ] 불편함·화면 깨짐·종료 여부, 필요 시 FPS·메모리·장시간 안정성
 
 ### 지도 PR을 Quest 3에서 검토할 때
 
@@ -246,16 +259,21 @@ AIRBRIDGE_QUEST_SERIAL="replace-with-your-local-device-serial"
 
 ## 문제 해결
 
-- **임시 worktree 용량:** `/tmp`가 RAM 디스크인지와 실제 여유 공간을 먼저 확인합니다. 이 호스트에서는 7.5GiB tmpfs에 새 Unity/Android 캐시가 약 6GiB까지 늘어난 뒤 네이티브 라이브러리 복사가 실패했습니다. 테스트 전용 `Library/Bee`를 별도 디스크 캐시로 옮기고 정상 종료·재시작한 뒤 빌드가 통과했습니다. 원본 프로젝트의 mutable Library를 공유하지 말고, 큰 빌드는 디스크 공간과 캐시 재사용을 계획합니다.
-- **Linux ADB 승인 후 연결 불안정:** 설치된 SDK/USB 백엔드를 확인합니다. 이 검증에서는 ADB 36.0.0의 libusb 연결이 끊겼고, 해당 서버를 `ADB_LIBUSB=0`으로 시작한 native 백엔드에서 연결됐습니다(기기 업데이트·개발자 모드 재설정도 같은 세션에 있었음). [공식 릴리스 노트](https://developer.android.com/tools/releases/platform-tools)는 Linux libusb 불안정과 36.0.2의 legacy 기본값 복귀를 설명합니다. 호스트별 진단 옵션이며 팀 공통 패키지/프로젝트 설정으로 저장하지 않습니다.
-- **연결 없음/시간 초과:** 대상 프로젝트·인스턴스, 컴파일/Safe Mode, 재로드 상태와 CLI/Pipeline 버전을 확인합니다. 실제 명령 목록을 사용하고 수동 Editor 개발 경로를 유지합니다.
-- **샌드박스에서만 실패:** 사용자 캐시 쓰기와 로컬 IPC 제한을 확인합니다. 기동 실패를 게임 코드 오류로 단정하거나 인증정보를 프로젝트로 옮기지 않습니다.
-- **키 입력/프레임 정지:** Game 뷰 포커스와 별개로 ticking을 확인합니다. 같은 Play·같은 인스턴스에서 프레임이 증가하는지 봅니다. 테스트용 라우팅 설정은 복구합니다.
-- **첫 실행 지연:** 패키지 복원·셰이더 컴파일을 기다립니다. 초기화·재설치·캐시 공유부터 하지 않습니다. 지연 구간은 [시간 측정](workflow-profiling.md)으로 구분합니다.
-- **Android 실패:** 해당 Editor의 플랫폼 모듈과 SDK·NDK·JDK, 첫 오류를 확인합니다. PC Play 성공과 Android 호환성을 구분합니다.
-- **예상치 못한 종료:** 메모리와 시스템 종료 기록(OOM/earlyoom 등)을 확인합니다. 사용하지 않는 앱 정리는 사용자와 조율하고, 해당 실패 작업의 보조 프로세스만 확인해 정리합니다. 모든 Unity/dotnet 프로세스를 일괄 종료하거나 보호 기능을 끄지 않습니다.
-- **여러 인스턴스/잠금:** 기존 Editor와 잠금 소유자를 확인합니다. Linux에서는 `fuser -v Temp/UnityLockfile` 또는 `lsof Temp/UnityLockfile`가 도움됩니다. Hub/보조 프로세스가 잠금을 유지한 사례가 있으므로 소유자가 확인된 경우 정상 재시작하며, 저장하지 않은 작업을 보호하고 잠금을 강제로 삭제하지 않습니다.
-- **호스트별 그래픽·오디오:** Ubuntu 26.04 검증 호스트에서는 `unity open . --args '-force-glcore -noaudio -job-worker-count 2'`로 초기화 문제를 우회했습니다. 이 호스트 전용 사례이며 모든 팀원의 실행 옵션이나 Quest 렌더링 설정으로 복사하지 않습니다. 오디오 출력 검증은 포함하지 않았고, 다른 OS에서의 재현도 별도입니다. 지원 OS는 해당 Editor의 시스템 요구사항을 확인합니다.
-- **Play/재로드 직후 응답 오류:** Pipeline 1.0.0-pre.1에서는 `No Pipeline instance found`, `Invalid response format`, HTTP 응답의 `ObjectDisposedException`이 관찰됐습니다. 재연결과 실제 Play 상태가 안정된 뒤 재시도하며 도구 오류와 게임 오류를 구분합니다. 새 Editor를 중복 실행하거나 패키지를 무작정 바꾸지 않습니다.
+먼저 컴파일/Safe Mode, 잘못된 대상, 재로드/IPC, SDK 누락, 자원 종료, 실제 lock 소유자를 구분합니다. 다른 앱·프로세스를 무차별 종료하거나 보호 기능을 끄지 않습니다.
 
-Unity 실행 로그에는 계정·토큰이 포함될 수 있습니다. 원문은 ignored 출력에 보관하고 채팅·이슈·Git에는 관련 오류와 비밀정보를 제거한 요약만 공유합니다.
+| 증상 | 확인·대응 |
+| --- | --- |
+| 연결 없음/시간 초과 | 프로젝트·인스턴스와 CLI/Pipeline 버전·컴파일 상태를 확인합니다. ready 표시와 컴파일 완료는 별개이며, 재로드 뒤 실제 상태를 읽습니다. |
+| Play/재로드 직후 잘못된 응답 | 일시적 `No Pipeline instance found`/응답 형식 오류가 관찰됐습니다. 안정된 연결에서 재시도하고 게임 오류와 구분합니다. 새 Editor 중복 실행·패키지 변경부터 하지 않습니다. |
+| Skill 초기화 버전 불일치 | Part 2 당시 범용 create-xr 검사 스크립트가 pinned Pipeline의 응답을 읽지 못했습니다. 해당 초기화 절차는 중단하고 기존 OpenXR·핀을 유지한 지원 CLI/Pipeline 경로로 완료했습니다. 업데이트 후 재확인하되 자동 downgrade/프로젝트 재생성을 복구책으로 삼지 않습니다. |
+| 샌드박스에서만 실패 | 캐시 쓰기·로컬 IPC 권한을 확인합니다. 인증정보를 프로젝트로 옮기지 않습니다. |
+| 키 입력/프레임 정지 | Game 뷰 포커스와 같은 인스턴스의 frame 증가를 따로 확인합니다. 임시 ticking/focus 설정을 복구합니다. |
+| 첫 실행 지연 | 패키지 복원·셰이더 컴파일을 기다리고 [계측](workflow-profiling.md)합니다. 초기화·재설치·캐시 공유부터 하지 않습니다. |
+| Android 실패 | 해당 Editor의 Android 모듈·SDK/NDK/JDK와 첫 오류를 확인합니다. PC 성공만으로 Android를 통과시키지 않습니다. |
+| 예상치 못한 종료 | 메모리/종료 기록을 확인합니다. 앱 정리는 사람과 조율하고 실패 작업 소유가 입증된 보조 프로세스만 정리합니다. |
+| 여러 인스턴스/잠금 | `fuser -v Temp/UnityLockfile` 또는 `lsof Temp/UnityLockfile` 등으로 소유자를 확인합니다. 저장하지 않은 작업을 보존하고 필요할 때 정상 종료합니다. lock 강제 삭제는 하지 않습니다. |
+| 임시 worktree 빌드 용량 | /tmp가 RAM 디스크인지 확인합니다. 새 Android 캐시가 수 GiB로 커져 복사 실패한 사례가 있습니다. 충분한 디스크·분리 캐시를 사용하고 원본 프로젝트의 mutable Library는 공유하지 않습니다. |
+| Linux ADB 승인 후 연결 불안정 | USB/개발자 모드/실제 승인과 SDK·백엔드를 구분합니다. ADB 36.0.0 사례에서는 `ADB_LIBUSB=0` native 백엔드로 연결됐습니다. [공식 릴리스 노트](https://developer.android.com/tools/releases/platform-tools)를 확인하며 이 호스트 옵션을 프로젝트 공통 설정에 넣지 않습니다. |
+| 호스트 그래픽/오디오 | 검증 호스트의 `-force-glcore -noaudio -job-worker-count 2` 우회는 로컬 사례입니다. 팀 공통 실행/Quest 렌더링 설정으로 복사하지 않으며, 오디오·다른 OS 검증을 뜻하지 않습니다. |
+
+계정/토큰이 들어갈 수 있는 원문 로그는 ignored 출력에 보관합니다. 채팅·이슈·Git에는 관련 오류를 비밀정보 없이 요약합니다.
