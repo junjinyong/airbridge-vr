@@ -35,6 +35,18 @@ Scene activation and unused-asset cleanup can stall frames, even with asynchrono
 
 Part2Flight reuses this bounded sample with fictional training sites, an explicit resident 129×129 terrain collision mesh and opt-in collisions on loaded OSM buildings. It does not change source coordinates or the observation scene's 20m clamp. Visual tile unloading does not release the separate resident collision mesh; the checked short route is not exhaustive collision or Quest-budget validation.
 
+The existing ribbon baker uses a 0.7m vertical offset for observation visibility. This can float/cross grounded flight-site assets (observed at the hospital). It is visual geometry, not a water/collision simulation. Review ribbon draping or bounded overlap handling separately; raising the whole site again is not the grounding rule.
+
+## Flight-site grounding
+
+`FlightSitePlacement` is an explicit Editor bake for Part2Flight. It preserves site X/Z and adjusts Y/support to the resident terrain mesh, using footprint samples and the same triangular interpolation as collision. It does not modify the geographic source, shared map tiles or observation scene.
+
+Prefer about 0.08m embedding on gentle ground and keep buildings upright. Limit uphill building burial to 0.25m; if the footprint would bury more, raise the building only enough and add a footing under that asset. Footings overlap the asset by 0.02m, extend only 0.01m past each footprint edge and bottom out 0.05m below its lowest sampled ground. Exposed support is capped at 1m. These are configurable authoring defaults, not surveyed engineering values. A site beyond that budget must be reviewed for a flatter footprint/local grading rather than receiving an ever-taller platform or a silent horizontal move.
+
+Thin landing pads follow the fitted terrain plane up to 8 degrees; stronger curvature or slope uses a level pad with a bounded footing if needed. The top clears sampled collision by at least 0.025m. Markings follow the pad; the launch pose, destination height, drone/cameras, static patient and beacon are refitted together. Patient tilt follows local ground, while buildings stay upright. Large site-wide raised boxes are removed.
+
+For relocation, move the **Hospital site** or **Destination site** group, or reposition its launch/destination anchor, then save/stop Play and run **AirBridge → Part 2 → Fit Sites To Terrain**. The tool refuses an unsaved/wrong scene. Do not regenerate the whole map or rely on a runtime placement script. The one-time flight authoring tool also calls the fitter, so new sites use the same rule. Keep the grouping and source sampler consistent when changing assets/terrain; check flat/sloped/excessive-slope cases, X/Z preservation, repeat stability, pad/ground clearance and actual takeoff/landing/retry. Results belong in status.
+
 ## Proposed visual road integration
 
 The asset review contains a flat modular connection sample, not a geographic road replacement. A proposed next step is to keep OSM centerlines as the geographic source, use detailed modular pieces only in bounded mission areas, and retain the current draped road meshes elsewhere. Remove or mask overlapping old surfaces inside replacement areas to avoid duplicate roads/z-fighting. Arbitrary OSM curves, junctions and slopes require fitting or mesh generation; grid-ready corner pieces do not solve that automatically. Repeated straight pieces are small meshes, but renderer/draw-call counts, shadows, colliders and placement count still require device profiling; consider per-tile static mesh baking before broad deployment. This proposal has not been accepted or implemented in the map.

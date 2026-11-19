@@ -43,7 +43,9 @@ The controller adapts upstream `Kontrola3.cs` revision `8f9eb2d057da013aa736a13d
 
 Current defaults: 1kg test mass, 8m/s horizontal reference, 3m/s climb, 45°/s yaw, 25° target tilt and 12N per-rotor cap. Precision scales commands to 20%; quadratic horizontal velocity feedback means this is not a promise of 20% top speed. Zero commands request braking/vertical-speed hold, not position lock. Payload/energy effects are absent.
 
-`FlightMission` starts on the hospital pad, enables physical flight on Start, and resets body/controller/pose/timer/contact/result without leaving Play. Success requires destination-pad contact, radius, speed, tilt and dwell; overflight is insufficient. The saved scene sets radius **3.5m** (source default 4m), speed ≤0.8m/s, tilt ≤15° and 1.5s dwell. Pad impact >2m/s fails. Bounds, excessive height, below-terrain and other collision failures are explicit; source and serialized values govern changes.
+`FlightMission` starts on the hospital pad, enables physical flight on Start, and resets body/controller/pose/timer/contact/result without leaving Play. Success requires destination-pad contact, radius, speed, tilt and dwell; overflight is insufficient. The saved scene sets radius **3.5m** (source default 4m), speed ≤0.8m/s, tilt ≤15° and 1.5s dwell. Pad impact >2m/s fails. An upward ground contact inside the landing mat volume is also treated as landing support for impact classification, avoiding terrain/pad callback-order dependence. Success still requires actual destination-pad contact. Bounds, excessive height, below-terrain and other collision failures are explicit; source and serialized values govern changes.
+
+Site assets follow the [grounding rule](geodata.md#flight-site-grounding): grouped hospital/destination authoring, shallow footprint footings only where needed and slope-following landing mats; no default site-wide raised box. This is baked Editor content, not a new runtime dependency.
 
 AGL raycasts to the nearest collidable surface with DSM fallback; the 150m training ceiling uses that estimate. It is not a calibrated sensor/geodetic altitude. The ~209m fictional route has authored hospital/house/pad colliders, a resident 129×129 DSM collision mesh and opt-in OSM building colliders removed with streamed tiles. Visual unloading does not release the resident collision mesh. The destination uses a neutral label and green landing pad; the static clothed face-up patient stays outside the safe pad. Clothing is a derived mesh overlay, not a new animation/medical system.
 
@@ -67,6 +69,7 @@ The geographic runtime keeps a small heightfield and sixteen coarse backgrounds 
 | `WorkflowDemoSetup.cs` | Guarded primitive generation; primitive Android/Linux builds |
 | `GangwonMapSetup.cs` | Guarded map generation/survey migration; observation APK |
 | `FlightBuild.cs` | Open Part 2; build its root plus all detail tiles |
+| `FlightSitePlacement.cs` | Explicit terrain fitting, grouped site relocation, bounded footprint footings and synchronized pad/launch/arrival placement |
 | `MapCameraSetup.cs` | Explicit saved-map view migration and visual prefab |
 | `GeographicMeshBuilder.cs` | Terrain, draped ribbons and building meshes |
 

@@ -28,6 +28,8 @@ Evaluate/adapt the nominated unity-drone-control source rather than assuming an 
 
 ## Geographic environment
 
+Place site assets against sampled terrain with slight burial first. Keep buildings upright; follow gentle slopes for thin landing mats and the static patient. Use only footprint-sized shallow foundations when terrain variation would over-bury assets; do not create a tall, site-wide platform by default. Preserve horizontal site coordinates during terrain fitting. Future relocation must refit support, markers, collision and launch/arrival poses together.
+
 Use the offline Inje-eup 2×2km OSM/GLO-30 sample as a reversible prototype, not a final mission location or province-wide open world. Keep provenance/licences, coordinate assumptions and separation of sources, conversion and baked runtime assets. Sixteen packaged tiles, a nine-detail-scene window and coarse background limit scope; this is not a measured memory budget. Expansion needs a mission reason and device measurements. The [geodata design](geodata.md) owns the technical contract.
 
 ## Development and integration

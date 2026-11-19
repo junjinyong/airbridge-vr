@@ -8,7 +8,7 @@ The standalone **Part 2 PC/Quest flight loop is integrated and ready for small r
 
 Part 1 (report, supply selection/loading and control-station handoff) and Part 3 (receipt/handover and reviewed first-aid guidance) remain unimplemented. Fixed AED data/start replace Part 1; result/retry replaces Part 3. Inventory, dynamic payload/mass, battery/energy and patient-state/medical procedures are future work. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
 
-Known detail: the shared hard-landing failure text still mentions PC Shift on Quest; the platform HUD correctly explains left-grip precision. This is a wording refinement, not a missing binding. Aircraft parameters and training sites are prototype choices, not real-aircraft or clinical validation.
+Aircraft parameters and training sites are prototype choices, not real-aircraft or clinical validation. The existing OSM road/water ribbons are baked 0.7m above sampled ground; removing the old hospital platform revealed a water ribbon crossing the launch area. Its visual draping/local overlap remains a separate map-presentation issue; do not restore a tall platform to hide it.
 
 ## Implemented now
 
@@ -27,6 +27,7 @@ Known detail: the shared hard-landing failure text still mentions PC Shift on Qu
 
 | Check | Evidence and limits |
 | --- | --- |
+| Terrain-fitted flight sites (2026-11-20 KST) | Horizontal anchors retained: launch (-300, -650), destination (-240, -450). Large 3m-thick forecourt/clearing boxes removed. Buildings embed up to 0.25m with footprint-only supports (observed exposure 0.55–0.82m); landing mats follow ~2.7°/3.5° slopes without grey supports. Flat/sloped/excessive-slope and repeat-fit probes passed (largest repeat shift 0.000225m); 162 resident-collision samples confirmed pad clearance 0.026–0.250m. After correcting near-ground impact classification and physics synchronization in the XR fixture, **12/12 Play Mode tests passed**, 19.08s. No new Android/device run. Evidence: `Artifacts/Diagnostics/terrain-site-placement/`. |
 | Neutral destination presentation (2026-11-20 KST) | Removed the added blue roof board; saved scene label, HUD and start outcome now use Destination. Compiled and checked the existing scene/reference readback plus hospital/destination PC renders; same playing mission instance advanced frames 779→1987. Full mission tests and Android/physical Quest were not rerun for this presentation change; earlier evidence below retains its source/artifact limits. |
 | Part 2 automated checks (2026-11-19/20 KST) | Full Play Mode suite **12/12 passed**, 21.91s; after final camera-local-pose/HUD changes, affected Quest checks **2/2 passed**, 3.21s. Covers retained primitive/map behavior, keyboard takeoff/precision/views/reset, overflight versus stable pad contact, hard landing/retry, synthetic Touch start/sticks/grips/B/A and origin/head-pose preservation. The final two tests are not a claim that the whole suite was rerun after those fixes. |
 | Physical route/PC rendering (2026-11-19/20 KST) | Isolated takeoff/hover/translation/braking/yaw/descent and retry checked before map integration. Test-only external pilot completed the actual route in 82.7 simulated seconds (27.7 wall seconds at 3x); settings restored. First/chase and face-up patient rendered; final Quest-style mono HUD remained readable at ground level. Same-instance Play frame progression and zero final Console errors verified; normal focus routing/ticking restored. Positive human PC feedback; no aircraft calibration. |
@@ -39,7 +40,7 @@ Detailed device input/comfort/transition frame times, long-session stability, FP
 
 ### Device artifact provenance
 
-Most recent device-tested Part 2 artifact (predates the neutral destination presentation change): `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
+Most recent device-tested Part 2 artifact (predates the current destination/terrain-fit presentation changes): `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
 
 Built on `d9ee197` plus XR changes later committed as `560a85d`. Recorded changed runtime/scene/settings files match that commit; build-time XR preload entries were cleaned afterward, while the Unity-generated buffer-discard setting migration is included. PR #4's merge tree matches `560a85d`; commit/push/merge were not new test runs.
 

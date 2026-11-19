@@ -73,6 +73,12 @@ Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개
 
 `tools/flight/BuildPart2Flight.cs`의 `BuildPart2Flight.Build`는 명시적인 최초 생성 도구이며 기존 Part 2 씬이 있으면 중단합니다. `ProbeDronePhysics.cs`는 Play 안의 격리 물리 씬, `VerifyPart2Route.cs`는 테스트 전용 외부 조종기로 검증하며 사용자 게임에 자동 조종 기능을 추가하지 않습니다. `CorrectPatientPose.cs`는 초기 FBX 방향 보정, `ConfigurePart2Quest.cs`의 `ConfigurePart2Quest.Run`은 저장된 씬의 명시적인 XR 연결 마이그레이션입니다. 둘 다 일반 실행에 필요하지 않습니다.
 
+### 출발지·도착지 지형 맞춤
+
+현재 X/Z는 병원 `(-300, -650)`, 목적지 `(-240, -450)`으로 유지하며 Y만 지형에 맞췄습니다. 건물은 살짝 묻히게 두고, 경사 때문에 더 묻힐 경우에만 건물 크기의 작은 기초를 사용합니다. 착륙장은 완만한 지형을 따라 기울고, 넓은 회색 단 위에 사이트 전체를 올리지 않습니다.
+
+위치를 바꿀 때는 Hierarchy의 **Training sites… → Hospital site / Destination site** 그룹(또는 launch/destination 앵커)을 이동합니다. **Play 정지 → 씬 저장 → AirBridge → Part 2 → Fit Sites To Terrain**으로 다시 맞춥니다. 주변 자산·표식과 실제 이륙/착륙 높이를 함께 갱신하므로 앵커 Y만 임의로 고치거나 초기 생성 도구를 재실행하지 않습니다. 기초가 1m 이상 드러나야 하는 지형은 자동으로 큰 단을 만들지 않고 검토를 요구합니다. 조정 기준은 [지형 배치 규칙](geodata.md#flight-site-grounding), 검증은 [status](status.md)를 따릅니다.
+
 ## Codex CLI와 Unity CLI의 역할
 
 사용자는 Codex CLI에 자연어로 요청하고 Unity Editor에서 결과를 확인합니다. 에이전트가 별도 프로그램인 공식 Unity CLI를 호출하며, 프로젝트의 `com.unity.pipeline` 패키지가 실행 중인 Editor와 통신합니다. 패키지의 역할과 지원 명령은 [공식 Unity Pipeline 문서](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package)를 참고합니다. 대화 장소를 Unity CLI로 옮기거나 모든 팀원이 같은 AI 도구를 쓸 필요는 없습니다. 수동 Unity 개발도 지원합니다.
