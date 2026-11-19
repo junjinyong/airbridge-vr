@@ -61,7 +61,7 @@ namespace AirBridge.Mission
         {
             if(State!=FlightState.Ready)return;
             controller.ResetController();Body.isKinematic=false;Body.WakeUp();controller.Running=true;
-            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the blue-roof house";
+            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the destination";
         }
 
         private void Update()

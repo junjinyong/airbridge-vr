@@ -12,6 +12,8 @@ Reviewed: 2026-11-20 KST. Choices and rationale only; [status](status.md) record
 
 The accepted first integrated milestone is hospital ground launch → first/chase flight with HUD/navigation → safe arrival beside a recognizable destination/patient → result/retry. Part 1 ends after report/loading and the control-station handoff; Part 3 begins with receipt/handover and reviewed guidance. Standalone Part 2 substitutes fixed mission/load data/start and a result screen, allowing flight iteration while scenario details change. The [Part 2 plan](part2-plan.md) owns boundaries/acceptance, not three speculative implementation frameworks.
 
+Caller-provided visual location clues remain scenario choices. Until those instructions are agreed, the standalone flight demo uses neutral Destination labels rather than imposing a roof-color clue.
+
 The current Quest demo uses **direct immersive first/chase views**, chosen by the user, rather than requiring a furnished room/monitor. Preserve HMD local tracking and separate aircraft tilt from camera look; use a yaw-stabilized origin and head-following world-space HUD. A future control-station output can reuse camera logic, but no room/monitor is required now. Comfort and measured performance remain validation work.
 
 Evaluate/adapt the nominated unity-drone-control source rather than assuming an imported controller is realistic. The implemented approximation, parameters and provenance belong in architecture/source notices. Stabilize the short loop before adding configurable load/energy effects and broader integration.

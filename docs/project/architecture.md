@@ -45,7 +45,7 @@ Current defaults: 1kg test mass, 8m/s horizontal reference, 3m/s climb, 45°/s y
 
 `FlightMission` starts on the hospital pad, enables physical flight on Start, and resets body/controller/pose/timer/contact/result without leaving Play. Success requires destination-pad contact, radius, speed, tilt and dwell; overflight is insufficient. The saved scene sets radius **3.5m** (source default 4m), speed ≤0.8m/s, tilt ≤15° and 1.5s dwell. Pad impact >2m/s fails. Bounds, excessive height, below-terrain and other collision failures are explicit; source and serialized values govern changes.
 
-AGL raycasts to the nearest collidable surface with DSM fallback; the 150m training ceiling uses that estimate. It is not a calibrated sensor/geodetic altitude. The ~209m fictional route has authored hospital/house/pad colliders, a resident 129×129 DSM collision mesh and opt-in OSM building colliders removed with streamed tiles. Visual unloading does not release the resident collision mesh. A blue roof identifies the destination; the static clothed face-up patient stays outside the safe pad. Clothing is a derived mesh overlay, not a new animation/medical system.
+AGL raycasts to the nearest collidable surface with DSM fallback; the 150m training ceiling uses that estimate. It is not a calibrated sensor/geodetic altitude. The ~209m fictional route has authored hospital/house/pad colliders, a resident 129×129 DSM collision mesh and opt-in OSM building colliders removed with streamed tiles. Visual unloading does not release the resident collision mesh. The destination uses a neutral label and green landing pad; the static clothed face-up patient stays outside the safe pad. Clothing is a derived mesh overlay, not a new animation/medical system.
 
 ## Rendering and XR
 

@@ -62,8 +62,7 @@ public static class BuildPart2Flight
         Collider destinationPad=Pad("Safe arrival pad",to,Mat("ArrivalPad",new Color(.14f,.65f,.29f)),sites);
         GameObject house=PlaceHouse(housePrefab,to+new Vector3(12,0,9),heightfield,sites);
         Bounds hb=BoundsOf(house);
-        Box("Distinctive blue roof",new Vector3(hb.center.x,hb.max.y+.08f,hb.center.z),new Vector3(hb.size.x+.4f,.2f,hb.size.z+.4f),blue,sites);
-        Label("BLUE-ROOF HOUSE",new Vector3(hb.center.x,hb.max.y+1,hb.min.z),.8f,Color.white,sites);
+        Label("DESTINATION",new Vector3(hb.center.x,hb.max.y+1,hb.min.z),.8f,Color.white,sites);
         Box("Destination beacon",to+new Vector3(5.5f,5,0),new Vector3(.18f,10,.18f),Mat("Beacon",new Color(.25f,1,.45f)),sites,false);
         var patient=(GameObject)PrefabUtility.InstantiatePrefab(patientPrefab);patient.transform.SetParent(sites,true);
         GroundAt(patient,to+new Vector3(9,.1f,-3));

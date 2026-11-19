@@ -27,6 +27,7 @@ Known detail: the shared hard-landing failure text still mentions PC Shift on Qu
 
 | Check | Evidence and limits |
 | --- | --- |
+| Neutral destination presentation (2026-11-20 KST) | Removed the added blue roof board; saved scene label, HUD and start outcome now use Destination. Compiled and checked the existing scene/reference readback plus hospital/destination PC renders; same playing mission instance advanced frames 779→1987. Full mission tests and Android/physical Quest were not rerun for this presentation change; earlier evidence below retains its source/artifact limits. |
 | Part 2 automated checks (2026-11-19/20 KST) | Full Play Mode suite **12/12 passed**, 21.91s; after final camera-local-pose/HUD changes, affected Quest checks **2/2 passed**, 3.21s. Covers retained primitive/map behavior, keyboard takeoff/precision/views/reset, overflight versus stable pad contact, hard landing/retry, synthetic Touch start/sticks/grips/B/A and origin/head-pose preservation. The final two tests are not a claim that the whole suite was rerun after those fixes. |
 | Physical route/PC rendering (2026-11-19/20 KST) | Isolated takeoff/hover/translation/braking/yaw/descent and retry checked before map integration. Test-only external pilot completed the actual route in 82.7 simulated seconds (27.7 wall seconds at 3x); settings restored. First/chase and face-up patient rendered; final Quest-style mono HUD remained readable at ground level. Same-instance Play frame progression and zero final Console errors verified; normal focus routing/ticking restored. Positive human PC feedback; no aircraft calibration. |
 | Part 2 Android/native XR (2026-11-20 KST) | Successful live-Editor build: **134.802s**, **80,740,287 bytes**. Installed/launched on authorized Quest 3; OpenXR reached `FOCUSED`, app process present and selected fatal/managed/shader exception scan empty. Three optional OpenXR configuration warnings remained. Captures alone did not prove native gameplay: one caught splash, another was empty after pause. |
@@ -38,7 +39,7 @@ Detailed device input/comfort/transition frame times, long-session stability, FP
 
 ### Device artifact provenance
 
-Current Part 2 artifact: `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
+Most recent device-tested Part 2 artifact (predates the neutral destination presentation change): `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
 
 Built on `d9ee197` plus XR changes later committed as `560a85d`. Recorded changed runtime/scene/settings files match that commit; build-time XR preload entries were cleaned afterward, while the Unity-generated buffer-discard setting migration is included. PR #4's merge tree matches `560a85d`; commit/push/merge were not new test runs.
 

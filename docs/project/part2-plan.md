@@ -23,7 +23,7 @@ These are planning/integration boundaries, not three existing Unity projects/sce
 | Hospital start | Ground spawn on a launch pad with enough hospital/context cues; rise through input. Full interior/city is unnecessary. |
 | First/chase views | Both PC and Quest; suitable framing/visibility/clipping as the aircraft tilts. Aircraft pose, camera look and HMD tracking remain distinct. |
 | HUD/navigation | Speed, AGL, destination direction/range, state/time and useful platform controls. Resource displays must match a real implemented model, not fixed values presented as measured battery/mass. |
-| Destination/patient | Identifiable landmark (currently blue roof), static clothed lying patient outside a safe landing area. Detailed animation follows later. |
+| Destination/patient | Neutral destination marker and a static clothed lying patient outside a safe landing area. Caller-provided visual clues (for example roof color) depend on a later scenario decision. Detailed animation follows later. |
 | Collision/arrival | Ground and major route obstacles collide. Success requires configured contact/position/speed/tilt/dwell; passing overhead does not finish. Defaults are prototype values, not calibrated scenario rules. |
 | Failure/result/retry | Explicit reason/time, reset body/pose/velocity/controller/contact/timer/outcome and any enabled resource state, then verify a second run without leaving Play. |
 
