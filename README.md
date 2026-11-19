@@ -4,13 +4,25 @@ Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내
 
 현재 **Part 2 PC/Quest 비행 데모**에서 새 드론과 물리 제어로 병원 발착장 이륙 → 약 209m 항로 → 환자 옆 안전 착륙 → 결과·재시작을 실행할 수 있습니다. 1인칭/3인칭, HUD·목적지 안내를 지원하며 기존 관측·에셋 비교 데모도 유지합니다. [구현 계획](docs/project/part2-plan.md)과 [검증 현황](docs/project/status.md)은 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내는 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
 
+## Part 1·2·3의 구분
+
+전체 훈련 흐름을 구현·통합하기 위한 구간 구분입니다. 세 구간이 모두 완성됐다는 뜻은 아닙니다.
+
+| 구간 | 시작과 끝 | 현재 상태 |
+| --- | --- | --- |
+| Part 1: 신고 접수·적재 | 신고를 받고 물자를 선택·적재한 뒤 조종석으로 이동하기까지 | 미구현. 고정 AED 목록과 비행 시작 버튼으로 대체 |
+| Part 2: 드론 비행 | 조종 화면에서 병원 바닥 이륙 → 목적지 접근·안전 착륙까지 | PC/Quest 데모 구현, 결과·재시작 지원 |
+| Part 3: 인계·응급처치 안내 | 비행 완료 후 물자 수령·인계와 검토된 응급처치 안내 | 미구현. 현재는 비행 결과 화면에서 종료 |
+
+정확한 경계·후속 연동은 [Part 2 계획](docs/project/part2-plan.md#training-goal-and-part-boundaries)을 따릅니다. 환자 모델이 보이거나 AED 목록이 표시되는 것만으로 의료 절차·실제 적재 기능이 구현된 것은 아닙니다.
+
 ## 지금 실행할 수 있는 것
 
 이 저장소 **루트가 기존 Unity 프로젝트**입니다. Unity **6000.3.24f1 LTS**, URP, Input System, OpenXR를 사용하며 정확한 버전은 [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt)와 [manifest.json](Packages/manifest.json)에 고정되어 있습니다.
 
 | 씬 | 용도 | PC 조작 |
 | --- | --- | --- |
-| `Assets/_AirBridge/Scenes/Part2Flight.unity` | 병원 출발·물리 비행·환자 옆 착륙 ([사용법](docs/project/development.md#part-2-pc-비행-데모)) | Enter 시작, WASD 이동, ←/→ 회전, ↑/↓ 시야, Q/E 하강/상승, Shift 정밀 조작, Space 제동, C 시점, R 초기화 |
+| `Assets/_AirBridge/Scenes/Part2Flight.unity` | 병원 출발·물리 비행·환자 옆 착륙 ([사용법](docs/project/development.md#part-2-비행-데모)) | Enter 시작, WASD 이동, ←/→ 회전, ↑/↓ 시야, Q/E 하강/상승, Shift 정밀 조작, Space 제동, C 시점, R 초기화 |
 | `Assets/_AirBridge/Scenes/GangwonMap.unity` | 인제읍 2×2km 지도 관측·타일 로딩 데모 | WASD 이동, ←/→ 회전, ↑/↓ 위아래 보기, Q/E 높이, R 위치·시야 초기화, C 시점 전환 |
 | `Assets/_AirBridge/Scenes/WorkflowDemo.unity` | 작은 공간에서 기본 도형과 파란 드론을 이용한 개발 경로 확인 | WASD 또는 방향키 이동, Q/E 높이, R 초기화 |
 | `Assets/_AirBridge/Scenes/AssetReview.unity` | PC 전용 에셋 후보 비교 ([사용법](docs/project/asset-review.md)) | 1–5 선택, 방향키 회전, +/- 확대, V 드론 비교, G 팩 크기, Tab 맵 비행 |
@@ -21,7 +33,7 @@ Part 2 Quest 조작은 **왼쪽 X 시작 / 왼쪽 스틱 이동 / 오른쪽 스�
 
 Quest 지도 조작은 **왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·상하 높이 / 오른쪽 A 초기화 / 오른쪽 B 시점 전환**입니다. 지도는 기존 1인칭으로 시작하며, C/B를 누를 때마다 드론 뒤를 따라가는 3인칭과 전환됩니다. 기본 도형 데모에는 스틱 좌우 회전과 시점 전환이 없습니다.
 
-2026-11-13 실제 Quest 3에서 당시 지도 APK 설치·실행과 OpenXR 세션 시작을 확인했고, 사용자가 화면과 조작이 정상이라고 확인했습니다. 이후 지도/시점 PR의 기기 smoke test도 통과했습니다. 새 Part 2 비행은 별도 APK·검증 대상입니다. 장시간 안정성·멀미·FPS·메모리 예산 검증도 남아 있습니다. 테스트한 APK와 PR 커밋의 관계는 [검증 기록](docs/project/status.md#validation)에서 구분합니다.
+Part 2는 PC 검토와 실제 Quest 3 기본 동작 확인을 마친 통합 데모입니다. 상세 입력·편안함·성능 측정은 후속 검증이며, 검사 범위와 테스트한 APK/커밋은 [검증 기록](docs/project/status.md#validation)에서 확인합니다.
 
 ## 처음 실행하기
 

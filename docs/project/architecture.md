@@ -1,109 +1,90 @@
 # Current architecture
 
-This is the implemented structure of the standalone Part 2 PC/Quest flight loop, two retained development demos and an isolated asset-review trial. The complete emergency-delivery simulator is not implemented. Implementation and device evidence are in [status.md](status.md); accepted design choices are in [decisions.md](decisions.md).
+Implemented ownership for the standalone Part 2 flight loop and retained development samples. Use [status](status.md) for evidence, [decisions](decisions.md) for rationale and [development](development.md) for commands/controls. The full simulator is not implemented.
 
 ## Project definition and boundaries
 
-The repository root is the Unity project. `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json`, `Packages/packages-lock.json`, and shared `ProjectSettings/` define the reproducible environment. Current pins are Unity 6000.3.24f1, URP 17.3.0, Input System 1.20.0, OpenXR 1.16.1, XR Management 4.6.1, XR Core Utils 2.6.0, and Pipeline 1.0.0-pre.1.
+The repository root is the Unity project. [ProjectVersion](../../ProjectSettings/ProjectVersion.txt), [manifest](../../Packages/manifest.json), [lockfile](../../Packages/packages-lock.json) and shared settings govern the environment; do not fit them to one developer's installation.
 
-Project-owned Unity content lives under `Assets/_AirBridge/`. `Assets/XR/` holds package-generated shared XR configuration. `Core/` currently contains rendering assets; the standalone flight mission is in `Mission/`; cross-part interfaces and events are not yet implemented. The proposal describes the target scope; no separate `docs/project/requirements.md` has been added.
+Owned content is under `Assets/_AirBridge/`; `Assets/XR/` is package-generated shared configuration. Parts 1/2/3 are training/integration boundaries, not three completed modules or projects: report/loading through control-station handoff; flight through safe arrival; then receipt/handover and reviewed guidance. Standalone Part 2 substitutes preset data/start and result/retry for the outer parts. The [plan](part2-plan.md) owns their detailed boundary. Cross-part interfaces/events are not implemented.
 
 ## Runtime files
 
-Paths below are relative to `Assets/_AirBridge/`.
+Paths are relative to `Assets/_AirBridge/`.
 
-| File or directory | Responsibility |
+| File/directory | Responsibility |
 | --- | --- |
-| `AirBridge.Runtime.asmdef` | Runtime assembly referencing Input System and uGUI; no Unity Editor or agent dependency |
-| `Drone/QuadcopterPid.cs`, `Drone/ThirdParty/UnityDroneControl/` | Adapted upstream Kontrola3 cascaded PID/rotor-force control, original text and licence declaration/provenance |
-| `Mission/FlightMission.cs` | Ready/flying/success/failure, fixed AED scenario list, ground launch, collision/arrival dwell, outcomes and reset |
-| `VR/FlightInput.cs`, `VR/FlightCamera.cs` | Shared PC/Touch flight commands; PC gimbal and yaw-stabilized Quest first/chase origin, preserving tracked head pose |
-| `VR/FlightQuestPresentation.cs` | Selects desktop versus Android XR camera/audio and HUD presentation; keeps the follower active in both modes |
-| `UI/FlightHud.cs` | Part 2 telemetry, destination bearing/range, controls, start/result/retry UI |
-| `Environment/Geography/FlightMapColliders.cs` | Opt-in building collision on loaded map tiles, only in Part 2 |
-| `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight-specific visual prefabs/materials, static patient clothing, resident collision mesh and hospital-to-patient scene |
-| `Drone/WorkflowDemoDrone.cs` | Bounded kinematic translation, yaw, optional heading-relative movement, and initial position/rotation reset |
-| `VR/WorkflowDemoInput.cs` | Keyboard and OpenXR actions feeding the shared movement component; separate workflow and survey control profiles |
-| `VR/WorkflowDemoView.cs` | Desktop camera selection in Editor/desktop players; XR view selection in Android players |
-| `VR/DroneCameraView.cs` | Map first/chase-view switching, bounded desktop pitch/orbit and look reset, XR Origin offset and visual visibility |
-| `Drone/SurveyDrone.prefab` | Replaceable primitive drone visual; contains no movement or flight logic |
-| `UI/WorkflowDemoReadout.cs` | Primitive-demo position and elapsed-time readout |
-| `UI/MapSurveyStatus.cs` | Map readout, platform-specific controls, attribution, and minimum 20m clearance above sampled terrain |
-| `UI/AssetReviewController.cs` | Desktop-only selection, orbit/zoom, primitive comparison, pack-scale comparison and reversible navigation handoff in the separate AssetReview experiment |
-| `Environment/AssetPreview/`, `Scenes/AssetReview.unity` | Selected third-party visual candidates, licence notices and URP preview materials; excluded from the default Android build scene list |
-| `Environment/Geography/MapHeightfield.cs` | Metric heightfield data and interpolated/clamped height sampling |
-| `Environment/Geography/MapTileStreamer.cs` | Sequential additive detail-scene loading, eviction, coarse-background visibility, and unused-asset cleanup |
-| `Core/Rendering/` | URP pipeline/renderer assets, global settings, and volume profiles |
-| `Environment/Geography/InjeDemo/` | Baked heightfield, coarse/detail terrain, road/water/building meshes, and shared materials |
-| `Scenes/WorkflowDemo.unity` | Primitive scene: input moves the blue drone object in a small bounded space |
-| `Scenes/GangwonMap.unity` | Map root: input moves an observation rig, with desktop and Quest views and the tile catalog |
-| `Scenes/GangwonTiles/` | Sixteen 500m detail scenes loaded by the map root |
-
-Input actions call `SetMoveInput`/`SetYawInput`; the movement component applies bounds and updates its transform. The map profile interprets translation relative to the virtual rig heading. HMD tracking changes the camera pose independently and does not redefine that movement heading. The small workflow profile uses world-relative translation and arrow-key movement instead of arrow-key yaw. Controls are listed in [development.md](development.md).
-
-The map starts in its original first-person view. C/right B toggles to chase view and back; the drone visual is shown only in chase view. Desktop Up/Down adjusts pitch at 60 degrees/second, clamped to ±80 degrees. First person rotates in place; third person orbits its look target at a constant distance, starting 9m behind and 3m above the rig. Each mode remembers its pitch; reset restores both default angles while preserving the selected mode. Quest retains the fixed XR Origin offset without writing the tracked camera pose; keyboard pitch only affects the desktop camera. The same rig still owns movement and streaming focus. There is no camera collision avoidance or smoothing, and native Quest comfort/tracking during switching still requires device validation.
-
-The map rig is an inspection viewpoint, not the proposed control-station drone interface. These two retained development demos do not implement thrust, collisions, payload mass, energy consumption, deliveries, or missions; the separate Part 2 scene implements physical flight and a bounded arrival mission. Terrain clearance is a camera-position clamp rather than a collider or flight model.
+| `AirBridge.Runtime.asmdef` | Input System/uGUI runtime assembly; no Editor or agent dependency |
+| `Drone/QuadcopterPid.cs` | Fixed-step physical aircraft control and resettable commands |
+| `Drone/ThirdParty/UnityDroneControl/` | Original source and licence/provenance notice |
+| `Mission/FlightMission.cs` | Ready/flying/success/failure, scenario data, arrival and retry |
+| `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
+| `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
+| `VR/FlightQuestPresentation.cs` | Platform camera/audio and HUD selection; follower remains active |
+| `UI/FlightHud.cs`, `UI/FlightHudOverlay.shader` | Telemetry/navigation/start/result; depth-independent stereo-capable Quest HUD |
+| `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight prefabs/materials, static patient clothing, collision mesh and fictional sites |
+| `Environment/Geography/FlightMapColliders.cs` | Building colliders on loaded Part 2 tiles only |
+| `Drone/WorkflowDemoDrone.cs` | Kinematic movement/bounds/reset for retained samples |
+| `VR/WorkflowDemoInput.cs`, `VR/WorkflowDemoView.cs` | Sample keyboard/Touch profiles and desktop/Android view selection |
+| `VR/DroneCameraView.cs`, `Drone/SurveyDrone.prefab` | Observation-map view/pitch/orbit and replaceable primitive visual |
+| `UI/WorkflowDemoReadout.cs`, `UI/MapSurveyStatus.cs` | Primitive readout; map telemetry/credits and 20m observation clearance |
+| `UI/AssetReviewController.cs`, `Environment/AssetPreview/` | Desktop candidate inspection, licences and reversible observation-flight handoff |
+| `Environment/Geography/MapHeightfield.cs` | Interpolated metric height data |
+| `Environment/Geography/MapTileStreamer.cs` | Sequential detail loading/eviction, background visibility and unused-asset cleanup |
+| `Environment/Geography/InjeDemo/`, `Core/Rendering/` | Baked geographic meshes/materials and URP configuration |
+| `Scenes/WorkflowDemo.unity`, `Scenes/GangwonMap.unity` | Primitive input sample and map observation root |
+| `Scenes/GangwonTiles/`, `Scenes/AssetReview.unity` | Sixteen additive detail scenes and separate desktop asset trial |
 
 ## Part 2 physical flight
 
-`Part2Flight` copies the saved map root once, replaces its observation rig/status with a physical aircraft, and retains the shared map assets/streamer. The 20m observation clamp is absent. The aircraft has one Rigidbody/box collider and one controller; the legacy transform mover does not drive it. `FlightMission` consumes fixed scenario/launch/destination fields, starts from the ground, requires real destination-pad contact and stable arrival, and resets the body, controller, timer and result without leaving Play. The item list is a scenario preset, not a loading/inventory system.
+`Part2Flight` reuses map assets/streaming but replaces the observation rig with one Rigidbody/box collider and one `QuadcopterPid`. Neither the legacy transform mover nor the observation 20m clamp drives it. The accepted Innerscene visual is separate from control logic. Fixed AED items are scenario data, not inventory/loading.
 
-`FlightCamera` keeps the PC gimbal active while moving only the Quest origin with aircraft yaw and first/chase offsets; HMD local tracking is independent. `FlightQuestPresentation` selects the Android XR camera/audio and reparents the existing HUD as a world-space Canvas at 2m. `FlightHudOverlay.shader` draws it over scene depth so ground/buildings cannot hide controls. The PC Canvas and original materials are restored for desktop use. `ConfigurePart2Quest.cs` explicitly migrates the saved scene without regenerating sites or changing package pins.
+The controller adapts upstream `Kontrola3.cs` revision `8f9eb2d057da013aa736a13d5a442d304bad9c90`; original text and the upstream MIT declaration/attribution limitation are in the [source notice](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md). Adaptations replace legacy input/logging, use fixed steps and Unity 6 velocity APIs, add mass-aware gravity bias, bound integrals/tilt/nonnegative rotor forces and reset state. It retains simplified velocity/attitude/yaw loops, rotor mixing and lateral-force yaw approximation. It is velocity-assisted and uncalibrated, without detailed motor/aerodynamic simulation.
 
-The selected source is `mihasm/unity-drone-control` revision `8f9eb2d057da013aa736a13d5a442d304bad9c90`, `Kontrola3.cs`. Its README declares MIT; the revision has no standalone LICENSE/copyright header. Original text and declaration are preserved without inventing an owner/year. Adaptations replace legacy input and logging/UI, use fixed-step timing/Unity 6 APIs and mass-aware gravity bias, bound integrals/tilt/nonnegative rotor forces, and expose resettable command input. Isolated local-physics validation precedes map integration. It is velocity-assisted, uncalibrated flight, including the upstream simplified lateral-force yaw approximation; it does not simulate detailed rotor/motor or aerodynamic behavior.
+Current defaults: 1kg test mass, 8m/s horizontal reference, 3m/s climb, 45°/s yaw, 25° target tilt and 12N per-rotor cap. Precision scales commands to 20%; quadratic horizontal velocity feedback means this is not a promise of 20% top speed. Zero commands request braking/vertical-speed hold, not position lock. Payload/energy effects are absent.
 
-Current configurable defaults: 1kg control-test mass, 8m/s horizontal command reference, 3m/s climb command, 45°/s yaw command, 25° target tilt and 12N per-rotor cap. These are prototype parameters, not a real drone/AED mass specification. Dynamic payload and energy effects remain future work. Precision input scales commands to 20%; because the inherited horizontal velocity feedback is quadratic, this is not a promise of 20% of top speed. Zero commands request braking/vertical-speed hold, not position lock.
+`FlightMission` starts on the hospital pad, enables physical flight on Start, and resets body/controller/pose/timer/contact/result without leaving Play. Success requires destination-pad contact, radius, speed, tilt and dwell; overflight is insufficient. The saved scene sets radius **3.5m** (source default 4m), speed ≤0.8m/s, tilt ≤15° and 1.5s dwell. Pad impact >2m/s fails. Bounds, excessive height, below-terrain and other collision failures are explicit; source and serialized values govern changes.
 
-The roughly 209m training route uses fictional hospital/patient sites on the existing DSM. A resident 129×129 collision mesh covers the bounded map and is separate from streamed visual detail. OSM building colliders are added only to loaded Part 2 tiles; unloading those scenes removes them. Hospital/house/pad colliders are authored in the Part 2 scene. The resident collision mesh is an intentional memory cost, not a released tile asset or a measured Quest budget. A blue cap identifies the destination house; the clothed, static face-up patient is outside the landing pad. Clothing is a bone-region mesh overlay derived from the accepted CC0 character; no animation/medical procedure is implemented.
-
-The PC camera uses aircraft yaw and an independent pitch, stabilizes the view against aircraft tilt, hides the visual in first person and sphere-casts the chase offset against obstacles. The scene has PC overlay HUD, not a native XR/HMD rig. New Touch bindings share the controller, but their end-to-end/device validation and final stationary-monitor versus immersive Quest presentation remain pending. Existing observation XR configuration is preserved.
+AGL raycasts to the nearest collidable surface with DSM fallback; the 150m training ceiling uses that estimate. It is not a calibrated sensor/geodetic altitude. The ~209m fictional route has authored hospital/house/pad colliders, a resident 129×129 DSM collision mesh and opt-in OSM building colliders removed with streamed tiles. Visual unloading does not release the resident collision mesh. A blue roof identifies the destination; the static clothed face-up patient stays outside the safe pad. Clothing is a derived mesh overlay, not a new animation/medical system.
 
 ## Rendering and XR
 
-The desktop XR loader is disabled. Android uses ARM64/IL2CPP, Vulkan, OpenXR, Meta Quest support, and the Oculus Touch interaction profile. The XR Origin and tracked-pose camera use serialized Unity XR components. Selecting the Android view does not itself prove tracking or controller behavior; device results are recorded separately.
+PC uses aircraft yaw and independent pitch; first-person default is 0°, chase 18°. It hides the drone in first person and sphere-casts an 8m chase offset. Quest moves the origin by aircraft yaw and first/chase offsets (chase: 8m back, 3m above a target 0.4m above the aircraft), shortening for obstacles. Neither aircraft roll/pitch nor desktop look overwrites HMD local tracking.
 
-The map has a small resident heightfield and sixteen coarse terrain backgrounds. The streamer keeps at most nine detailed scenes in a 3×3 window, shifted inward near map edges. It unloads outgoing scenes, releases unused assets when needed, and then loads incoming scenes. Coarse terrain remains available while detail changes. A nine-scene cap is not a measured memory or frame-time budget.
+`FlightQuestPresentation` enables the Android XR camera/audio and moves the existing HUD to a head-following world-space Canvas at 2m. Its overlay shader prevents ground/buildings hiding controls; desktop restores original materials/overlay. `ConfigurePart2Quest.cs` sets the authored HMD local pose to zero after camera copying and wires the saved scene explicitly.
 
-The saved map Quest origin still carries the historical object-name suffix `(unverified on device)`. It is a legacy label, not the current validation state; use [status.md](status.md) for device evidence. No scene rename is required to run the map.
+Desktop XR is disabled; Android uses ARM64/IL2CPP, Vulkan, OpenXR, Meta Quest support and Touch. Native XR uses serialized `XROrigin`/tracked-pose components without runtime agent tools or XRI. Platform selection is not proof of native tracking/comfort; status owns the actual checks.
+
+The observation map retains kinematic heading-relative movement, fixed Quest chase offset and desktop pitch/orbit; its primitive sample uses world-relative movement. Neither has Part 2 physics/camera collision. The historical Quest object-name suffix `(unverified on device)` is a label, not current evidence. Controls belong in [development](development.md).
+
+The geographic runtime keeps a small heightfield and sixteen coarse backgrounds resident, plus at most nine detail scenes. Eviction/unused-asset cleanup precedes incoming loads; hidden renderers still hold references. Activation/cleanup can hitch. [Geodata design](geodata.md) owns coordinates, baking, memory and expansion limits.
 
 ## Editor tooling and build entry points
 
-| File under `Assets/_AirBridge/Editor/` | Responsibility |
+| Editor file | Responsibility |
 | --- | --- |
-| `AirBridge.Editor.asmdef` | Editor-only assembly with rendering/XR setup dependencies |
-| `WorkflowDemoSetup.cs` | One-time primitive scene/configuration generation, and primitive-scene Android/Linux builds |
-| `GangwonMapSetup.cs` | One-time map generation, survey-control migration utility, and map-only Android build |
-| `FlightBuild.cs` | Open Part 2 and build its root plus all map tiles; native XR camera and world-space HUD on Android; desktop remains available |
-| `MapCameraSetup.cs` | Explicit camera-toggle migration for an existing map; creates/reuses the visual prefab and preserves subsequent edits |
-| `GeographicMeshBuilder.cs` | Terrain, draped ribbons, and triangulated building meshes used by map generation |
+| `AirBridge.Editor.asmdef` | Editor-only assembly/dependencies |
+| `WorkflowDemoSetup.cs` | Guarded primitive generation; primitive Android/Linux builds |
+| `GangwonMapSetup.cs` | Guarded map generation/survey migration; observation APK |
+| `FlightBuild.cs` | Open Part 2; build its root plus all detail tiles |
+| `MapCameraSetup.cs` | Explicit saved-map view migration and visual prefab |
+| `GeographicMeshBuilder.cs` | Terrain, draped ribbons and building meshes |
 
-Generators run only when explicitly invoked and refuse to overwrite an existing root scene. Existing scenes/assets and their GUIDs are the normal starting point. `Apply Survey Controls` is an explicit migration utility; the saved map already has the survey profile, so routine startup does not require it.
-
-There are 20 scene files: primitive/map/Part2Flight roots, sixteen detail tiles and AssetReview. The Editor build list contains the original roots/tiles plus Part2Flight; AssetReview stays excluded. `WorkflowDemoSetup.BuildAndroid`/`BuildLinux` include only the primitive scene. `GangwonMapSetup.BuildAndroid` includes the observation root plus all tiles; `FlightBuild.BuildAndroid` includes Part2Flight plus all tiles. The new Android entry is unexecuted and the flight scene still has PC presentation. Existing Android application identity is shared, so installing a newly built demo can replace the previous demo.
+Saved scenes/GUIDs are authoritative. Generators run only explicitly and refuse to overwrite roots; existing scenes need no bootstrap/import hook. The 20 scene files are four roots (primitive/map/flight/review) and sixteen tiles. Part 2 and observation builds include their own root plus all tiles; primitive builds include only WorkflowDemo; AssetReview is excluded. All three Android entry points share one app identity and replace each other. Menus/output paths are in [development](development.md#자동-테스트와-빌드).
 
 ## Data and portable tools
 
-- `tools/geodata/prepare_map.py`: bounded source download/cache verification, coordinate conversion, clipping, DEM sampling, and processed JSON/provenance output.
-- `tools/geodata/test_prepare_map.py`: five Python tests for the conversion assumptions.
-- `tools/geodata/requirements.txt`: pinned NumPy/Pillow dependencies, needed for regeneration rather than ordinary Unity play.
-- `data/processed/inje-demo/{heightmap,features,provenance}.json`: small shared import inputs and provenance; these remain outside `Assets/`.
-- `data/raw/`: ignored original source cache and checksum receipts; not needed to run baked scenes.
-- `tools/workflow/profile_feedback.py`: local session-timing analysis, activity/retry markers and foreground-command timing, independent of Unity runtime.
-- `tools/flight/BuildPart2Flight.cs`: guarded one-time authoring through live Pipeline; `CorrectPatientPose.cs`: explicit initial orientation migration. `ProbeDronePhysics.cs` and `VerifyPart2Route.cs`: isolated physical behavior and test-only external route pilot; no runtime autopilot dependency.
+- `tools/geodata/prepare_map.py`, `requirements.txt`, `test_prepare_map.py`: conversion/cache, regeneration dependencies and five conversion checks.
+- `data/processed/inje-demo/`: shared height/features/provenance inputs outside Assets; ignored `data/raw/` holds optional source cache/receipts.
+- `tools/flight/BuildPart2Flight.cs`, `CorrectPatientPose.cs`, `ConfigurePart2Quest.cs`: guarded initial authoring and explicit saved-scene migrations. No ordinary-startup requirement.
+- `tools/flight/ProbeDronePhysics.cs`, `VerifyPart2Route.cs`: isolated physics and test-only route pilot; no runtime autopilot dependency.
+- `tools/assets/BuildAssetReview.cs`, `glb_to_obj.py`, `ApplyAssetReviewFeedback.cs`: explicit review authoring/conversion/follow-up; [asset review](asset-review.md) owns usage/source details.
+- `tools/workflow/profile_feedback.py`: local timing/session summaries, independent of runtime.
 
-The offline pipeline is source data -> processed JSON -> Editor baking -> shared Unity assets -> runtime additive scenes. Runtime performs no GIS parsing or network requests. See [geodata.md](geodata.md), [data/README.md](../../data/README.md), and [data/NOTICE.md](../../data/NOTICE.md) before changing geographic data.
+Geodata flows source → processed JSON → Editor baking → shared assets → additive scenes, with no runtime GIS/network dependency. Read the [data guide](../../data/README.md) and [notices](../../data/NOTICE.md) before changing sources or redistribution.
 
 ## Tests and local output
 
-`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates test dependencies from runtime. `WorkflowDemoInputTests.cs` verifies the actual primitive scene's keyboard movement/reset and desktop-camera selection. `MapStreamingTests.cs` covers height sampling, real scene-window replacement and the nine-tile cap, keyboard translation/yaw/reset, C view switching/hold behavior/pose preservation, desktop pitch/orbit/limits/look reset, and synthetic Oculus Touch movement/yaw/deadzone/height/B view/A reset. Three `FlightMissionTests.cs` tests add real keyboard/precision/view/reset, overflight versus physical pad contact, hard landing and retry. The ten Unity tests include one synchronous heightfield test. The scene-count assertion excludes the GUI Test Runner's own scene. Synthetic devices do not create a native OpenXR session.
+`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates tests from runtime. `WorkflowDemoInputTests.cs` checks the primitive sample; `MapStreamingTests.cs` checks height/window/keyboard/view and synthetic Touch behavior; three `FlightMissionTests.cs` checks cover takeoff/precision/views/reset, contact versus overflight and hard landing/retry; two `FlightQuestTests.cs` checks cover Touch controls, authored/tracked pose, horizon and presentation restoration. The twelve tests include one synchronous heightfield check. Synthetic devices do not initialize native XR. Execution results belong in status rather than this file map.
 
-The official Pipeline package enables development commands from the externally installed Unity CLI. Scenes run without those tools. `Artifacts/` contains ignored logs, captures, test XML, APKs, provenance, and timing records; `Library/`, `Temp/`, `Logs/`, and `UserSettings/` are local generated state. Fresh clones do not inherit them or any developer's authentication, SDK installation, or device approvals.
-
-## Next implementation boundary
-
-The first [Part 2 flight milestone](part2-plan.md) is implemented and automatically checked on PC; human flight-feel review is next. Subsequent work adds load/energy behavior, validates the accepted immersive Quest presentation and integrates Part 1 loading and Part 3 handover/guidance. Fixed scenario fields preserve these responsibilities without introducing a cross-part framework. Medical content still requires reviewed references.
-
-The bounded asset-review experiment is described in [asset-review.md](asset-review.md). Its one-time builder is `tools/assets/BuildAssetReview.cs` (outside Assets, executed through Pipeline); `tools/assets/glb_to_obj.py` converts the uncompressed drone GLB offline. These tools do not alter the normal map, runtime input/controller code, package pins or Android build composition.
-
-`tools/assets/ApplyAssetReviewFeedback.cs` explicitly updates only the saved review scene with a flat road-connection sample and a static arms-lowered pose; it performs native-scale seam checks and preserves the normal map scene and runtime controllers.
+`Artifacts/` contains ignored logs, captures, test output, APKs/provenance and timings. Library/Temp/Logs/UserSettings, SDK/tool installations, authentication and USB approval are local; another clone does not inherit them. Runtime scenes depend on shared assets/settings, not these tools or diagnostics.

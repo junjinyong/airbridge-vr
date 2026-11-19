@@ -1,6 +1,6 @@
 # Asset review / 빠른 비교 데모
 
-도입할 에셋의 외형과 구현 부담을 확인하는 **PC 전용 실험 씬**입니다. 사용자는 이 에셋들을 활용하는 방향을 승인했으며, 현재 별도 `Part2Flight` 씬에 새 드론·주택·환자를 통합했습니다. 기존 `GangwonMap`과 이동·카메라 코드는 유지하며 같은 지도 배경을 재사용합니다. 이 비교 씬 자체에는 임무·물리 비행, XRI 집기, Quest 검증이 없습니다. Part 2 PC 비행 구현·검증은 [status](status.md)에서 구분합니다.
+도입할 에셋의 외형과 구현 부담을 확인하는 **PC 전용 실험 씬**입니다. 사용자는 이 에셋들을 활용하는 방향을 승인했으며, 현재 별도 `Part2Flight` 씬에 새 드론·주택·환자를 통합했습니다. 기존 `GangwonMap`과 이동·카메라 코드는 유지하며 같은 지도 배경을 재사용합니다. 이 비교 씬 자체에는 임무·물리 비행, XRI 집기, Quest 검증이 없습니다. Part 2 PC/Quest 비행 구현·검증은 [status](status.md)에서 구분합니다.
 
 ## 실행과 조작
 
@@ -30,14 +30,16 @@ Unity에서 `Assets/_AirBridge/Scenes/AssetReview.unity`를 열고 **Play → Ga
 
 ## 후보와 한계
 
+아래는 별도 AssetReview 씬의 비교 상태입니다. Part2Flight에 재사용하면서 추가한 물리 제어·환자 의상/자세와 구분합니다.
+
 | 후보 | 선택 자료 / 한계 |
 | --- | --- |
-| Innerscene | 드론 하나. 원본 GLB를 OBJ/MTL로 오프라인 변환; 노멀 재계산. 적재함·프로펠러 애니메이션·비행 물리 없음 |
+| Innerscene | 드론 하나. 원본 GLB를 OBJ/MTL로 오프라인 변환; 노멀 재계산. 적재 상호작용·프로펠러 애니메이션·비행 물리 없음 |
 | Grab3D | AED와 벽걸이 거치대. 정적 메시; 실제 사용 절차를 검증한 교육 모델이 아님 |
 | Kenney | Suburban building-type-a. 도로는 직선 4개 + 코너 1개 + 교차로 1개 연결 샘플로 갱신. OSM 대체·경사 대응 없음 |
 | Quaternius | 무료 Standard Superhero Male. 기존 뼈로 팔을 내린 정적 자세로 갱신. 의상·현장 동작·Humanoid 리타게팅 검증 없음 |
 
-URP Lit 미리보기 재질과 최대 1024px 텍스처 설정을 사용합니다. 원본 PBR 재질의 완전한 재현을 검증하지 않았습니다. 기본 Android 빌드 목록에는 이 씬을 추가하지 않았고 Quest 성능·스테레오·조작·편안함을 검증하지 않았습니다. Sketchfab 물품은 접근·라이선스 확인이 미완료라 제외했습니다. 드론 제어 저장소와 XRI 패키지도 설치하지 않았습니다.
+URP Lit 미리보기 재질과 최대 1024px 텍스처 설정을 사용합니다. 원본 PBR 재질의 완전한 재현을 검증하지 않았습니다. 기본 Android 빌드 목록에는 이 씬을 추가하지 않았고 이 비교 씬의 Quest 성능·스테레오·조작·편안함을 검증하지 않았습니다. Sketchfab 물품은 접근·라이선스 확인이 미완료라 제외했습니다. 이 비교 씬에는 비행 물리 제어를 연결하지 않았지만, 별도 Part2Flight에는 `unity-drone-control`의 Kontrola3 소스를 적응한 `QuadcopterPid`가 사용됩니다. 출처는 [제어기 고지](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md)를 확인하세요. XRI 패키지는 도입하지 않았습니다.
 
 ## 파일과 재현
 
@@ -58,4 +60,4 @@ URP Lit 미리보기 재질과 최대 1024px 텍스처 설정을 사용합니다
 
 도로/자세 후속 적용 도구는 `tools/assets/ApplyAssetReviewFeedback.cs`이며 `AirBridgeAssetReviewFeedback.Apply`를 명시적으로 호출합니다. 기존 저장된 비교 씬에만 작용합니다. 검증 증거는 Git 제외 `Artifacts/Diagnostics/asset-followup-20261119T073859Z/`에 남깁니다.
 
-현재 후속 구현은 [Part 2 비행 구간](part2-plan.md)이며 첫 PC 비행 루프의 사용자 검토 단계입니다. 사용자는 검토 에셋들의 적극적인 활용을 승인했습니다. 새 드론 연결과 단순 의상·누운 환자 표현은 Part2Flight에 구현됐으며, 기존 에셋은 참조를 확인해 개발용으로 남기거나 격리·제거할 수 있습니다. 이번 승인과 실제 통합 완료를 구분합니다.
+Part 2의 실제 연결 상태와 기기 검증은 [status](status.md)가 관리합니다. 기존 개발용 에셋은 참조 확인 후 유지·격리·제거할 수 있으며, 선택적 정리가 다음 비행 기능의 선행 조건은 아닙니다.
