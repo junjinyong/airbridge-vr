@@ -1,0 +1,47 @@
+[
+  {
+    "creator": "Innerscene",
+    "source_page": "https://www.innerscene.com/tools/library/3d-parts/quadcopter-with-flight-electronics-a25968c1",
+    "downloaded_utc_date": "2026-11-19",
+    "original_filename": "drone.glb",
+    "original_bytes": 274444,
+    "original_sha256": "24d1ac5804afea4076df2b4bc65ce780764d01619eb5fc08900480471cc43a0d",
+    "license": "CC0-1.0"
+  },
+  {
+    "creator": "Grab3D",
+    "source_page": "https://grab3d.com/models/electronics/defibrillator/",
+    "downloaded_utc_date": "2026-11-19",
+    "original_filename": "aed.fbx",
+    "original_bytes": 1255756,
+    "original_sha256": "3e7769795adbdd7e294a4e22b856953f73ea94dd9df437477b750d090fa34092",
+    "license": "CC0-1.0"
+  },
+  {
+    "creator": "Kenney Suburban",
+    "source_page": "https://kenney.nl/assets/city-kit-suburban",
+    "downloaded_utc_date": "2026-11-19",
+    "original_filename": "city-kit-suburban.zip",
+    "original_bytes": 3038740,
+    "original_sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+    "license": "CC0-1.0"
+  },
+  {
+    "creator": "Kenney Roads",
+    "source_page": "https://kenney.nl/assets/city-kit-roads",
+    "downloaded_utc_date": "2026-11-19",
+    "original_filename": "city-kit-roads.zip",
+    "original_bytes": 2852289,
+    "original_sha256": "374a4552115cbd11b4ec5c930ee31a533562dc78a09af249a655d03f7ea3b959",
+    "license": "CC0-1.0"
+  },
+  {
+    "creator": "Quaternius Standard",
+    "source_page": "https://quaternius.com/packs/universalbasecharacters.html",
+    "downloaded_utc_date": "2026-11-19",
+    "original_filename": "characters-standard.zip",
+    "original_bytes": 128968391,
+    "original_sha256": "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40",
+    "license": "CC0-1.0"
+  }
+]

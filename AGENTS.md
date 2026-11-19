@@ -4,7 +4,7 @@
 
 AirBridge is a four-person Unity/C# VR educational project for SNU's Introduction to VR/AR and Practice (001), Fall 2026, targeting Meta Quest 3 / Android with URP. The proposal covers emergency supply selection, payload/battery effects, control-station drone operation, delivery/handover, and reviewed first-aid guidance. Current demos implement only a subset; consult status before claiming features are complete.
 
-Prioritize a working end-to-end mission over optional geographic/visual detail or production realism. Maintain the working PC baseline, implement shared drone/mission logic and payload/battery behavior, then handover/guidance and full VR integration. Course materials govern academic deliverables/deadlines. Prefer simple, modular solutions suitable for this team; avoid speculative frameworks or unrelated refactoring.
+Build toward the full mission through small playable milestones. The current milestone is Part 2: hospital ground takeoff, first/chase-view flight, HUD/navigation, safe arrival beside a patient, result and retry; read the indexed plan before implementation. Preserve the PC baseline and shared PC/Quest logic, then add load/energy effects and Part 1/3 integration. Course materials govern academic deliverables/deadlines. Prefer simple, modular solutions suitable for this team; avoid optional visual expansion, speculative frameworks and unrelated refactoring.
 
 ## Sources and required reading
 
@@ -17,8 +17,10 @@ For academic constraints use the course PDFs; for actual behavior use code/tests
 | [README](README.md) | Contributors / Korean-English | Explaining the project or a first run |
 | [Development guide](docs/project/development.md) | Contributors / Korean-English | Setup, Editor automation, tests/builds, Git workflow, onboarding, or troubleshooting; use the applicable sections |
 | [Architecture](docs/project/architecture.md) | Agents/maintainers / English | Adding modules, changing dependencies/component boundaries, build composition, or asset ownership |
+| [Asset review](docs/project/asset-review.md) | Contributors / Korean-English | Running the visual asset trial or changing candidates, preview controls, import assumptions, or licences |
 | [Decisions](docs/project/decisions.md) | Agents/maintainers / English | Proposing/revising design or workflow choices |
 | [Status](docs/project/status.md) | Agents/maintainers / English | Planning implementation or reporting capability, validation, or integration milestones; Git supplies current commit/branch facts |
+| [Part 2 plan](docs/project/part2-plan.md) | Agents/maintainers / English | Implementing/planning flight, launch/destination sites, HUD, arrival/retry, or Part 1/3 and camera boundaries |
 | [Geodata design](docs/project/geodata.md) | Agents/maintainers / English | Changing map data, coordinates, generation, loading, or geographic assumptions |
 | [Data guide](data/README.md) | Contributors / Korean-English | Downloading, converting, or regenerating geographic data |
 | [Data notices](data/NOTICE.md) | Redistributors/maintainers / English | Using or redistributing geographic inputs, assets, builds, or captures |

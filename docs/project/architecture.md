@@ -1,6 +1,6 @@
 # Current architecture
 
-This is the implemented structure of two development demos, not a completed emergency-delivery simulator. Implementation and device evidence are in [status.md](status.md); accepted design choices are in [decisions.md](decisions.md).
+This is the implemented structure of two development demos and an isolated asset-review trial, not a completed emergency-delivery simulator. Implementation and device evidence are in [status.md](status.md); accepted design choices are in [decisions.md](decisions.md).
 
 ## Project definition and boundaries
 
@@ -22,6 +22,8 @@ Paths below are relative to `Assets/_AirBridge/`.
 | `Drone/SurveyDrone.prefab` | Replaceable primitive drone visual; contains no movement or flight logic |
 | `UI/WorkflowDemoReadout.cs` | Primitive-demo position and elapsed-time readout |
 | `UI/MapSurveyStatus.cs` | Map readout, platform-specific controls, attribution, and minimum 20m clearance above sampled terrain |
+| `UI/AssetReviewController.cs` | Desktop-only selection, orbit/zoom, primitive comparison, pack-scale comparison and reversible navigation handoff in the separate AssetReview experiment |
+| `Environment/AssetPreview/`, `Scenes/AssetReview.unity` | Selected third-party visual candidates, licence notices and URP preview materials; excluded from the default Android build scene list |
 | `Environment/Geography/MapHeightfield.cs` | Metric heightfield data and interpolated/clamped height sampling |
 | `Environment/Geography/MapTileStreamer.cs` | Sequential additive detail-scene loading, eviction, coarse-background visibility, and unused-asset cleanup |
 | `Core/Rendering/` | URP pipeline/renderer assets, global settings, and volume profiles |
@@ -56,7 +58,7 @@ The saved map Quest origin still carries the historical object-name suffix `(unv
 
 Generators run only when explicitly invoked and refuse to overwrite an existing root scene. Existing scenes/assets and their GUIDs are the normal starting point. `Apply Survey Controls` is an explicit migration utility; the saved map already has the survey profile, so routine startup does not require it.
 
-There are 18 shared scenes: the two roots and sixteen tiles. The Editor build list includes all of them for scene loading/tests. `WorkflowDemoSetup.BuildAndroid`/`BuildLinux` explicitly include only the primitive scene. `GangwonMapSetup.BuildAndroid` explicitly includes the map root plus all sixteen tiles. Use these entry points rather than assuming a generic Build/Run produces the intended demo. Both Android demos use `edu.snu.airbridge.workflowdemo`; installing one replaces the other.
+There are 19 scene files in the working tree: the primitive/map roots, sixteen detail tiles and the separate AssetReview scene. The Editor build list still contains the original 18 roots/tiles for scene loading/tests; AssetReview is opened manually and excluded from that list. `WorkflowDemoSetup.BuildAndroid`/`BuildLinux` explicitly include only the primitive scene. `GangwonMapSetup.BuildAndroid` explicitly includes the map root plus all sixteen tiles. Use these entry points rather than assuming a generic Build/Run produces the intended demo. Both Android demos use `edu.snu.airbridge.workflowdemo`; installing one replaces the other.
 
 ## Data and portable tools
 
@@ -71,10 +73,14 @@ The offline pipeline is source data -> processed JSON -> Editor baking -> shared
 
 ## Tests and local output
 
-`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates test dependencies from runtime. `WorkflowDemoInputTests.cs` verifies the actual primitive scene's keyboard movement/reset and desktop-camera selection. `MapStreamingTests.cs` covers height sampling, real scene-window replacement and the nine-tile cap, keyboard translation/yaw/reset, C view switching/hold behavior/pose preservation, and synthetic Oculus Touch movement/yaw/deadzone/height/B view/A reset. The six Unity tests include one synchronous heightfield test. The scene-count assertion excludes the GUI Test Runner's own scene. Synthetic devices do not create a native OpenXR session.
+`Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates test dependencies from runtime. `WorkflowDemoInputTests.cs` verifies the actual primitive scene's keyboard movement/reset and desktop-camera selection. `MapStreamingTests.cs` covers height sampling, real scene-window replacement and the nine-tile cap, keyboard translation/yaw/reset, C view switching/hold behavior/pose preservation, desktop pitch/orbit/limits/look reset, and synthetic Oculus Touch movement/yaw/deadzone/height/B view/A reset. The seven Unity tests include one synchronous heightfield test. The scene-count assertion excludes the GUI Test Runner's own scene. Synthetic devices do not create a native OpenXR session.
 
 The official Pipeline package enables development commands from the externally installed Unity CLI. Scenes run without those tools. `Artifacts/` contains ignored logs, captures, test XML, APKs, provenance, and timing records; `Library/`, `Temp/`, `Logs/`, and `UserSettings/` are local generated state. Fresh clones do not inherit them or any developer's authentication, SDK installation, or device approvals.
 
 ## Next implementation boundary
 
-Build a minimal mission flow with configurable scenario/supply data and explicit drone mass/battery assumptions before increasing geographic scope. Share mission/state logic across PC and VR input paths. Medical content requires reviewed references. Mission interfaces, control-station interactions, delivery/handover, and medical guidance are future work, not existing components to depend on.
+The next milestone is the [Part 2 flight plan](part2-plan.md): new controlled visual, compatible flight behavior, hospital ground launch, both drone views, HUD/navigation, patient-side safe arrival, result and retry. Fixed scenario/load data can substitute for Part 1, with a result screen substituting for Part 3. Camera/aircraft/HMD separation and proposed data boundaries should permit later integration. Shared mission interfaces, physical flight, mass/battery logic, control-station interactions and handover/guidance are not existing modules. Add load/energy behavior after the flight loop is stable; medical content requires reviewed references.
+
+The bounded asset-review experiment is described in [asset-review.md](asset-review.md). Its one-time builder is `tools/assets/BuildAssetReview.cs` (outside Assets, executed through Pipeline); `tools/assets/glb_to_obj.py` converts the uncompressed drone GLB offline. These tools do not alter the normal map, runtime input/controller code, package pins or Android build composition.
+
+`tools/assets/ApplyAssetReviewFeedback.cs` explicitly updates only the saved review scene with a flat road-connection sample and a static arms-lowered pose; it performs native-scale seam checks and preserves the normal map scene and runtime controllers.

@@ -1,5 +1,7 @@
 # Geographic data notices
 
+This document covers geographic data. For the separately imported 3D asset sources, see the [third-party asset notice](../Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md).
+
 These notices accompany the processed inputs in `data/processed/inje-demo/` and the generated map assets under `Assets/_AirBridge/`. They describe the geodata; they do not assign a new license to project-owned C# code.
 
 ## OpenStreetMap

@@ -31,6 +31,10 @@ Downloaded sources and checksum receipts stay under ignored `data/raw/`. Small p
 
 Scene activation and unused-asset cleanup can stall frames, even with asynchronous APIs. The current window has no predictive prefetch or sophisticated hysteresis; crossing its threshold repeatedly can churn tiles. Profile frame times, memory, and transitions on Quest before scaling. Larger worlds may justify Addressables/AssetBundles, per-region heightfields, prefetching, eviction policies, and a projected CRS/floating origin; those are not implemented here. Prefer the smallest map that supports the mission over province-wide open-world scope.
 
+## Proposed visual road integration
+
+The asset review contains a flat modular connection sample, not a geographic road replacement. A proposed next step is to keep OSM centerlines as the geographic source, use detailed modular pieces only in bounded mission areas, and retain the current draped road meshes elsewhere. Remove or mask overlapping old surfaces inside replacement areas to avoid duplicate roads/z-fighting. Arbitrary OSM curves, junctions and slopes require fitting or mesh generation; grid-ready corner pieces do not solve that automatically. Repeated straight pieces are small meshes, but renderer/draw-call counts, shadows, colliders and placement count still require device profiling; consider per-tile static mesh baking before broad deployment. This proposal has not been accepted or implemented in the map.
+
 ## Interaction and validation
 
 The map also has first/chase-view switching on C/right B, with a replaceable primitive drone visual in chase view. This changes the viewing offset only: the movement rig remains the streaming focus and coordinates/data residency are unchanged. Camera setup and controls are documented in [architecture.md](architecture.md) and [development.md](development.md). The earlier physical Quest check predates this view toggle.

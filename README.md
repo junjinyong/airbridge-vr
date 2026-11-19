@@ -2,7 +2,7 @@
 
 Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내 VR 교육 시뮬레이터**를 개발하는 프로젝트입니다. 서울대학교 **VR/AR의 개론 및 실습 (001), 2026년 2학기** 팀 프로젝트입니다.
 
-현재는 개발·실행 경로를 확인하는 기본 도형 데모와 강원도 지도 데모가 구현되어 있습니다. 물자 선택·적재, 질량·배터리 계산, 배송·인계, 응급처치 안내와 임무 흐름은 후속 구현 대상입니다. 제안 범위는 [수행계획서](docs/project/proposal.pdf), 현재 구현·검증 범위는 [status.md](docs/project/status.md)를 참고하세요.
+현재 실행 가능한 것은 기본 도형·지도 관측 데모와 PC 에셋 비교 씬입니다. **새 드론은 비교 씬에만 있으며 비행 물리는 아직 적용하지 않았습니다.** 다음 목표는 병원 바닥에서 이륙해 식별 가능한 환자 근처에 안전하게 도착하는 **Part 2 비행 구간**입니다. [구현 계획](docs/project/part2-plan.md)은 예정 사항이고, 실제 구현·검증은 [status.md](docs/project/status.md)에 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내는 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
 
 ## 지금 실행할 수 있는 것
 
@@ -12,6 +12,7 @@ Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내
 | --- | --- | --- |
 | `Assets/_AirBridge/Scenes/GangwonMap.unity` | 인제읍 2×2km 지도 관측·타일 로딩 데모 | WASD 이동, ←/→ 회전, ↑/↓ 위아래 보기, Q/E 높이, R 위치·시야 초기화, C 시점 전환 |
 | `Assets/_AirBridge/Scenes/WorkflowDemo.unity` | 작은 공간에서 기본 도형과 파란 드론을 이용한 개발 경로 확인 | WASD 또는 방향키 이동, Q/E 높이, R 초기화 |
+| `Assets/_AirBridge/Scenes/AssetReview.unity` | PC 전용 에셋 후보 비교 ([사용법](docs/project/asset-review.md)) | 1–5 선택, 방향키 회전, +/- 확대, V 드론 비교, G 팩 크기, Tab 맵 비행 |
 
 지도 데모의 이동은 **가상 관측 리그의 수평 방향** 기준이며, Quest에서 고개를 돌리는 방향과는 별개입니다. 기본 도형 데모의 이동은 월드 좌표 기준입니다.
 
@@ -37,6 +38,7 @@ PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬�
 | `Packages/`, `ProjectSettings/` | 패키지 고정, Editor·렌더링·플랫폼·빌드 설정 |
 | `tools/geodata/`, `data/` | 지도 소스 변환 도구, 가공 입력, 출처·라이선스 |
 | `tools/workflow/` | 개발 feedback loop 시간 분석·명령 측정 도구 |
+| `tools/assets/`, `data/processed/asset-preview/` | 명시적인 에셋 변환·비교 씬 도구, 작은 원본 드론과 출처·해시 |
 | `docs/course/` | 강의계획·오리엔테이션·공식 프로젝트 요건 PDF |
 | `docs/project/` | 수행계획서 PDF, 설계·현황·개발 안내·결정 기록 |
 | `Artifacts/` | Git에서 제외하는 로컬 로그·APK·테스트·캡처·측정 결과 |
@@ -55,6 +57,7 @@ Git에는 소스·필수 에셋과 `.meta`, 패키지·설정, 문서와 재현 
 
 - [개발 환경·명령·기기 검증·GitHub·문제 해결](docs/project/development.md)
 - [구현 현황·검증 근거·다음 작업](docs/project/status.md)
+- [Part 2 비행 구간 구현 계획](docs/project/part2-plan.md), [에셋 비교·사용자 검토 결과](docs/project/asset-review.md)
 - [현재 구조와 파일 역할](docs/project/architecture.md)
 - [현재 적용하는 기술·협업 결정](docs/project/decisions.md)
 - [지도 기술 설계](docs/project/geodata.md), [데이터 재가공](data/README.md), [라이선스 고지](data/NOTICE.md)
