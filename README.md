@@ -2,7 +2,7 @@
 
 Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내 VR 교육 시뮬레이터**를 개발하는 프로젝트입니다. 서울대학교 **VR/AR의 개론 및 실습 (001), 2026년 2학기** 팀 프로젝트입니다.
 
-현재 실행 가능한 것은 기본 도형·지도 관측 데모와 PC 에셋 비교 씬입니다. **새 드론은 비교 씬에만 있으며 비행 물리는 아직 적용하지 않았습니다.** 다음 목표는 병원 바닥에서 이륙해 식별 가능한 환자 근처에 안전하게 도착하는 **Part 2 비행 구간**입니다. [구현 계획](docs/project/part2-plan.md)은 예정 사항이고, 실제 구현·검증은 [status.md](docs/project/status.md)에 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내는 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
+현재 **Part 2 PC 비행 데모**에서 새 드론과 물리 제어로 병원 발착장 이륙 → 약 209m 항로 → 환자 옆 안전 착륙 → 결과·재시작을 실행할 수 있습니다. 1인칭/3인칭, HUD·목적지 안내를 지원하며 기존 관측·에셋 비교 데모도 유지합니다. [구현 계획](docs/project/part2-plan.md)과 [검증 현황](docs/project/status.md)은 구분합니다. 물자 적재·인벤토리, 중량·배터리 계산, 인계·응급처치 안내와 Part 2의 최종 Quest 화면은 후속 작업이며 전체 범위는 [수행계획서](docs/project/proposal.pdf)를 유지합니다.
 
 ## 지금 실행할 수 있는 것
 
@@ -10,6 +10,7 @@ Meta Quest 3용 **드론 기반 응급 물자 배송·현장 응급처치 안내
 
 | 씬 | 용도 | PC 조작 |
 | --- | --- | --- |
+| `Assets/_AirBridge/Scenes/Part2Flight.unity` | 병원 출발·물리 비행·환자 옆 착륙 ([사용법](docs/project/development.md#part-2-pc-비행-데모)) | Enter 시작, WASD 이동, ←/→ 회전, ↑/↓ 시야, Q/E 하강/상승, Shift 정밀 조작, Space 제동, C 시점, R 초기화 |
 | `Assets/_AirBridge/Scenes/GangwonMap.unity` | 인제읍 2×2km 지도 관측·타일 로딩 데모 | WASD 이동, ←/→ 회전, ↑/↓ 위아래 보기, Q/E 높이, R 위치·시야 초기화, C 시점 전환 |
 | `Assets/_AirBridge/Scenes/WorkflowDemo.unity` | 작은 공간에서 기본 도형과 파란 드론을 이용한 개발 경로 확인 | WASD 또는 방향키 이동, Q/E 높이, R 초기화 |
 | `Assets/_AirBridge/Scenes/AssetReview.unity` | PC 전용 에셋 후보 비교 ([사용법](docs/project/asset-review.md)) | 1–5 선택, 방향키 회전, +/- 확대, V 드론 비교, G 팩 크기, Tab 맵 비행 |
@@ -24,10 +25,10 @@ Quest 지도 조작은 **왼쪽 스틱 이동 / 오른쪽 스틱 좌우 회전·
 
 1. [공유 저장소](https://github.com/junjinyong/airbridge-vr)를 clone합니다. 새 작업은 최신 `main`을 기준으로 시작하며, 검토 중인 PR을 실행할 때는 해당 브랜치를 선택합니다. 실제 원격 상태는 Git/GitHub에서 확인합니다.
 2. Unity Hub에서 **6000.3.24f1**을 설치하고 **Add project from disk**로 저장소 루트를 엽니다. 새 프로젝트를 만들거나 초기화 도구를 다시 실행하지 않습니다.
-3. 패키지 복원·컴파일이 끝나면 `Assets/_AirBridge/Scenes/GangwonMap.unity`를 엽니다. 시작할 때는 지도 루트 씬만 열고 상세 타일 씬은 수동으로 열지 않습니다.
-4. **Play → Game 뷰 클릭** 후 위 조작을 사용합니다. 첫 지도는 관측 위치 아래쪽에 있으며, `Detail tiles`는 최대 9개입니다. 같은 Play 버튼으로 정지합니다.
+3. 패키지 복원·컴파일이 끝나면 `Assets/_AirBridge/Scenes/Part2Flight.unity` 또는 **AirBridge → Part 2 → Open Flight Demo**를 엽니다. 상세 타일 씬은 수동으로 열지 않습니다.
+4. **Play → Game 뷰 클릭 → Enter**로 시작합니다. E로 건물보다 높이 이륙하고 초록색 패드로 이동해 **Shift + Q**로 천천히 착륙합니다. C로 시점을 바꾸고 R로 초기화합니다. 같은 Play 버튼으로 정지합니다.
 
-PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬과 생성된 에셋으로 실행하며 데이터를 다시 다운로드하지 않습니다. Android 빌드에는 같은 Editor의 Android Build Support 및 SDK·NDK·OpenJDK 모듈이 필요합니다. 지도 APK는 `AirBridge/Build/Gangwon Map Quest APK`로 만듭니다. 일반 Build 또는 기본 도형 빌드와 구분하세요.
+PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬과 생성된 에셋으로 실행하며 데이터를 다시 다운로드하지 않습니다. Android 빌드에는 같은 Editor의 Android Build Support 및 SDK·NDK·OpenJDK 모듈이 필요합니다. 기존 Quest 관측 지도 APK는 `AirBridge/Build/Gangwon Map Quest APK`로 만듭니다. Part 2는 현재 PC 화면이며 최종 VR 화면·추적·기기 검증은 별도입니다. 일반 Build 또는 기본 도형 빌드와 구분하세요.
 
 ## 디렉토리와 파일 안내
 
@@ -37,13 +38,14 @@ PC Play에는 Quest·Python·Unity CLI가 필요하지 않습니다. 기존 씬�
 | `Assets/XR/` | Unity XR 패키지에서 생성한 공유 XR 설정 |
 | `Packages/`, `ProjectSettings/` | 패키지 고정, Editor·렌더링·플랫폼·빌드 설정 |
 | `tools/geodata/`, `data/` | 지도 소스 변환 도구, 가공 입력, 출처·라이선스 |
+| `tools/flight/` | 명시적인 Part 2 씬 생성·환자 자세 보정·격리 물리/전체 경로 검증 도구 |
 | `tools/workflow/` | 개발 feedback loop 시간 분석·명령 측정 도구 |
 | `tools/assets/`, `data/processed/asset-preview/` | 명시적인 에셋 변환·비교 씬 도구, 작은 원본 드론과 출처·해시 |
 | `docs/course/` | 강의계획·오리엔테이션·공식 프로젝트 요건 PDF |
 | `docs/project/` | 수행계획서 PDF, 설계·현황·개발 안내·결정 기록 |
 | `Artifacts/` | Git에서 제외하는 로컬 로그·APK·테스트·캡처·측정 결과 |
 
-컴포넌트별 파일 역할과 데이터 흐름은 [architecture.md](docs/project/architecture.md)에 있습니다. `Mission/` 등 제안된 기능 모듈이 모두 생성되거나 구현된 상태는 아닙니다.
+컴포넌트별 파일 역할과 데이터 흐름은 [architecture.md](docs/project/architecture.md)에 있습니다. `Mission/`에는 독립 비행 임무가 있으며 전체 신고·적재·인계 모듈은 아직 구현되지 않았습니다.
 
 ## 개발과 협업
 

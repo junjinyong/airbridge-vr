@@ -158,6 +158,20 @@ def run(args):
     raise SystemExit(result if result >= 0 else 128 - result)
 
 
+def mark(args):
+    """Record an activity boundary, not a claim about CPU/inference usage."""
+    for value in (args.phase, args.reason):
+        if value and not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", value):
+            raise SystemExit("Use short, non-sensitive labels (letters, digits, dots, _ or -).")
+    event = {"phase": args.phase, "event": args.event, "time_utc": iso(time.time())}
+    if args.reason:
+        event["reason"] = args.reason
+    args.events.parent.mkdir(parents=True, exist_ok=True)
+    with args.events.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(event) + "\n")
+    print(json.dumps(event))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -172,6 +186,12 @@ def main():
     measured.add_argument("--events", type=Path, default=Path("Artifacts/Diagnostics/feedback-timing.jsonl"))
     measured.add_argument("command", nargs=argparse.REMAINDER)
     measured.set_defaults(action=run)
+    marker = commands.add_parser("mark", help="Record a phase boundary or retry/milestone label.")
+    marker.add_argument("--phase", required=True)
+    marker.add_argument("--event", choices=("start", "end", "retry", "milestone"), default="start")
+    marker.add_argument("--reason", default="")
+    marker.add_argument("--events", type=Path, default=Path("Artifacts/Diagnostics/feedback-timing.jsonl"))
+    marker.set_defaults(action=mark)
     args = parser.parse_args()
     args.action(args)
 

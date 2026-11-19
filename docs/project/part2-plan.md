@@ -1,6 +1,6 @@
 # Part 2: drone flight implementation plan
 
-Agreed milestone: 2026-11-19. This is the next implementation plan, not a feature-completion report. Read [status.md](status.md) for actual code and validation, and [decisions.md](decisions.md) for accepted scope. The original proposal and course requirements remain the full-project baseline.
+Agreed milestone: 2026-11-19. The first PC flight loop has now been implemented; this document remains the agreed scope/acceptance plan, not evidence that the full proposal or Quest integration is complete. Read [status.md](status.md) for actual code and validation, and [decisions.md](decisions.md) for accepted scope. The original proposal and course requirements remain the full-project baseline.
 
 ## Training goal and part boundaries
 
@@ -18,22 +18,22 @@ Full office/telephone interaction, physical item grabbing and the detailed emerg
 
 | Requirement | Minimum implementation and evidence |
 | --- | --- |
-| New drone in the playable flight path | Use the accepted Innerscene visual on the controlled aircraft, preserving the PC baseline. It currently exists only in the asset-review trial. Retire the primitive visual from the normal flight/demo path when the replacement works; it may remain in the separate development sample or be isolated/removed after reference checks. Cleanup is optional, not the next milestone's main task. |
+| New drone in the playable flight path | Use the accepted Innerscene visual on the controlled aircraft, preserving the PC baseline. It is now connected in Part2Flight; the review trial remains independently runnable. Retire the primitive visual from the normal flight/demo path when the replacement works; it may remain in the separate development sample or be isolated/removed after reference checks. Cleanup is optional, not the next milestone's main task. |
 | Stable flight behavior | Evaluate the nominated [unity-drone-control](https://github.com/mihasm/unity-drone-control) source first. Prove ground takeoff, hover, translation, turn, braking and descent on a small flat test route before integration into the geographic environment. Imported code is not evidence of flight accuracy. |
 | Hospital ground start | A hospital exterior, a few contextual buildings and a launch pad are sufficient. Spawn the aircraft on the pad and rise through input; do not start the mission in midair. Hospital interior and a complete city are deferred. |
 | First/chase views | Support both drone views, reusing existing controls where practical. Check framing, visibility, clipping and behavior as the physical aircraft tilts. Keep aircraft pose, camera look and HMD tracking distinct. |
 | Flight HUD and guidance | Show speed, height above ground, destination direction/distance and useful run state/time. Reuse the current heightfield where appropriate. Payload and battery displays must match implemented behavior; do not present fixed placeholder values as a validated energy model. |
-| Recognizable destination and patient | Use a distinctive building/landmark, such as a blue roof, and a clothed patient in a static lying pose. Keep the patient location separate from the drone's safe landing/handover area. Detailed animation can follow. Current review assets do not yet include clothing or a lying pose. |
-| Collision and arrival | Provide ground/major-obstacle collision for the chosen route. Success requires the configured arrival/landing conditions, including position, height and sufficiently low speed/stopped state; merely passing above the patient is insufficient. Exact thresholds remain to be chosen and tested. |
+| Recognizable destination and patient | Use a distinctive building/landmark, such as a blue roof, and a clothed patient in a static lying pose. Keep the patient location separate from the drone's safe landing/handover area. Detailed animation can follow. Part2Flight now derives simple clothing and a static face-up pose from the accepted character; the review scene retains its own comparison pose. |
+| Collision and arrival | Provide ground/major-obstacle collision for the chosen route. Success requires the configured arrival/landing conditions, including position, height and sufficiently low speed/stopped state; merely passing above the patient is insufficient. Initial prototype thresholds are now configured and checked; see development/architecture for defaults. Final scenario calibration remains open. |
 | Failure, result and retry | Collision/crash or other implemented failure conditions produce an explicit result and permit retry without leaving Play mode. Reset aircraft pose/velocity, mission outcome, timer and any enabled resource state; verify a second run. Record success/failure reason and time. |
 
-## Current gaps and integration constraints
+## Integration constraints and remaining gaps
 
-- `WorkflowDemoDrone` directly changes a transform; no drone flight controller has been integrated. The reviewed visual asset and the proposed flight-controller source are separate dependencies.
-- `MapSurveyStatus` holds the observation rig at least 20m above sampled ground. Keep that useful behavior in the observation demo, but separate/bypass it for the new flight path so it cannot prevent takeoff/landing or fight physics.
+- `WorkflowDemoDrone` still directly changes a transform in the retained development demos. Part2Flight instead uses the accepted visual with an adapted upstream Kontrola3 controller; physics and visual ownership remain separate.
+- `MapSurveyStatus` retains its 20m clamp in the observation demo and is absent from Part2Flight. Keep it from fighting physical flight when reusing scenes.
 - Existing map/chase cameras follow an observation rig. Do not let old transform movement and a new physical controller drive the same aircraft simultaneously. Route PC/OpenXR input through one flight-command path; adapt legacy key bindings instead of layering them on top of current C/R/arrow actions.
-- Earlier inspection of the nominated controller found a Unity 2019.3.13f1 project and legacy `Input.GetKey` input. Verify the selected source revision's compatibility, setup and licence/provenance before importing it; do not downgrade shared Unity/package pins. If it cannot meet the milestone, explain the limitation and agree on an alternative rather than silently substituting a different flight model.
-- Ground/obstacle collision and streamed geography need explicit verification. Visual terrain, a working tile count and an above-ground camera clamp do not prove collision coverage, including around tile transitions.
+- The nominated repository was a Unity 2019.3.13f1 project with legacy input. The selected Kontrola3 revision, adaptations, licence declaration and isolated/route checks are recorded in architecture/status. Shared Unity/package pins were preserved. Future controller replacement still requires explaining limitations and agreeing on an alternative.
+- Part2Flight has explicit resident terrain and opt-in streamed building collisions. Keep verifying collision coverage when changing the route/streaming; visual terrain and tile counts alone are insufficient. Current evidence is bounded to the checked route/tests, not exhaustive geography or device budgets.
 - This is an educational prototype. Document the simplified physical model, parameters and limits; do not claim real-aircraft calibration or professional/clinical validation without evidence.
 
 ## Data boundary for later integration
