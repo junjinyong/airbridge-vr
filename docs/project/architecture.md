@@ -78,6 +78,7 @@ Saved scenes/GUIDs are authoritative. Generators run only explicitly and refuse 
 ## Data and portable tools
 
 - `tools/geodata/prepare_map.py`, `requirements.txt`, `test_prepare_map.py`: conversion/cache, regeneration dependencies and five conversion checks.
+- `tools/geodata/PolishLandscape.cs`: explicit GUID-preserving terrain UV/ribbon update and bounded scenery bake into existing tiles; no runtime generator. Scope/rebake procedure: [geodata](geodata.md#training-landscape-presentation).
 - `data/processed/inje-demo/`: shared height/features/provenance inputs outside Assets; ignored `data/raw/` holds optional source cache/receipts.
 - `tools/flight/BuildPart2Flight.cs`, `CorrectPatientPose.cs`, `ConfigurePart2Quest.cs`: guarded initial authoring and explicit saved-scene migrations. No ordinary-startup requirement.
 - `tools/flight/ProbeDronePhysics.cs`, `VerifyPart2Route.cs`: isolated physics and test-only route pilot; no runtime autopilot dependency.

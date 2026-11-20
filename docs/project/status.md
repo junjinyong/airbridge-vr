@@ -8,7 +8,7 @@ The standalone **Part 2 PC/Quest flight loop is integrated and ready for small r
 
 Part 1 (report, supply selection/loading and control-station handoff) and Part 3 (receipt/handover and reviewed first-aid guidance) remain unimplemented. Fixed AED data/start replace Part 1; result/retry replaces Part 3. Inventory, dynamic payload/mass, battery/energy and patient-state/medical procedures are future work. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
 
-Aircraft parameters and training sites are prototype choices, not real-aircraft or clinical validation. The existing OSM road/water ribbons are baked 0.7m above sampled ground; removing the old hospital platform revealed a water ribbon crossing the launch area. Its visual draping/local overlap remains a separate map-presentation issue; do not restore a tall platform to hide it.
+Aircraft parameters, training sites and the added vegetation/fields/homes are prototype choices, not real-aircraft, surveyed land-use or clinical validation. Terrain colours and bounded Kenney scenery now improve the flight corridor; road/water ribbons follow terrain triangles and water is masked inside the fictional hospital footprint. Quest performance of this landscape update has not been measured.
 
 ## Implemented now
 
@@ -18,7 +18,7 @@ Aircraft parameters and training sites are prototype choices, not real-aircraft 
 | Physical flight | Adapted upstream Kontrola3 PID/rotor-force controller, accepted Innerscene visual, ground launch and ~209m fictional hospital-to-patient route. No legacy transform mover/observation height clamp drives this aircraft. |
 | Mission | Ready/flying/success/failure; destination-pad contact, low speed/tilt and dwell; collision/bounds/height failures; reset without leaving Play. Static clothed face-up patient outside the safe pad. |
 | Presentation/input | PC gimbal and immersive Android XR first/chase views; yaw-stabilized origin preserves HMD local pose. Telemetry/bearing/range, keyboard/Touch commands, head-following depth-independent Quest HUD. [Controls/builds](development.md#part-2-비행-데모). |
-| Geographic environment | Offline Inje-eup 2×2km OSM/GLO-30 sample. Sixteen additive 500m detail tiles, at most nine resident, coarse background and unused-asset cleanup; Part 2 adds resident terrain and streamed building collision. Final location/extent and Quest budgets are not fixed. |
+| Geographic environment | Offline Inje-eup 2×2km OSM/GLO-30 sample. Sixteen additive 500m detail tiles, at most nine resident, coarse background and unused-asset cleanup; Part 2 adds resident terrain and streamed building collision. Shared ground-colour texture and a bounded corridor with ten combined tree groves / three extra homes; no new GIS download. Final location/extent and Quest budgets are not fixed. |
 | Development samples | Separate GangwonMap observation, primitive WorkflowDemo and desktop AssetReview remain runnable. Their kinematic movement is not the physical Part 2 controller. |
 | Visual assets | Drone/house/character reused in flight; other candidates remain in the review scene. Cargo representation and remaining AED/road/character issues are in [asset review](asset-review.md). No XRI integration. |
 | Builds/tools | Separate Part 2, observation and primitive Android entry points; ARM64/IL2CPP/Vulkan/OpenXR/Touch. Primitive Linux entry exists but is unexecuted. Official Unity CLI/Pipeline, twelve Unity tests, five conversion tests and local timing helper. |
@@ -27,6 +27,7 @@ Aircraft parameters and training sites are prototype choices, not real-aircraft 
 
 | Check | Evidence and limits |
 | --- | --- |
+| Landscape presentation (2026-11-20 KST) | Reused four additional cached CC0 Kenney FBXs: two trees / two home variants. Baked 162 trees in ten groves plus three grounded homes into two existing tiles; preserved flight root/poses, terrain heights and mesh GUIDs. PC renders inspected; **12/12 Play Mode tests passed**, 19.17s. Existing test-only pilot completed hospital takeoff → actual route → safe patient-pad arrival: 82.6 simulated seconds / 27.2 wall seconds at 3×, then restored settings/reset. No new Android/physical Quest run or device FPS/memory measurement. Evidence: `Artifacts/Diagnostics/landscape-polish/`; route sample in `Artifacts/Diagnostics/flight-route/full-route.json`. |
 | Terrain-fitted flight sites (2026-11-20 KST) | Horizontal anchors retained: launch (-300, -650), destination (-240, -450). Large 3m-thick forecourt/clearing boxes removed. Buildings embed up to 0.25m with footprint-only supports (observed exposure 0.55–0.82m); landing mats follow ~2.7°/3.5° slopes without grey supports. Flat/sloped/excessive-slope and repeat-fit probes passed (largest repeat shift 0.000225m); 162 resident-collision samples confirmed pad clearance 0.026–0.250m. After correcting near-ground impact classification and physics synchronization in the XR fixture, **12/12 Play Mode tests passed**, 19.08s. No new Android/device run. Evidence: `Artifacts/Diagnostics/terrain-site-placement/`. |
 | Neutral destination presentation (2026-11-20 KST) | Removed the added blue roof board; saved scene label, HUD and start outcome now use Destination. Compiled and checked the existing scene/reference readback plus hospital/destination PC renders; same playing mission instance advanced frames 779→1987. Full mission tests and Android/physical Quest were not rerun for this presentation change; earlier evidence below retains its source/artifact limits. |
 | Part 2 automated checks (2026-11-19/20 KST) | Full Play Mode suite **12/12 passed**, 21.91s; after final camera-local-pose/HUD changes, affected Quest checks **2/2 passed**, 3.21s. Covers retained primitive/map behavior, keyboard takeoff/precision/views/reset, overflight versus stable pad contact, hard landing/retry, synthetic Touch start/sticks/grips/B/A and origin/head-pose preservation. The final two tests are not a claim that the whole suite was rerun after those fixes. |
@@ -40,7 +41,7 @@ Detailed device input/comfort/transition frame times, long-session stability, FP
 
 ### Device artifact provenance
 
-Most recent device-tested Part 2 artifact (predates the current destination/terrain-fit presentation changes): `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
+Most recent device-tested Part 2 artifact (predates the current destination, terrain-fit and landscape presentation changes): `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `13964fc1e9fb84ea1a3585e397daf4631ad699d5d75375a21a8bd5ffa7bd865b`.
 
 Built on `d9ee197` plus XR changes later committed as `560a85d`. Recorded changed runtime/scene/settings files match that commit; build-time XR preload entries were cleaned afterward, while the Unity-generated buffer-discard setting migration is included. PR #4's merge tree matches `560a85d`; commit/push/merge were not new test runs.
 
