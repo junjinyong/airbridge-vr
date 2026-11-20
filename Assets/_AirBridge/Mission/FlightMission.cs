@@ -61,7 +61,7 @@ namespace AirBridge.Mission
         {
             if(State!=FlightState.Ready)return;
             controller.ResetController();Body.isKinematic=false;Body.WakeUp();controller.Running=true;
-            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the blue-roof house";
+            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the destination";
         }
 
         private void Update()
@@ -97,7 +97,15 @@ namespace AirBridge.Mission
             if(State!=FlightState.Flying)return;
             float impact=collision.relativeVelocity.magnitude;
             bool pad=collision.collider==destinationSurface;
-            if(pad && impact>maximumLandingImpact)Fail("Hard landing: hold Shift for precision descent");
+            bool landingSupport=pad;
+            // Terrain and a thin landing mat overlap. Classify the first ground impact inside
+            // the mat's volume as a landing, without depending on callback/frame ordering.
+            if(!pad && destinationSurface is BoxCollider)
+                foreach(var contact in collision.contacts)
+                    if(Vector3.Dot(contact.normal,Vector3.up)>.45f
+                        && (destinationSurface.ClosestPoint(contact.point)-contact.point).sqrMagnitude<=.0025f)
+                    {landingSupport=true;break;}
+            if(landingSupport && impact>maximumLandingImpact)Fail("Hard landing: use precision descent");
             else if(impact>crashImpact)Fail("Collision / crash");
             else
             {

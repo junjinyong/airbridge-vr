@@ -78,8 +78,12 @@ namespace AirBridge.Tests
             var head=presentation.questCamera.transform;
             var localPosition=new Vector3(.15f,.08f,.12f);var localRotation=Quaternion.Euler(-20,35,8);
             head.SetLocalPositionAndRotation(localPosition,localRotation);
-            view.aircraft.rotation=Quaternion.Euler(16,42,12);view.AdjustPitch(30);
-            yield return null;
+            var aircraftRotation=Quaternion.Euler(16,42,12);
+            view.aircraft.rotation=aircraftRotation;
+            view.aircraft.GetComponent<Rigidbody>().rotation=aircraftRotation;
+            Physics.SyncTransforms();view.AdjustPitch(30);
+            // Sample after physics and the follower's LateUpdate, including tilted ground spawns.
+            yield return new WaitForFixedUpdate();yield return null;
             Assert.That(Quaternion.Angle(view.questOrigin.rotation,Quaternion.Euler(0,view.aircraft.eulerAngles.y,0)),Is.LessThan(.01f));
             var first=view.questOrigin.position;view.ToggleView();yield return null;
             Assert.That(Vector3.Distance(first,view.questOrigin.position),Is.GreaterThan(2));

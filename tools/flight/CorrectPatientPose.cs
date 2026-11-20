@@ -26,6 +26,7 @@ public static class CorrectPatientPose
         if(mission==null || patient==null)throw new InvalidOperationException("Open saved Part2Flight with its patient prefab instance.");
         patient.transform.rotation=Quaternion.Euler(90,0,0);
         Ground(patient,mission.destination.position+new Vector3(9,-.025f,-3));
+        AirBridge.Editor.FlightSitePlacement.Fit(mission);
         EditorUtility.SetDirty(mission);EditorSceneManager.MarkSceneDirty(mission.gameObject.scene);
         EditorSceneManager.SaveScene(mission.gameObject.scene);AssetDatabase.SaveAssets();
         return "Patient is face-up; existing prefab and scene GUIDs preserved.";

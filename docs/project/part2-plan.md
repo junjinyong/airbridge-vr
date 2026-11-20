@@ -23,7 +23,7 @@ These are planning/integration boundaries, not three existing Unity projects/sce
 | Hospital start | Ground spawn on a launch pad with enough hospital/context cues; rise through input. Full interior/city is unnecessary. |
 | First/chase views | Both PC and Quest; suitable framing/visibility/clipping as the aircraft tilts. Aircraft pose, camera look and HMD tracking remain distinct. |
 | HUD/navigation | Speed, AGL, destination direction/range, state/time and useful platform controls. Resource displays must match a real implemented model, not fixed values presented as measured battery/mass. |
-| Destination/patient | Identifiable landmark (currently blue roof), static clothed lying patient outside a safe landing area. Detailed animation follows later. |
+| Destination/patient | Neutral destination marker and a static clothed lying patient outside a safe landing area. Caller-provided visual clues (for example roof color) depend on a later scenario decision. Detailed animation follows later. |
 | Collision/arrival | Ground and major route obstacles collide. Success requires configured contact/position/speed/tilt/dwell; passing overhead does not finish. Defaults are prototype values, not calibrated scenario rules. |
 | Failure/result/retry | Explicit reason/time, reset body/pose/velocity/controller/contact/timer/outcome and any enabled resource state, then verify a second run without leaving Play. |
 
@@ -32,6 +32,7 @@ These are planning/integration boundaries, not three existing Unity projects/sce
 - Refine the saved Part2Flight scene; do not rerun guarded bootstrap authoring. It reuses map assets but has a physical controller instead of the observation transform mover/20m clamp. Do not attach both movement paths to one aircraft.
 - The selected source was a legacy Unity 2019 project; Kontrola3 adaptations/limitations and provenance are in [architecture](architecture.md#part-2-physical-flight). Preserve pins and public boundaries; justify a controller replacement rather than assuming an imported package is compatible.
 - Keep visual, controller, input, mission and camera responsibilities separate. PC/Touch feed shared commands and consistent instructions. The current Quest choice is direct immersive first/chase with a yaw-stabilized origin, independent HMD pose and head-following HUD; no room/monitor is required.
+- Ground site assets using the [terrain-fit rule](geodata.md#flight-site-grounding): slight burial, upright buildings, slope-following pads and small bounded footings only when needed. Moving either site must refit its assets/markers/physical poses without silently relocating its horizontal anchor.
 - Resident DSM collision and opt-in streamed building colliders are separate from visible tile meshes. Changing routes/streaming needs collision coverage checks; nine visible/loaded tiles do not establish released memory or Quest budgets.
 - Aircraft/site parameters are configurable prototype assumptions, not professional/clinical validation. Require reviewed references for any first-aid/scenario outcome content.
 

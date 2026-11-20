@@ -42,14 +42,13 @@ public static class BuildPart2Flight
         UnityEngine.Object.DestroyImmediate(status);
         streamer.gameObject.AddComponent<FlightMapColliders>();
         CreateTerrainCollision(heightfield);
-        var ground=Mat("Forecourt",new Color(0.23f,0.27f,0.29f));
+        Mat("Forecourt",new Color(0.23f,0.27f,0.29f));
         var white=Mat("HospitalWhite",new Color(0.88f,0.91f,0.9f));
         var red=Mat("MedicalRed",new Color(0.85f,0.12f,0.12f));
         var blue=Mat("LandmarkBlue",new Color(0.06f,0.35f,0.85f));
         Vector3 from=new Vector3(-300,0,-650),to=new Vector3(-240,0,-450);
-        from.y=SiteHeight(heightfield,from,18)+0.5f;to.y=SiteHeight(heightfield,to,13)+0.5f;
+        from.y=heightfield.Sample(from.x,from.z);to.y=heightfield.Sample(to.x,to.z);
         var sites=new GameObject("Training sites (fictional, not surveyed hospital/patient locations)").transform;
-        Box("Hospital forecourt",from-Vector3.up*1.5f,new Vector3(45,3,38),ground,sites);
         Box("Hospital exterior",from+new Vector3(-15,5,0),new Vector3(15,10,18),white,sites);
         Box("Emergency entrance",from+new Vector3(-6.8f,2,-2),new Vector3(2,4,7),blue,sites);
         for(int n=-1;n<=1;n++)Box("Hospital windows",from+new Vector3(-7.4f,6.4f,n*5),new Vector3(.1f,2.3f,3),blue,sites);
@@ -58,12 +57,10 @@ public static class BuildPart2Flight
         Label("TRAINING HOSPITAL",from+new Vector3(-15,11,-9.2f),1.2f,Color.white,sites);
         Collider launchPad=Pad("Hospital launch pad",from,Mat("LaunchPad",new Color(0.1f,.48f,.55f)),sites);
         for(int i=0;i<3;i++)PlaceHouse(housePrefab,from+new Vector3(-30+i*20,0,34),heightfield,sites);
-        Box("Patient-side clearing",to-Vector3.up*1.5f,new Vector3(30,3,28),ground,sites);
         Collider destinationPad=Pad("Safe arrival pad",to,Mat("ArrivalPad",new Color(.14f,.65f,.29f)),sites);
         GameObject house=PlaceHouse(housePrefab,to+new Vector3(12,0,9),heightfield,sites);
         Bounds hb=BoundsOf(house);
-        Box("Distinctive blue roof",new Vector3(hb.center.x,hb.max.y+.08f,hb.center.z),new Vector3(hb.size.x+.4f,.2f,hb.size.z+.4f),blue,sites);
-        Label("BLUE-ROOF HOUSE",new Vector3(hb.center.x,hb.max.y+1,hb.min.z),.8f,Color.white,sites);
+        Label("DESTINATION",new Vector3(hb.center.x,hb.max.y+1,hb.min.z),.8f,Color.white,sites);
         Box("Destination beacon",to+new Vector3(5.5f,5,0),new Vector3(.18f,10,.18f),Mat("Beacon",new Color(.25f,1,.45f)),sites,false);
         var patient=(GameObject)PrefabUtility.InstantiatePrefab(patientPrefab);patient.transform.SetParent(sites,true);
         GroundAt(patient,to+new Vector3(9,.1f,-3));
@@ -93,6 +90,7 @@ public static class BuildPart2Flight
         var settings=EditorBuildSettings.scenes.ToList();
         if(!settings.Any(s=>s.path==ScenePath))settings.Add(new EditorBuildSettingsScene(ScenePath,true));
         EditorBuildSettings.scenes=settings.ToArray();
+        AirBridge.Editor.FlightSitePlacement.Fit(mission);
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
         return $"{ScenePath}; route {Vector3.Distance(from,to):0}m; source heights {from.y:0.0}/{to.y:0.0}; patient is outside landing pad; saved.";
     }
@@ -158,8 +156,6 @@ public static class BuildPart2Flight
         }
         new GameObject("Resident DSM terrain collision").AddComponent<MeshCollider>().sharedMesh=mesh;
     }
-    private static float SiteHeight(MapHeightfield map,Vector3 center,float half)
-    { float y=map.Sample(center.x,center.z);for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)y=Mathf.Max(y,map.Sample(center.x+x*half,center.z+z*half));return y; }
     private static Collider Pad(string name,Vector3 position,Material material,Transform parent)
     {
         var pad=Box(name,position,new Vector3(10,.25f,10),material,parent);

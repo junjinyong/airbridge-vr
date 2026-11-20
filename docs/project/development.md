@@ -61,7 +61,7 @@
 | Space | 이동 명령을 0으로 보내 감속; 즉시 정지·공간 고정은 아님 |
 | R / RESET / RETRY | 같은 Play에서 병원으로 초기화; Enter로 다시 시작 |
 
-처음에는 E로 건물보다 충분히 높게 올라간 뒤 HUD의 **BLUE-ROOF HOUSE / GREEN LANDING PAD** 방향으로 이동합니다. 목적지는 약 209m 거리입니다. 도착지 가까이에서는 Shift를 누른 채 접근하고 **Shift + Q**로 천천히 내려옵니다. 초록 패드 중심 3.5m 이내, 접촉·속도 0.8m/s 이하·기울기 15° 이하를 1.5초 유지하면 성공합니다. 상공 통과는 성공이 아니며, 착지 충격 2m/s 초과는 실패입니다. 환자는 패드 밖에 있습니다.
+처음에는 E로 건물보다 충분히 높게 올라간 뒤 HUD의 **DESTINATION / GREEN LANDING PAD** 방향으로 이동합니다. 목적지는 약 209m 거리입니다. 도착지 가까이에서는 Shift를 누른 채 접근하고 **Shift + Q**로 천천히 내려옵니다. 초록 패드 중심 3.5m 이내, 접촉·속도 0.8m/s 이하·기울기 15° 이하를 1.5초 유지하면 성공합니다. 상공 통과는 성공이 아니며, 착지 충격 2m/s 초과는 실패입니다. 환자는 패드 밖에 있습니다.
 
 저장된 씬의 훈련 경계는 X/Z 각각 ±950m, 지표 기준 최대 높이는 150m입니다. 범위·높이를 벗어나거나 지형 표면보다 5m 넘게 아래로 내려가면 실패합니다. 속도·충돌 수치는 교육용 임시값이며 실제 드론 운용 규정이 아닙니다.
 
@@ -72,6 +72,12 @@ Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개
 **AirBridge → Part 2 → Build Quest APK**는 `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`를 만듭니다. 기존 관측 지도 APK와 구분하며 실제 기기 검증·편안함·성능은 [status](status.md)에 기록합니다. 같은 앱 ID로 설치하면 기존 지도 데모를 대체합니다.
 
 `tools/flight/BuildPart2Flight.cs`의 `BuildPart2Flight.Build`는 명시적인 최초 생성 도구이며 기존 Part 2 씬이 있으면 중단합니다. `ProbeDronePhysics.cs`는 Play 안의 격리 물리 씬, `VerifyPart2Route.cs`는 테스트 전용 외부 조종기로 검증하며 사용자 게임에 자동 조종 기능을 추가하지 않습니다. `CorrectPatientPose.cs`는 초기 FBX 방향 보정, `ConfigurePart2Quest.cs`의 `ConfigurePart2Quest.Run`은 저장된 씬의 명시적인 XR 연결 마이그레이션입니다. 둘 다 일반 실행에 필요하지 않습니다.
+
+### 출발지·도착지 지형 맞춤
+
+현재 X/Z는 병원 `(-300, -650)`, 목적지 `(-240, -450)`으로 유지하며 Y만 지형에 맞췄습니다. 건물은 살짝 묻히게 두고, 경사 때문에 더 묻힐 경우에만 건물 크기의 작은 기초를 사용합니다. 착륙장은 완만한 지형을 따라 기울고, 넓은 회색 단 위에 사이트 전체를 올리지 않습니다.
+
+위치를 바꿀 때는 Hierarchy의 **Training sites… → Hospital site / Destination site** 그룹(또는 launch/destination 앵커)을 이동합니다. **Play 정지 → 씬 저장 → AirBridge → Part 2 → Fit Sites To Terrain**으로 다시 맞춥니다. 주변 자산·표식과 실제 이륙/착륙 높이를 함께 갱신하므로 앵커 Y만 임의로 고치거나 초기 생성 도구를 재실행하지 않습니다. 기초가 1m 이상 드러나야 하는 지형은 자동으로 큰 단을 만들지 않고 검토를 요구합니다. 조정 기준은 [지형 배치 규칙](geodata.md#flight-site-grounding), 검증은 [status](status.md)를 따릅니다.
 
 ## Codex CLI와 Unity CLI의 역할
 
