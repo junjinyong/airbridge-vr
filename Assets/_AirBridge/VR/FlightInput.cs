@@ -45,8 +45,9 @@ namespace AirBridge.VR
             cameraView.AdjustPitch(pitch.ReadValue<float>()*60*Time.deltaTime);
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
             float scale=precision.IsPressed()?0.2f:1f;
-            mission.controller.Command=mission.State==FlightState.Flying && !brake.IsPressed()?new Vector3(horizontal.x,height.ReadValue<float>(),horizontal.y)*scale:Vector3.zero;
-            mission.controller.YawCommand=mission.State==FlightState.Flying?yaw.ReadValue<float>()*scale:0;
+            mission.ResumeAfterDelivery(brake.IsPressed() ? 0 : height.ReadValue<float>());
+            mission.controller.Command=mission.CanPilot && !brake.IsPressed()?new Vector3(horizontal.x,height.ReadValue<float>(),horizontal.y)*scale:Vector3.zero;
+            mission.controller.YawCommand=mission.CanPilot?yaw.ReadValue<float>()*scale:0;
         }
         private void OnDisable()
         {

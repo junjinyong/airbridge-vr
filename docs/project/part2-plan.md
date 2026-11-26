@@ -19,13 +19,13 @@ These are planning/integration boundaries, not three existing Unity projects/sce
 | Requirement | Behavior to preserve or establish |
 | --- | --- |
 | Accepted drone | Use the Innerscene visual separately from control logic. Keep the primitive/review samples runnable; optional old-asset cleanup is not prerequisite work. |
-| Controllable physics | Take off from ground, hover, translate, yaw, brake, descend and take off again after reset. Keep isolated checks before route integration when changing the controller. Imported code alone does not establish realism. |
+| Controllable physics | Take off from ground, hover, translate, yaw, brake, descend and take off again after a soft intermediate landing in the same timed run. Keep isolated checks before route integration when changing the controller. Imported code alone does not establish realism. |
 | Hospital start | Ground spawn on a launch pad with enough hospital/context cues; rise through input. Full interior/city is unnecessary. |
 | First/chase views | Both PC and Quest; suitable framing/visibility/clipping as the aircraft tilts. Aircraft pose, camera look and HMD tracking remain distinct. |
-| HUD/navigation | Speed, AGL, destination direction/range, state/time and useful platform controls. Resource displays must match a real implemented model, not fixed values presented as measured battery/mass. |
+| HUD/navigation | Speed, AGL, destination direction/range, time remaining and a preflight diagram of the Touch Plus models with their bound controls. Resource displays must match a real implemented model, not fixed values presented as measured battery/mass. |
 | Destination/patient | Neutral destination marker and a static clothed lying patient outside a safe landing area. Caller-provided visual clues (for example roof color) depend on a later scenario decision. Detailed animation follows later. |
 | Collision/arrival | Ground and major route obstacles collide. Success requires configured contact/position/speed/tilt/dwell; passing overhead does not finish. Defaults are prototype values, not calibrated scenario rules. |
-| Failure/result/retry | Explicit reason/time, reset body/pose/velocity/controller/contact/timer/outcome and any enabled resource state, then verify a second run without leaving Play. |
+| Failure/result/retry | Complete delivery within the configurable 180-second training window. Preserve the recorded success time during voluntary practice after delivery. On retry, reset body/pose/velocity/controller/contact/timer/outcome and any enabled resource state, then verify a second run without leaving Play. |
 
 ## Implementation constraints
 

@@ -55,6 +55,13 @@ namespace AirBridge.Tests
             yield return new WaitForSeconds(4);
             Assert.That(mission.State,Is.EqualTo(FlightState.Succeeded));Assert.That(mission.controller.Running,Is.False);
             Assert.That(mission.Distance,Is.LessThan(mission.landingRadius));
+            float recorded = mission.Elapsed;
+            mission.ResumeAfterDelivery(1);
+            mission.controller.Command = Vector3.up;
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(mission.transform.position.y, Is.GreaterThan(mission.destination.position.y + 1));
+            Assert.That(mission.State, Is.EqualTo(FlightState.Succeeded));
+            Assert.That(mission.Elapsed, Is.EqualTo(recorded));
         }
 
         [UnityTest] public IEnumerator HardLandingFailsAndRetryCanTakeOffAgain()
@@ -67,6 +74,30 @@ namespace AirBridge.Tests
             mission.BeginFlight();mission.controller.Command=Vector3.up;yield return new WaitForSeconds(1.2f);
             Assert.That(mission.State,Is.EqualTo(FlightState.Flying));Assert.That(mission.transform.position.y,Is.GreaterThan(mission.launch.position.y+1));
         }
+        [UnityTest] public IEnumerator IntermediateLandingAndClimbKeepTheSameDeadline()
+        {
+            var mission = Object.FindFirstObjectByType<FlightMission>();
+            mission.GetComponent<FlightInput>().enabled = false;
+            mission.BeginFlight();
+            mission.controller.Command = Vector3.up;
+            yield return new WaitForSeconds(.8f);
+            mission.controller.Command = Vector3.down * .4f;
+            yield return new WaitForSeconds(4);
+            Assert.That(mission.HeightAboveGround, Is.LessThan(.4f));
+            float remaining = mission.TimeLeft;
+            mission.controller.Command = Vector3.up;
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(mission.HeightAboveGround, Is.GreaterThan(1));
+            Assert.That(mission.TimeLeft, Is.LessThan(remaining));
+            Assert.That(mission.RunNumber, Is.EqualTo(1));
+            mission.timeLimitSeconds = mission.Elapsed + .1f;
+            yield return new WaitForSeconds(.2f);
+            Assert.That(mission.State, Is.EqualTo(FlightState.Failed));
+            StringAssert.Contains("expired", mission.Outcome);
+            mission.ResetFlight();
+            Assert.That(mission.TimeLeft, Is.EqualTo(mission.timeLimitSeconds));
+        }
+
         private static void Place(FlightMission mission,Vector3 position,Vector3 velocity)
         {
             var body=mission.Body;body.isKinematic=true;mission.transform.SetPositionAndRotation(position,Quaternion.identity);

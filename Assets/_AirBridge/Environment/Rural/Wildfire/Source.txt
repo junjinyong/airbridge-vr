@@ -1,0 +1,13 @@
+0 A.D. art by Wildfire Games, https://www.wildfiregames.com/
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+Source revision 61a3b9507d974084e6badb88a0826bd89a6d5b8b https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art
+meshes/gaia/pine1.dae
+meshes/gaia/tree_elm_01.dae
+meshes/gaia/tree_elm_02.dae
+meshes/skeletal/cattle_female_a.dae
+textures/skins/skeletal/animal_cattle_beige.png
+textures/skins/gaia/tree_elm_01.png
+textures/skins/gaia/pine.dds
+LICENSE.txt
+Flight scenery uses scaled and rotated instances, cutout materials and a static cattle pose. Adaptations of this art carry the same license.
+MeadowDetail.png derives from textures/terrain/types/alpine_grass_b_wild.png, resampled and converted to a neutral detail map. PineCanopy.png is the pine.dds atlas converted to PNG.

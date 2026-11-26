@@ -1,0 +1,3 @@
+Controller illustrations rendered from the left and right meta-quest-touch-plus GLBs in @webxr-input-profiles/assets (MIT, see LICENSE.txt).
+https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/meta-quest-touch-plus
+AirBridge added lighting, layout, button leaders and text. Rebuild with tools/rural/render_touch_guide.py.

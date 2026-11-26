@@ -13,6 +13,8 @@ namespace AirBridge.VR
         public void ToggleView() { IsThirdPerson=!IsThirdPerson;Pitch=IsThirdPerson?18:0;Apply(); }
         public void ResetLook() { Pitch=IsThirdPerson?18:0;Apply(); }
         public void AdjustPitch(float degrees) { Pitch=Mathf.Clamp(Pitch+degrees,IsThirdPerson?-15:-75,75); }
+        private Renderer[] droneRenderers;
+        private bool? lastChase;
         private void LateUpdate() { Apply(); }
         private void Apply()
         {
@@ -37,7 +39,15 @@ namespace AirBridge.VR
                     offset=offset.normalized*Mathf.Max(.6f,hit.distance-.2f);
                 questOrigin.SetPositionAndRotation(IsThirdPerson?target+offset:aircraft.position+heading*new Vector3(0,.15f,.75f),heading);
             }
-            if(visual!=null && visual.activeSelf!=IsThirdPerson)visual.SetActive(IsThirdPerson);
+            if (visual != null && lastChase != IsThirdPerson)
+            {
+                visual.SetActive(true);
+                droneRenderers ??= visual.GetComponentsInChildren<Renderer>(true);
+                foreach (var renderer in droneRenderers)
+                    renderer.shadowCastingMode = IsThirdPerson ? UnityEngine.Rendering.ShadowCastingMode.On :
+                        UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+                lastChase = IsThirdPerson;
+            }
         }
     }
 }

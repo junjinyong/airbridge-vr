@@ -201,6 +201,8 @@ public sealed class QuadcopterPid : MonoBehaviour
         System.Array.Clear(RotorForces,0,4);
     }
 
+    public void ClearClimbIntegral() => integral_prior5 = 0;
+
     public void Step(float deltaTime)
     {	
         desired_value1=-Command.z*horizontalSpeed*horizontalSpeed;
