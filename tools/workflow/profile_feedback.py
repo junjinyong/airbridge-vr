@@ -2,15 +2,19 @@
 """Summarize local session timings or time one command, without copying its content."""
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import time
 
 
 TOOL_TYPES = {"CommandExecution", "Extension", "McpToolCall", "ImageView", "FileChange"}
+RETRY_DELAY = re.compile(r"Retrying sampling request \(\d+/\d+ in (\d+(?:\.\d+)?)(ns|µs|ms|s)\)", re.I)
+SECONDS_PER_UNIT = {"ns": 1e-9, "µs": 1e-6, "ms": 1e-3, "s": 1}
 
 
 def timestamp(value):
@@ -126,6 +130,65 @@ def analyse(args):
         raise SystemExit("No completed turns found; check the range and local log schema.")
 
 
+def snapshot_retries(args):
+    start = timestamp(args.since)
+    end = timestamp(args.until) if args.until else time.time()
+    if end <= start:
+        raise SystemExit("The snapshot end must be after its start.")
+    if args.output.resolve() in (args.session.resolve(), args.client_log.resolve()):
+        raise SystemExit("Choose an output file separate from the source logs.")
+    with args.session.open(encoding="utf-8") as source:
+        metadata = json.loads(next(source, "{}"))
+    thread_id = metadata.get("payload", {}).get("id")
+    if metadata.get("type") != "session_meta" or not thread_id:
+        raise SystemExit("The session log does not start with supported session metadata.")
+
+    events, waits = [], []
+    with closing(sqlite3.connect(args.client_log.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        first, last = db.execute(
+            "SELECT MIN(ts), MAX(ts) FROM logs WHERE thread_id = ?", (thread_id,)
+        ).fetchone()
+        rows = db.execute(
+            """SELECT ts, ts_nanos, feedback_log_body FROM logs
+               WHERE thread_id = ? AND ts BETWEEN ? AND ?
+                 AND target = 'codex_core::responses_retry' ORDER BY ts, ts_nanos""",
+            (thread_id, int(start), int(end)),
+        )
+        for seconds, nanos, message in rows:
+            event_time = seconds + nanos / 1e9
+            if not start <= event_time <= end:
+                continue
+            message = message or ""
+            cause = "other_response_retry"
+            for phrase, label in (
+                ("model is at capacity", "model_capacity"),
+                ("idle timeout", "response_stream_idle_timeout"),
+            ):
+                if phrase in message.lower():
+                    cause = label
+                    break
+            delay = RETRY_DELAY.search(message)
+            wait = float(delay[1]) * SECONDS_PER_UNIT[delay[2].lower()] if delay else None
+            events.append({"utc": iso(event_time), "cause": cause, "scheduled_delay_s": wait})
+            if wait is not None:
+                waits.append((event_time, min(end, event_time + wait)))
+
+    retained_bounds_overlap = first is not None and first <= end and last + 1 > start
+    report = {
+        "start_utc": iso(start), "end_utc": iso(end),
+        "first_retained_thread_log_utc": iso(first) if first is not None else None,
+        "last_retained_thread_log_utc": iso(last) if last is not None else None,
+        "scheduled_wait_within_window_s": round(union_seconds(waits), 3) if retained_bounds_overlap else None,
+        "retry_events": events,
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if retained_bounds_overlap:
+        print(f"Saved {len(events)} retry events. Check retained bounds before interpreting the count.")
+    else:
+        print("The requested window is outside the retained thread log bounds.")
+
+
 def run(args):
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
@@ -181,6 +244,13 @@ def main():
     analysis.add_argument("--until", help="Exclusive UTC ISO timestamp of turn start.")
     analysis.add_argument("--output", type=Path)
     analysis.set_defaults(action=analyse)
+    snapshot = commands.add_parser("snapshot-retries", help="Save sanitized Codex client retry timings for one session.")
+    snapshot.add_argument("session", type=Path)
+    snapshot.add_argument("--client-log", type=Path, required=True, help="Existing local Codex diagnostics SQLite file.")
+    snapshot.add_argument("--since", required=True, help="UTC ISO timestamp for the start of the measured work.")
+    snapshot.add_argument("--until", help="UTC ISO timestamp for the end of the window. Defaults to now.")
+    snapshot.add_argument("--output", type=Path, required=True)
+    snapshot.set_defaults(action=snapshot_retries)
     measured = commands.add_parser("run", help="Time a foreground command without logging its argv/output.")
     measured.add_argument("--phase", required=True)
     measured.add_argument("--events", type=Path, default=Path("Artifacts/Diagnostics/feedback-timing.jsonl"))
