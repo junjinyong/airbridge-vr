@@ -6,7 +6,7 @@ Implemented ownership for the integrated rescue prototype, standalone flight and
 
 The repository root is the Unity project. [ProjectVersion](../../ProjectSettings/ProjectVersion.txt), [manifest](../../Packages/manifest.json), [lockfile](../../Packages/packages-lock.json) and shared settings govern the environment; do not fit them to one developer's installation.
 
-Owned content is under `Assets/_AirBridge/`; `Assets/XR/` is package-generated shared configuration. `RescueMission` loads `Part2Flight` additively and activates its single-item loading/handover sequence. Opening `Part2Flight` directly starts the independent flight. The [plan](part2-plan.md) owns the boundaries for future report and guidance work.
+Owned content is under `Assets/_AirBridge/`; `Assets/XR/` is package-generated shared configuration. `RescueMission` loads `Part2Flight` additively and opens the exercise selector. Opening `Part2Flight` directly starts the independent flight at its default farmhouse destination. The [Part 2 plan](part2-plan.md) owns the stage boundaries and the [scenario guide](scenarios/README.md) covers content changes.
 
 ## Runtime files
 
@@ -18,13 +18,14 @@ Paths are relative to `Assets/_AirBridge/`.
 | `Drone/QuadcopterPid.cs` | Fixed-step physical aircraft control and resettable commands |
 | `Drone/ThirdParty/UnityDroneControl/` | Original source and licence/provenance notice |
 | `Mission/FlightMission.cs` | Ready/flying/success/failure, scenario data, arrival and retry |
-| `Mission/RescueScenario.cs`, `Mission/RescueMissionEntry.cs` | AED custody and phase transitions, shared scene entry, full exercise restart |
+| `Mission/RescueScenario.cs`, `Mission/RescueMissionEntry.cs` | Exercise selection, call playback, supply custody, stage transitions, shared scene entry and repeat |
+| `Mission/RescueCatalog.cs`, `Mission/Resources/RescueScenarios/` | Independent dispatch, route and handover data, presets and offline audio |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
 | `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
 | `VR/FlightQuestPresentation.cs` | Platform camera/audio and HUD selection; follower remains active |
 | `VR/GroundRescuePlayer.cs` | PC and Quest first-person movement, camera handoff and nearby raycast interactions |
 | `UI/FlightHud.cs`, `UI/FlightHudOverlay.shader` | Telemetry/navigation/start/result; depth-independent stereo-capable Quest HUD |
-| `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight prefabs/materials, static patient clothing, collision mesh and fictional sites |
+| `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight prefabs/materials, baked dispatch/arrival sets, collision mesh and fictional sites |
 | `Environment/Geography/FlightMapColliders.cs` | Building colliders on loaded Part 2 tiles only |
 | `Drone/WorkflowDemoDrone.cs` | Kinematic movement/bounds/reset for retained samples |
 | `VR/WorkflowDemoInput.cs`, `VR/WorkflowDemoView.cs` | Sample keyboard/Touch profiles and desktop/Android view selection |
@@ -39,7 +40,7 @@ Paths are relative to `Assets/_AirBridge/`.
 
 ## Part 2 physical flight
 
-`Part2Flight` reuses map assets/streaming but replaces the observation rig with one Rigidbody/box collider and one `QuadcopterPid`. Neither the legacy transform mover nor the observation 20m clamp drives it. The accepted Innerscene visual is separate from control logic. Fixed AED items are scenario data, not inventory/loading.
+`Part2Flight` reuses map assets/streaming but replaces the observation rig with one Rigidbody/box collider and one `QuadcopterPid`. Neither the legacy transform mover nor the observation 20m clamp drives it. The accepted Innerscene visual is separate from control logic. The standalone entry has a fixed AED cargo label. Rescue Mission sets the cargo label/count and explicitly selects one of the three authored landing colliders.
 
 The controller adapts upstream `Kontrola3.cs` revision `8f9eb2d057da013aa736a13d5a442d304bad9c90`; original text and the upstream MIT declaration/attribution limitation are in the [source notice](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md). Adaptations replace legacy input/logging, use fixed steps and Unity 6 velocity APIs, add mass-aware gravity bias, bound integrals/tilt/nonnegative rotor forces and reset state. It retains simplified velocity/attitude/yaw loops, rotor mixing and lateral-force yaw approximation. It is velocity-assisted and uncalibrated, without detailed motor/aerodynamic simulation.
 
@@ -49,7 +50,7 @@ Current defaults: 1kg test mass, 8m/s horizontal reference, 3m/s climb, 45°/s y
 
 Site assets follow the [grounding rule](geodata.md#flight-site-grounding): grouped hospital/destination authoring, shallow footprint footings only where needed and slope-following landing mats; no default site-wide raised box. This is baked Editor content, not a new runtime dependency.
 
-AGL raycasts to the nearest collidable surface with DSM fallback; the 150 m training ceiling uses that estimate. The 824 m fictional route has authored hospital/house/pad colliders, resident 129×129 DSM collision and streamed OSM building colliders. The 3.5 m landing ring matches the success radius. A clothed caller and patient remain outside the ring.
+AGL raycasts to the nearest collidable surface with DSM fallback; the 150 m training ceiling uses that estimate. The fictional routes share resident 129×129 DSM collision and streamed OSM building colliders. Each 3.5 m landing ring matches the success radius and has its own handover anchors outside the ring. The farmhouse remains the 824 m default course.
 
 ## Rendering and XR
 
@@ -72,6 +73,7 @@ The geographic runtime keeps a small heightfield and sixteen coarse backgrounds 
 | `GangwonMapSetup.cs` | Guarded map generation/survey migration; observation APK |
 | `FlightBuild.cs` | Open either flight entry and build the corresponding Quest APK |
 | `FlightSitePlacement.cs` | Explicit terrain fitting, grouped site relocation, bounded footprint footings and synchronized pad/launch/arrival placement |
+| `tools/flight/AuthorRescueExercise.cs` | Explicit bake of the saved dispatch, carried-item and alternate-arrival sets |
 | `MapCameraSetup.cs` | Explicit saved-map view migration and visual prefab |
 | `GeographicMeshBuilder.cs` | Terrain, draped ribbons and building meshes |
 

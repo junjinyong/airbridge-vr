@@ -1,0 +1,9 @@
+{
+  "id": "kit",
+  "title": "Clarify the request",
+  "cargo": "kit",
+  "quantity": 1,
+  "opening": "We need emergency supplies here.",
+  "followup": "A bleeding control kit, please. One kit is enough.",
+  "question": "Ask which supplies they need"
+}

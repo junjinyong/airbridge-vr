@@ -15,6 +15,8 @@ namespace AirBridge.UI
         public RescueScenario rescueScenario;
         public GroundRescuePlayer groundPlayer;
         public UnityEngine.UI.Text interactionTarget;
+        private static readonly string[] MenuRows = { "PRESET", "DISPATCH", "ROUTE", "HANDOVER", "PLAY MODE" };
+
         private void Start() { actionButton.onClick.AddListener(Act); }
         private void Act()
         {
@@ -35,12 +37,13 @@ namespace AirBridge.UI
                 return;
             }
             actionButton.gameObject.SetActive(true);
+            telemetry.transform.parent.gameObject.SetActive(true);
             if (interactionTarget != null) interactionTarget.gameObject.SetActive(false);
             bool flying=mission.State==FlightState.Flying;
             if (controllerGuide != null) controllerGuide.SetActive(mission.State == FlightState.Ready);
             state.text=mission.State switch {
                 FlightState.Ready=>"READY  /  HOSPITAL LAUNCH",
-                FlightState.Flying=>"IN FLIGHT  /  PATIENT DELIVERY",
+                FlightState.Flying=>"IN FLIGHT  /  SUPPLY DELIVERY",
                 FlightState.Succeeded=>"MISSION COMPLETE  /  SAFE ARRIVAL",
                 _=>"FLIGHT ENDED  /  RETRY AVAILABLE"};
             state.color=mission.State==FlightState.Failed?new Color(1,0.45f,0.35f):new Color(0.45f,1,0.75f);
@@ -50,8 +53,15 @@ namespace AirBridge.UI
             string turn=Mathf.Abs(angle)<5?"AHEAD":(angle>0?"RIGHT":"LEFT")+" "+Mathf.Abs(angle).ToString("0")+" deg";
             float heading = Mathf.Repeat(mission.transform.eulerAngles.y, 360);
             string compass = $"HEADING  {heading:000}°   |   N 000° / E 090°";
+            string routeClue = "Head northeast (~036°).\nLook for a farmhouse near the farm road.";
+            if (rescueScenario != null && rescueScenario.Phase == RescuePhase.Flying)
+            {
+                Vector3 course = mission.destination.position - mission.launch.position;
+                float bearing = Mathf.Repeat(Mathf.Atan2(course.x, course.z) * Mathf.Rad2Deg, 360);
+                routeClue = $"Departure bearing ~{bearing:000}°\n{rescueScenario.RouteClue}";
+            }
             navigation.text = mission.Distance > 120
-                ? compass + "\nFrom the hospital, head northeast (~036°).\nLook for a farmhouse near the farm road."
+                ? $"{compass}\n{routeClue}"
                 : $"{compass}\nDESTINATION  /  {mission.Distance:0} m   |   {turn}\nLook for the caller and the green landing ring.";
             if (mission.Distance < 15 && flying)
                 navigation.text += "\n" + (quest ? "LEFT GRIP + RIGHT STICK DOWN" : "HOLD SHIFT + Q TO LAND SLOWLY")
@@ -70,28 +80,58 @@ namespace AirBridge.UI
         private void ShowGround(bool quest)
         {
             var phase = rescueScenario.Phase;
-            bool atHospital = phase == RescuePhase.CollectAed || phase == RescuePhase.LoadDrone || phase == RescuePhase.ReadyToFly;
-            state.text = phase == RescuePhase.Complete ? "EXERCISE COMPLETE" : atHospital ? "01  /  PREPARE DELIVERY" : "03  /  HAND OVER AED";
             state.color = new Color(.45f, 1, .75f);
             actionButton.gameObject.SetActive(false);
             if (controllerGuide != null) controllerGuide.SetActive(false);
-            telemetry.text = rescueScenario.CarryingAed ? "IN HAND\nAED" : rescueScenario.HasCargo ? "DRONE CARGO\nAED" : "IN HAND\nEmpty";
+            if (phase == RescuePhase.ChooseExercise)
+            {
+                ShowExerciseMenu(quest);
+                return;
+            }
+
+            state.text = phase == RescuePhase.Complete ? "EXERCISE COMPLETE"
+                : rescueScenario.AtDestination ? "03  /  HANDOVER" : "01  /  DISPATCH & LOADING";
+            bool supplyKnown = phase is RescuePhase.CollectSupply or RescuePhase.LoadSupply or RescuePhase.ReadyToFly
+                or RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
+            telemetry.transform.parent.gameObject.SetActive(supplyKnown);
+            telemetry.text = phase == RescuePhase.HandoverSupply
+                ? $"IN HAND\n{rescueScenario.RequestedQuantity} × {rescueScenario.SupplyLabel}"
+                : $"DRONE CARGO\n{rescueScenario.SupplyLabel}\n{rescueScenario.LoadedCount} / {rescueScenario.RequestedQuantity}";
             navigation.text = phase switch
             {
-                RescuePhase.CollectAed => "DISPATCH   /   AED REQUEST\nPick up the AED from the table by the hospital.",
-                RescuePhase.LoadDrone => "Carry the AED to the drone on the launch pad.",
-                RescuePhase.ReadyToFly => quest ? "AED LOADED   /   Press LEFT X to start the flight." : "AED LOADED   /   Press ENTER to start the flight.",
-                RescuePhase.UnloadDrone => quest
-                    ? "LANDED   /   Look down at the drone and press RIGHT TRIGGER."
-                    : "LANDED   /   Left-click when “Remove AED from drone” appears.",
-                RescuePhase.DeliverAed => "Bring the AED to the patient beside the caller.",
-                _ => quest ? "AED DELIVERED   /   Press RIGHT A to repeat." : "AED DELIVERED   /   Press R to repeat."
+                RescuePhase.AnswerPhone => "INCOMING CALL\nPick up the ringing handset at the dispatch desk.",
+                RescuePhase.ListenToReport => $"CALLER\n{rescueScenario.ReportSubtitle}",
+                RescuePhase.ConfirmReport => $"DISPATCH\n{rescueScenario.ReportSubtitle}",
+                RescuePhase.CollectSupply => $"REQUEST CONFIRMED\nCollect {rescueScenario.SupplyLabel} from the supply table.",
+                RescuePhase.LoadSupply => $"Bring the {rescueScenario.SupplyLabel} to the drone on the launch pad.",
+                RescuePhase.ReadyToFly => "LOAD CONFIRMED\nReturn toward dispatch and take the seat at PILOT CONSOLE.",
+                RescuePhase.UnloadSupply => $"LANDED\nTake the {rescueScenario.SupplyLabel} out of the drone.",
+                RescuePhase.HandoverSupply => rescueScenario.HandoverClue,
+                _ => rescueScenario.ResultSummary
             };
-            instructions.text = quest
-                ? "LEFT STICK  walk\nRIGHT STICK  turn\nLook at a nearby object\nRIGHT TRIGGER  interact"
+            if (!string.IsNullOrEmpty(rescueScenario.Feedback) && phase != RescuePhase.Complete)
+                navigation.text += $"\n{rescueScenario.Feedback}";
+            instructions.text = phase == RescuePhase.Complete
+                ? quest ? "RIGHT A  repeat\nLEFT X  choose another" : "R  repeat\nENTER  choose another"
+                : quest ? "LEFT STICK  walk\nRIGHT STICK  turn\nLook at a nearby object\nRIGHT TRIGGER  interact"
                 : "WASD  walk\nMOUSE  look\nAim at a nearby object\nLEFT CLICK  interact\nESC  release the mouse";
-            interactionTarget.gameObject.SetActive(true);
+            interactionTarget.gameObject.SetActive(phase != RescuePhase.Complete);
             interactionTarget.text = groundPlayer.TargetPrompt is string prompt ? $"+\n{prompt}" : "+";
+        }
+
+        private void ShowExerciseMenu(bool quest)
+        {
+            state.text = "AIRBRIDGE  /  CHOOSE AN EXERCISE";
+            telemetry.transform.parent.gameObject.SetActive(false);
+            navigation.text = "";
+            for (int row = 0; row < MenuRows.Length; row++)
+            {
+                string option = $"{MenuRows[row]}  /  {rescueScenario.MenuValue(row)}";
+                navigation.text += row == rescueScenario.MenuRow ? $"<b>> {option}</b>\n" : $"{option}\n";
+            }
+            instructions.text = quest ? "RIGHT STICK\nUp / down: choose row\nLeft / right: change option\n\nLEFT X  start"
+                : "ARROW KEYS\nUp / down: choose row\nLeft / right: change option\n\nENTER  start";
+            interactionTarget.gameObject.SetActive(false);
         }
     }
 }

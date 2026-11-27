@@ -1,0 +1,7 @@
+{
+  "id": "table",
+  "title": "Leave it at the marked table",
+  "interaction": "Table",
+  "opening": "Leave the supplies on the marked table. We will confirm receipt.",
+  "clue": "Look for the table marked DROP OFF. Wait for receipt confirmation."
+}

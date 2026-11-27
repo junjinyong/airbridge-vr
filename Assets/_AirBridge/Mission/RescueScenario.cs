@@ -1,55 +1,183 @@
+using System;
 using System.Collections;
 using AirBridge.VR;
 using UnityEngine;
 
 namespace AirBridge.Mission
 {
-    public enum RescuePhase { FlightOnly, CollectAed, LoadDrone, ReadyToFly, Flying, UnloadDrone, DeliverAed, Complete }
+    public enum RescuePhase
+    {
+        FlightOnly, ChooseExercise, AnswerPhone, ListenToReport, ConfirmReport, CollectSupply,
+        LoadSupply, ReadyToFly, Flying, UnloadSupply, HandoverSupply, Complete
+    }
 
-    /// <summary>One training delivery. The same AED follows the flight to its destination.</summary>
+    /// <summary>Owns the selected exercise, dispatch, cargo custody and transfer between ground and flight.</summary>
     public sealed class RescueScenario : MonoBehaviour
     {
         [SerializeField] private FlightMission flight;
         [SerializeField] private GroundRescuePlayer player;
-        [SerializeField] private Transform hospitalSpawn, arrivalSpawn;
-        [SerializeField] private GameObject aed, patient;
-        [SerializeField] private Transform caller;
-        [SerializeField] private Transform deliveredAedPose;
-        private Vector3 aedStart;
-        private Quaternion aedRotation, patientRest;
-        private Vector3 patientPosition;
-        private Coroutine recovery;
+        [SerializeField] private Transform hospitalSpawn, phone, station;
+        [SerializeField] private GameObject dockedHandset, carriedHandset;
+        [SerializeField] private AudioSource callAudio;
+        [SerializeField] private RescueSupply[] supplies;
+        [SerializeField] private RescueArrival[] arrivals;
 
+        private static readonly string[] PracticeModes = { "Full mission", "Dispatch only", "Flight only", "Handover only" };
+        private RescueCatalog catalog;
+        private int dispatchIndex, routeIndex, handoverIndex, presetIndex, practice;
+        private RescueArrival arrival;
+        private RescueSupply supply;
+        private int loaded;
+        private bool receiverConfirmed;
+        private Coroutine audioSequence;
+        private GameObject deliveredProps;
+
+        private RescueDispatch Dispatch => catalog.Dispatches[dispatchIndex];
+        private RescueRoute Route => catalog.Routes[routeIndex];
+        private RescueHandover Handover => catalog.Handovers[handoverIndex];
         public RescuePhase Phase { get; private set; }
-        public Vector3 CallerPosition => caller.position;
         public bool IsGroundPhase => Phase != RescuePhase.FlightOnly && Phase != RescuePhase.Flying;
-        public bool CarryingAed => Phase == RescuePhase.LoadDrone || Phase == RescuePhase.DeliverAed;
-        public bool HasCargo => Phase == RescuePhase.ReadyToFly || Phase == RescuePhase.Flying || Phase == RescuePhase.UnloadDrone;
+        public bool HasCargo => (Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
+            RescuePhase.ReadyToFly or RescuePhase.Flying or RescuePhase.UnloadSupply) && loaded > 0;
+        public int LoadedCount => loaded;
+        public int ExerciseCount => catalog.Dispatches.Length * catalog.Routes.Length * catalog.Handovers.Length;
+        public bool AtDestination => Phase is RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
+        public string SupplyLabel => supply?.label;
+        public int RequestedQuantity => Dispatch.quantity;
+        public string RouteClue => Route.clue;
+        public string HandoverClue => Handover.clue;
+        public string ReportSubtitle { get; private set; }
+        public string Feedback { get; private set; }
+        public int MenuRow { get; private set; }
+        public Vector3 CallerPosition => (arrival ?? arrivals[0]).caller.position;
+        public GameObject InHand => Phase switch
+        {
+            RescuePhase.ListenToReport or RescuePhase.ConfirmReport => carriedHandset,
+            RescuePhase.LoadSupply or RescuePhase.HandoverSupply => supply.carriedItem,
+            _ => null
+        };
 
         private void Awake()
         {
-            aedStart = aed.transform.position;
-            aedRotation = aed.transform.rotation;
-            patientPosition = patient.transform.position;
-            patientRest = patient.transform.rotation;
-            aed.SetActive(false);
+            foreach (var item in supplies) item.shelfItem.SetActive(false);
         }
 
         public void StartScenario()
         {
-            if (recovery != null) StopCoroutine(recovery);
-            recovery = null;
+            if (catalog == null)
+            {
+                catalog = new RescueCatalog();
+                ApplyPreset(catalog.Missions[presetIndex]);
+            }
+            ResetDeliveryFeedback();
+            dockedHandset.SetActive(true);
+            foreach (var item in supplies) item.shelfItem.SetActive(false);
             flight.ResetFlight();
-            patient.transform.SetPositionAndRotation(patientPosition, patientRest);
-            aed.transform.SetPositionAndRotation(aedStart, aedRotation);
-            aed.SetActive(true);
-            Phase = RescuePhase.CollectAed;
-            player.Enter(hospitalSpawn.position, hospitalSpawn.eulerAngles.y);
+            Phase = RescuePhase.ChooseExercise;
+            MenuRow = 0;
+            LookAtHospital(phone);
+        }
+
+        public string MenuValue(int row) => row switch
+        {
+            0 => presetIndex < 0 ? "Custom mix" : catalog.Missions[presetIndex].title,
+            1 => Dispatch.title,
+            2 => Route.title,
+            3 => Handover.title,
+            _ => PracticeModes[practice]
+        };
+
+        public void StepMenu(int rowDelta, int valueDelta)
+        {
+            MenuRow = (MenuRow + rowDelta + 5) % 5;
+            if (valueDelta == 0) return;
+            switch (MenuRow)
+            {
+                case 0:
+                    presetIndex = (presetIndex + valueDelta + 1 + catalog.Missions.Length + 1)
+                        % (catalog.Missions.Length + 1) - 1;
+                    if (presetIndex < 0) return;
+                    ApplyPreset(catalog.Missions[presetIndex]);
+                    return;
+                case 1:
+                    dispatchIndex = (dispatchIndex + valueDelta + catalog.Dispatches.Length) % catalog.Dispatches.Length;
+                    break;
+                case 2:
+                    routeIndex = (routeIndex + valueDelta + catalog.Routes.Length) % catalog.Routes.Length;
+                    break;
+                case 3:
+                    handoverIndex = (handoverIndex + valueDelta + catalog.Handovers.Length) % catalog.Handovers.Length;
+                    break;
+                default:
+                    practice = (practice + valueDelta + PracticeModes.Length) % PracticeModes.Length;
+                    return;
+            }
+            presetIndex = -1;
+        }
+
+        private void ApplyPreset(RescuePreset preset)
+        {
+            dispatchIndex = Array.FindIndex(catalog.Dispatches, option => option.id == preset.dispatch);
+            routeIndex = Array.FindIndex(catalog.Routes, option => option.id == preset.route);
+            handoverIndex = Array.FindIndex(catalog.Handovers, option => option.id == preset.handover);
+        }
+
+        public void BeginExercise()
+        {
+            ResetDeliveryFeedback();
+            receiverConfirmed = false;
+            supply = Array.Find(supplies, item => item.id == Dispatch.cargo);
+            arrival = Array.Find(arrivals, site => site.id == Route.id);
+            foreach (var site in arrivals)
+            {
+                site.root.SetActive(site == arrival);
+                site.receiver.gameObject.SetActive(site == arrival && Handover.interaction == "Receiver");
+                site.dropOff.gameObject.SetActive(site == arrival && Handover.interaction == "Table");
+            }
+            loaded = practice >= 2 ? Dispatch.quantity : 0;
+            foreach (var item in supplies) item.shelfItem.SetActive(practice < 2);
+            flight.destination = arrival.destination;
+            flight.destinationSurface = arrival.surface;
+            flight.loadedItems = new[] { $"{supply.label} ×{Dispatch.quantity}" };
+            flight.ResetFlight();
+            dockedHandset.SetActive(true);
+
+            if (practice == 2)
+            {
+                Phase = RescuePhase.ReadyToFly;
+                BeginFlight();
+            }
+            else if (practice == 3)
+            {
+                Vector3 touchdown = arrival.destination.position + Vector3.up * .18f;
+                flight.Body.position = touchdown;
+                flight.transform.position = touchdown;
+                EnterArrival(RescuePhase.UnloadSupply);
+            }
+            else
+            {
+                Phase = RescuePhase.AnswerPhone;
+                LookAtHospital(phone);
+                callAudio.clip = RescueCatalog.Audio("ring");
+                callAudio.loop = true;
+                callAudio.Play();
+            }
+        }
+
+        private void LookAtHospital(Transform target)
+        {
+            Vector3 direction = target.position - hospitalSpawn.position;
+            player.Enter(hospitalSpawn.position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, target.position);
         }
 
         public bool BeginFlight()
         {
             if (Phase != RescuePhase.ReadyToFly) return false;
+            if (practice == 1)
+            {
+                Phase = RescuePhase.Complete;
+                return true;
+            }
             Phase = RescuePhase.Flying;
             player.Exit();
             flight.BeginFlight();
@@ -61,78 +189,187 @@ namespace AirBridge.Mission
             if (Phase != RescuePhase.Flying) return false;
             flight.ResetFlight();
             Phase = RescuePhase.ReadyToFly;
-            player.Enter(hospitalSpawn.position, hospitalSpawn.eulerAngles.y);
+            if (practice == 2) return BeginFlight();
+            LookAtHospital(station);
             return true;
         }
 
         private void Update()
         {
             if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
-            Phase = RescuePhase.UnloadDrone;
+            EnterArrival(practice == 2 ? RescuePhase.Complete : RescuePhase.UnloadSupply);
+        }
+
+        private void EnterArrival(RescuePhase nextPhase)
+        {
+            Phase = nextPhase;
+            Physics.SyncTransforms();
             Vector3 drone = flight.GetComponent<Collider>().bounds.center;
-            Vector3 towardDrone = Vector3.ProjectOnPlane(drone - arrivalSpawn.position, Vector3.up).normalized;
-            // Preserve the authored approach side even when the drone lands at the far edge of the ring.
+            Vector3 towardDrone = Vector3.ProjectOnPlane(drone - arrival.playerApproach.position, Vector3.up).normalized;
+            // Keep the authored approach side when the drone lands at the far edge of the ring.
             Vector3 stand = drone - towardDrone * 2.6f;
             if (Physics.Raycast(stand + Vector3.up * 3f, Vector3.down, out var ground, 5f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 stand.y = ground.point.y + .035f;
-            else
-                stand = arrivalSpawn.position;
+            else stand = arrival.playerApproach.position;
             player.Enter(stand, Mathf.Atan2(towardDrone.x, towardDrone.z) * Mathf.Rad2Deg, drone);
         }
 
         public string PromptFor(Transform hit)
         {
+            if (Phase == RescuePhase.ConfirmReport) return Dispatch.question;
             if (!hit) return null;
-            if (Phase == RescuePhase.CollectAed && hit.IsChildOf(aed.transform)) return "Pick up AED";
-            if (Phase == RescuePhase.LoadDrone && hit.IsChildOf(flight.transform)) return "Load AED onto drone";
-            if (Phase == RescuePhase.UnloadDrone && hit.IsChildOf(flight.transform)) return "Remove AED from drone";
-            if (Phase == RescuePhase.DeliverAed && hit.IsChildOf(patient.transform)) return "Deliver AED to the patient";
-            if (Phase == RescuePhase.DeliverAed && hit.IsChildOf(caller)) return "The patient is next to me";
+            if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone)) return "Pick up the ringing phone";
+            if (Phase == RescuePhase.CollectSupply)
+            {
+                var item = Array.Find(supplies, option => hit.IsChildOf(option.shelfItem.transform));
+                if (item != null) return $"Pick up {item.label}";
+                if (hit.IsChildOf(phone)) return "Listen to the briefing again";
+            }
+            if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform)) return $"Load {SupplyLabel} onto drone";
+            if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station)) return "Take the pilot seat";
+            if (Phase == RescuePhase.UnloadSupply && hit.IsChildOf(flight.transform)) return $"Remove {SupplyLabel} from drone";
+            if (Phase != RescuePhase.HandoverSupply) return null;
+            if (Handover.interaction == "Table" && hit.IsChildOf(arrival.dropOff)) return "Place supplies on the marked table";
+            if (Handover.interaction == "Receiver" && hit.IsChildOf(arrival.receiver))
+                return receiverConfirmed ? "Hand supplies to the site lead" : "Confirm this is the site lead";
+            if (hit.IsChildOf(arrival.caller))
+                return Handover.interaction == "Caller" ? "Hand supplies to the caller" : "Ask where to leave the supplies";
             return null;
         }
+
+        public string ResultSummary => practice switch
+        {
+            1 => $"Dispatch complete\n{RequestedQuantity} × {SupplyLabel} loaded and pilot station reached.",
+            2 => $"Safe landing confirmed in {flight.Elapsed:0.0} s.",
+            3 => $"Receipt confirmed\n{RequestedQuantity} × {SupplyLabel} delivered.",
+            _ => $"{RequestedQuantity} × {SupplyLabel} loaded\nSafe landing in {flight.Elapsed:0.0} s\nReceipt confirmed"
+        };
 
         public void Interact(Transform hit)
         {
             if (PromptFor(hit) == null) return;
+            Feedback = null;
             switch (Phase)
             {
-                case RescuePhase.CollectAed:
-                case RescuePhase.UnloadDrone:
-                    aed.SetActive(false);
-                    Phase = Phase == RescuePhase.CollectAed ? RescuePhase.LoadDrone : RescuePhase.DeliverAed;
+                case RescuePhase.AnswerPhone:
+                    StopAudio();
+                    audioSequence = StartCoroutine(PlayReport(opening: true, replay: false));
                     break;
-                case RescuePhase.LoadDrone:
-                    Phase = RescuePhase.ReadyToFly;
+                case RescuePhase.ConfirmReport:
+                    audioSequence = StartCoroutine(PlayReport(opening: false, replay: false));
                     break;
-                case RescuePhase.DeliverAed:
-                    if (!hit.IsChildOf(patient.transform)) break;
-                    aed.transform.SetPositionAndRotation(deliveredAedPose.position, deliveredAedPose.rotation);
-                    aed.SetActive(true);
-                    Phase = RescuePhase.Complete;
-                    recovery = StartCoroutine(ShowPatientRecovery());
+                case RescuePhase.CollectSupply:
+                    if (hit.IsChildOf(phone))
+                        audioSequence = StartCoroutine(PlayReport(opening: true, replay: true));
+                    else if (hit.IsChildOf(supply.shelfItem.transform))
+                    {
+                        if (loaded + 1 == Dispatch.quantity) supply.shelfItem.SetActive(false);
+                        Phase = RescuePhase.LoadSupply;
+                    }
+                    else Feedback = $"Dispatch requested {Dispatch.quantity} × {SupplyLabel}.";
+                    break;
+                case RescuePhase.LoadSupply:
+                    loaded++;
+                    Phase = loaded < Dispatch.quantity ? RescuePhase.CollectSupply : RescuePhase.ReadyToFly;
+                    break;
+                case RescuePhase.ReadyToFly:
+                    BeginFlight();
+                    break;
+                case RescuePhase.UnloadSupply:
+                    Phase = RescuePhase.HandoverSupply;
+                    break;
+                case RescuePhase.HandoverSupply:
+                    HandOver(hit);
                     break;
             }
         }
 
-        private IEnumerator ShowPatientRecovery()
+        private void HandOver(Transform hit)
         {
-            var standing = Quaternion.Euler(0, patientRest.eulerAngles.y, 0);
-            // Visual feedback for the fictional handover objective.
-            const float duration = .8f;
-            float floor = flight.heightfield.Sample(patientPosition.x, patientPosition.z);
-            var renderers = patient.GetComponentsInChildren<Renderer>();
-            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
+            if (hit.IsChildOf(arrival.caller) && Handover.interaction != "Caller")
             {
-                float t = Mathf.SmoothStep(0, 1, elapsed / duration);
-                patient.transform.rotation = Quaternion.Slerp(patientRest, standing, t);
-                float lowest = float.PositiveInfinity;
-                foreach (var renderer in renderers) lowest = Mathf.Min(lowest, renderer.bounds.min.y);
-                patient.transform.position += Vector3.up * (floor - lowest);
-                yield return null;
+                Feedback = HandoverClue;
+                return;
             }
-            patient.transform.rotation = standing;
-            recovery = null;
+            if (Handover.interaction == "Receiver" && !receiverConfirmed)
+            {
+                receiverConfirmed = true;
+                Feedback = "Confirmed. I am the site lead.";
+                return;
+            }
+            if (Handover.interaction == "Table")
+            {
+                deliveredProps = new GameObject("Delivered supplies");
+                deliveredProps.transform.SetParent(arrival.dropOff, false);
+                for (int index = 0; index < loaded; index++)
+                {
+                    var item = Instantiate(supply.carriedItem, deliveredProps.transform, false);
+                    item.transform.SetLocalPositionAndRotation(
+                        new Vector3((index - (loaded - 1) * .5f) * .45f, 1.08f, 0), Quaternion.identity);
+                    item.SetActive(true);
+                }
+            }
+            loaded = 0;
+            Feedback = "Supplies received.";
+            callAudio.spatialBlend = 0;
+            callAudio.PlayOneShot(RescueCatalog.Audio("receipt"));
+            Phase = RescuePhase.Complete;
+        }
+
+        private IEnumerator PlayReport(bool opening, bool replay)
+        {
+            dockedHandset.SetActive(false);
+            Phase = RescuePhase.ListenToReport;
+            string key = "dispatch-" + Dispatch.id;
+            if (opening) yield return Speak(key, Dispatch.opening);
+            if (!string.IsNullOrEmpty(Dispatch.followup))
+            {
+                if (opening && !replay)
+                {
+                    Phase = RescuePhase.ConfirmReport;
+                    ReportSubtitle = Dispatch.question;
+                    audioSequence = null;
+                    yield break;
+                }
+                yield return Speak(key + "-followup", Dispatch.followup);
+            }
+            yield return Speak("flight-" + Route.id, Route.opening);
+            yield return Speak("handover-" + Handover.id, Handover.opening);
+            dockedHandset.SetActive(true);
+            ReportSubtitle = null;
+            Phase = RescuePhase.CollectSupply;
+            audioSequence = null;
+        }
+
+        private IEnumerator Speak(string key, string subtitle)
+        {
+            ReportSubtitle = subtitle;
+            callAudio.spatialBlend = 0;
+            callAudio.clip = RescueCatalog.Audio(key);
+            callAudio.Play();
+            yield return new WaitForSecondsRealtime(callAudio.clip.length + .15f);
+        }
+
+        private void StopAudio()
+        {
+            if (audioSequence != null) StopCoroutine(audioSequence);
+            audioSequence = null;
+            callAudio.Stop();
+            callAudio.loop = false;
+            callAudio.spatialBlend = 1;
+        }
+
+        private void ResetDeliveryFeedback()
+        {
+            StopAudio();
+            if (deliveredProps)
+            {
+                deliveredProps.SetActive(false);
+                Destroy(deliveredProps);
+                deliveredProps = null;
+            }
+            ReportSubtitle = Feedback = null;
         }
     }
 }

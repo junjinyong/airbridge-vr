@@ -1,6 +1,6 @@
 # Accepted project decisions
 
-Reviewed: 2026-11-20 KST. Choices and rationale only; [status](status.md) records implementation/evidence, [architecture](architecture.md) records ownership. The proposal/course material remains the scope baseline; no approved standalone requirements document exists.
+Reviewed: 2026-11-27 KST. Choices and rationale only; [status](status.md) records implementation/evidence, [architecture](architecture.md) records ownership. The proposal/course material remains the scope baseline; no approved standalone requirements document exists.
 
 ## Project baseline
 
@@ -22,7 +22,8 @@ Evaluate/adapt the nominated unity-drone-control source rather than assuming an 
 
 - Use the accepted Innerscene drone in normal Part 2 flight. Primitive visuals may remain in development samples; optional cleanup follows reference checks and must not displace milestone work.
 - Reuse the positively reviewed assets where useful. Review-scene approval is not proof of completed mission integration/device performance; the [asset review](asset-review.md) owns candidate-specific findings and pending modifications.
-- The prototype uses nearby selection to carry and load one AED, then retrieves and delivers that item after landing. The model disappears from view while carried inside the drone. A multi-item inventory and cargo effects on mass and battery remain planned.
+- Use nearby selection to load the requested type and quantity, then retrieve the cargo after landing. Supplies remain abstracted inside the drone. A mixed-item inventory and cargo effects on mass and battery remain planned.
+- Keep dispatch, flight and handover options independent so team members can edit or replace one stage without rewriting the other stages. Use a handset call with subtitles before loading, and an explicit in-world pilot-seat interaction before immersive flight. [Scenario guide](scenarios/README.md)
 - Keep useful development inspection UI; the user accepted detailed readouts. Do not remove diagnostic value merely to reduce visual density.
 - Detailed modular-road replacement is **proposed, not accepted/implemented**: retain OSM as geographic source, use pieces only in useful bounded areas and remove overlapping old surfaces there. Flat seam tests do not establish slope fitting or Quest budgets.
 

@@ -26,7 +26,7 @@ namespace AirBridge.Tests
             try
             {
                 yield return SceneManager.LoadSceneAsync("RescueMission", LoadSceneMode.Single);
-                yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.CollectAed);
+                yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.ChooseExercise);
                 Cursor.lockState = CursorLockMode.Locked;
                 var scenario = Object.FindFirstObjectByType<RescueScenario>();
                 var pilot = Object.FindFirstObjectByType<GroundRescuePlayer>();
@@ -37,16 +37,31 @@ namespace AirBridge.Tests
                 Assert.That(GameObject.Find("Waiting caller"), Is.Not.Null);
                 Assert.That(GameObject.Find("VALLEY HOSPITAL"), Is.Not.Null);
 
+                Assert.That(scenario.ExerciseCount, Is.EqualTo(27));
                 yield return Press(keyboard, Key.Enter);
-                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.CollectAed), "Cannot leave without the AED.");
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.AnswerPhone));
+                yield return Press(keyboard, Key.Enter);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.AnswerPhone), "Cannot bypass dispatch.");
                 Vector3 spawn = pilot.transform.position;
+                var phone = GameObject.Find("Dispatch phone").transform;
+                yield return WalkAndClick(phone.position, "Pick up the ringing phone");
+                Assert.That(scenario.InHand.name, Is.EqualTo("Held handset"));
+                Assert.That(phone.GetComponent<AudioSource>().clip, Is.Not.Null);
+                yield return new WaitUntil(() => scenario.Phase == RescuePhase.CollectSupply,
+                    System.TimeSpan.FromSeconds(25), () => Assert.Fail("Phone briefing did not complete."));
                 var aed = GameObject.Find("AED interaction").transform;
                 yield return WalkAndClick(aed.position, "Pick up AED");
-                Assert.That(scenario.CarryingAed, Is.True);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.LoadSupply));
                 Assert.That(Vector3.Distance(pilot.transform.position, spawn), Is.GreaterThan(.4f));
-                yield return WalkAndClick(flight.transform.position, "Load AED onto drone");
+                // Leave the dispatch side along the aisle before turning toward the pad.
+                if (pilot.transform.position.x < -307.4f)
+                    yield return WalkTo(new Vector3(-310f, pilot.transform.position.y, -656.3f), .6f);
+                yield return WalkTo(new Vector3(-304.8f, pilot.transform.position.y, -656.3f), .7f);
+                yield return WalkAndClick(flight.GetComponent<Collider>().bounds.center, "Load AED onto drone", 2.25f);
                 Assert.That(scenario.HasCargo, Is.True);
                 yield return Press(keyboard, Key.Enter);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ReadyToFly), "The pilot station starts flight.");
+                yield return WalkAndClick(GameObject.Find("Console display").transform.position, "Take the pilot seat");
                 Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.Flying));
                 Assert.That(flight.State, Is.EqualTo(FlightState.Flying));
 
@@ -57,38 +72,43 @@ namespace AirBridge.Tests
                 yield return PilotLongRoute(flight);
                 Time.timeScale = oldScale;
                 Assert.That(flight.State, Is.EqualTo(FlightState.Succeeded), flight.Outcome);
-                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.UnloadDrone));
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.UnloadSupply));
                 Assert.That(scenario.HasCargo, Is.True);
                 yield return null;
                 Assert.That(pilot.TargetPrompt, Is.EqualTo("Remove AED from drone"),
                     "The default desktop view after landing must already offer the pickup.");
                 int frameBeforeClick = Time.frameCount;
                 yield return Click();
-                Assert.That(scenario.CarryingAed, Is.True);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.HandoverSupply));
                 Assert.That(Time.frameCount, Is.GreaterThan(frameBeforeClick));
-                var patient = GameObject.Find("Patient interaction").transform;
-                yield return WalkAndClick(patient.position, "Deliver AED to the patient");
+                var caller = GameObject.Find("Caller interaction").transform;
+                yield return WalkAndClick(caller.position, "Hand supplies to the caller");
                 Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.Complete));
-                Assert.That(scenario.HasCargo || scenario.CarryingAed, Is.False);
-                yield return new WaitForSeconds(1);
-                Assert.That(Vector3.Dot(patient.parent.up, Vector3.up), Is.GreaterThan(.95f));
+                Assert.That(scenario.HasCargo || scenario.InHand, Is.False);
+                Assert.That(scenario.ResultSummary, Does.Contain("Receipt confirmed"));
                 yield return Press(keyboard, Key.R);
-                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.CollectAed));
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.AnswerPhone));
                 Assert.That(flight.State, Is.EqualTo(FlightState.Ready));
 
-                IEnumerator WalkAndClick(Vector3 target, string expected)
+                IEnumerator WalkAndClick(Vector3 target, string expected, float approachDistance = 1.85f)
+                {
+                    yield return WalkTo(target, approachDistance);
+                    yield return Aim(target);
+                    Assert.That(pilot.TargetPrompt, Is.EqualTo(expected),
+                        $"Player at {eyes.transform.position}, looking {eyes.transform.forward}; target at {target}.");
+                    yield return Click();
+                }
+
+                IEnumerator WalkTo(Vector3 target, float approachDistance)
                 {
                     yield return Aim(target);
                     float started = Time.realtimeSinceStartup;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
                     do { yield return null; }
                     while (Vector2.Distance(new Vector2(eyes.transform.position.x, eyes.transform.position.z),
-                               new Vector2(target.x, target.z)) > 1.85f && Time.realtimeSinceStartup - started < 8);
+                               new Vector2(target.x, target.z)) > approachDistance && Time.realtimeSinceStartup - started < 8);
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                     yield return null;
-                    yield return Aim(target);
-                    Assert.That(pilot.TargetPrompt, Is.EqualTo(expected), $"Player at {eyes.transform.position}; target at {target}.");
-                    yield return Click();
                 }
 
                 IEnumerator Click()
@@ -102,14 +122,16 @@ namespace AirBridge.Tests
 
                 IEnumerator Aim(Vector3 point)
                 {
-                    Vector3 current = eyes.transform.eulerAngles;
-                    Vector3 wanted = Quaternion.LookRotation(point - eyes.transform.position).eulerAngles;
-                    InputSystem.QueueStateEvent(mouse, new MouseState
+                    for (int attempt = 0; attempt < 3; attempt++)
                     {
-                        delta = new Vector2(Mathf.DeltaAngle(current.y, wanted.y), -Mathf.DeltaAngle(current.x, wanted.x)) / .13f
-                    });
-                    yield return null;
-                    yield return null;
+                        Vector3 current = eyes.transform.eulerAngles;
+                        Vector3 wanted = Quaternion.LookRotation(point - eyes.transform.position).eulerAngles;
+                        var error = new Vector2(Mathf.DeltaAngle(current.y, wanted.y), -Mathf.DeltaAngle(current.x, wanted.x));
+                        if (error.sqrMagnitude < .25f) yield break;
+                        InputSystem.QueueStateEvent(mouse, new MouseState { delta = error / .13f });
+                        yield return null;
+                        yield return null;
+                    }
                 }
             }
             finally
@@ -120,6 +142,57 @@ namespace AirBridge.Tests
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.backgroundBehavior = oldBackground;
                 InputSystem.settings.editorInputBehaviorInPlayMode = oldRouting;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EveryScenarioCombinationResolvesCargoSiteAndHandover()
+        {
+            yield return SceneManager.LoadSceneAsync("RescueMission", LoadSceneMode.Single);
+            yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.ChooseExercise);
+            var scenario = Object.FindFirstObjectByType<RescueScenario>();
+            var flight = Object.FindFirstObjectByType<FlightMission>();
+            var destinations = new System.Collections.Generic.HashSet<Vector3>();
+            var combinations = new System.Collections.Generic.HashSet<string>();
+            var anchors = new[] { "Waiting caller", "Site lead (yellow jacket)", "Marked drop-off table" };
+            int[] selected = new int[3];
+
+            scenario.StepMenu(-1, -1); // Handover only starts with the selected cargo already present at arrival.
+            for (int dispatch = 0; dispatch < 3; dispatch++)
+            for (int route = 0; route < 3; route++)
+            for (int handover = 0; handover < 3; handover++)
+            {
+                scenario.StartScenario();
+                SelectVariant(0, dispatch);
+                SelectVariant(1, route);
+                SelectVariant(2, handover);
+                Assert.That(combinations.Add($"{scenario.MenuValue(1)} | {scenario.MenuValue(2)} | {scenario.MenuValue(3)}"), Is.True);
+                scenario.BeginExercise();
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.UnloadSupply));
+                Assert.That(scenario.LoadedCount, Is.EqualTo(dispatch == 2 ? 2 : 1));
+                Assert.That(flight.destinationSurface.gameObject.activeInHierarchy, Is.True);
+                destinations.Add(flight.destination.position);
+                scenario.Interact(flight.transform);
+                var target = GameObject.Find(anchors[handover]).transform;
+                scenario.Interact(target);
+                if (handover == 1)
+                {
+                    Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.HandoverSupply));
+                    scenario.Interact(target);
+                }
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.Complete));
+                Assert.That(scenario.LoadedCount, Is.Zero);
+                yield return null;
+            }
+            Assert.That(combinations.Count, Is.EqualTo(27));
+            Assert.That(destinations.Count, Is.EqualTo(3));
+
+            void SelectVariant(int group, int index)
+            {
+                scenario.StepMenu(1, 0);
+                for (int option = selected[group]; option != index; option = (option + 1) % 3)
+                    scenario.StepMenu(0, 1);
+                selected[group] = index;
             }
         }
 

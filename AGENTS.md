@@ -4,7 +4,7 @@
 
 AirBridge is a four-person Unity/C# VR educational project for SNU's Introduction to VR/AR and Practice (001), Fall 2026, targeting Meta Quest 3 / Android with URP. The proposal covers emergency supply selection, payload/battery effects, control-station drone operation, delivery/handover, and reviewed first-aid guidance. Current demos implement only a subset; consult status before claiming features are complete.
 
-Build toward the full mission through small playable milestones. The Rescue Mission prototype connects first-person AED pickup and loading to the shared physical flight and first-person handover. The standalone Part 2 demo remains available for flight iteration. Part 1 covers report/loading through the control-station handoff; Part 3 begins after flight with receipt/handover and reviewed first-aid guidance. Read the indexed plan before changing these boundaries. Preserve the PC baseline and shared PC/Quest logic. Additional scenario content, payload and energy effects, and reviewed first-aid guidance remain planned. Course materials govern academic deliverables/deadlines. Prefer simple, modular solutions suitable for this team; avoid optional visual expansion, speculative frameworks and unrelated refactoring.
+Build toward the full mission through small playable milestones. Rescue Mission connects a voice dispatch call, supply loading and the pilot console to shared physical flight and on-foot handover. The standalone Part 2 demo remains available for flight iteration. Part 1 ends at the control-station handoff; Part 3 begins at arrival. Read the indexed plan before changing these boundaries and the scenario guide before changing content. Preserve the PC baseline and shared PC/Quest logic. Payload and energy effects and reviewed first-aid guidance remain planned. Course materials govern academic deliverables/deadlines. Prefer simple, modular solutions suitable for this team; avoid optional visual expansion, speculative frameworks and unrelated refactoring.
 
 ## Sources and required reading
 
@@ -21,6 +21,7 @@ For academic constraints use the course PDFs; for actual behavior use code/tests
 | [Decisions](docs/project/decisions.md) | Agents/maintainers / English | Proposing/revising design or workflow choices |
 | [Status](docs/project/status.md) | Agents/maintainers / English | Planning implementation or reporting capability, validation, or integration milestones; Git supplies current commit/branch facts |
 | [Part 2 plan](docs/project/part2-plan.md) | Agents/maintainers / English | Implementing/planning flight, launch/destination sites, HUD, arrival/retry, or Part 1/3 and camera boundaries |
+| [Scenario guide](docs/project/scenarios/README.md) | Team / Korean-English | Authoring dispatch, routes, handover, voice, presets or selectable practice content |
 | [Geodata design](docs/project/geodata.md) | Agents/maintainers / English | Changing map data, coordinates, generation, loading, geographic assumptions, or grounding/relocating flight sites |
 | [Data guide](data/README.md) | Contributors / Korean-English | Downloading, converting, or regenerating geographic data |
 | [Data notices](data/NOTICE.md) | Redistributors/maintainers / English | Using or redistributing geographic inputs, assets, builds, or captures |

@@ -8,11 +8,11 @@ AirBridge is an educational emergency-drone operator prototype in a 119/emergenc
 
 | Part | Intended start/end | Integrated prototype | Standalone flight substitute |
 | --- | --- | --- | --- |
-| 1: report and loading | Receive report, choose/load supplies, move to control station | Fixed dispatch prompt, first-person AED pickup/load, launch command | Preset AED and direct Start Flight |
+| 1: report and loading | Receive report, choose/load supplies, move to control station | Voice call with subtitles, selectable supply requests, first-person loading and pilot-seat interaction | Preset AED and direct Start Flight |
 | 2: flight | Ground takeoff, navigation, safe arrival/landing | Shared physical flight, compass and local approach hints | Same flight with result/retry |
-| 3: handover and guidance | Confirm receipt/handover and provide reviewed first-aid guidance | First-person AED retrieval, patient interaction and staged recovery | Flight result/retry |
+| 3: handover and guidance | Confirm receipt/handover and provide reviewed first-aid guidance | First-person retrieval and delivery to caller, named receiver or marked table | Flight result/retry |
 
-The integrated prototype uses the existing flight scene. Its single AED follows the training loop through `RescueScenario`. The proposed control room, telephone, multi-item inventory and reviewed medical guidance are future work. The staged recovery is fictional completion feedback.
+The integrated prototype uses the existing flight scene. It composes three options per stage and supports a preset or a single-stage practice start. `RescueScenario` tracks the requested supply type and quantity through the loop. Mixed-item inventory, payload/energy effects and reviewed medical guidance remain future work. [Scenario content](scenarios/README.md)
 
 ## Acceptance checks
 
@@ -22,10 +22,10 @@ The integrated prototype uses the existing flight scene. Its single AED follows 
 | Controllable physics | Take off from ground, hover, translate, yaw, brake, descend and take off again after a soft intermediate landing in the same timed run. Keep isolated checks before route integration when changing the controller. Imported code alone does not establish realism. |
 | Hospital start | Ground spawn on a launch pad with enough hospital/context cues; rise through input. Full interior/city is unnecessary. |
 | First/chase views | Both PC and Quest; suitable framing/visibility/clipping as the aircraft tilts. Aircraft pose, camera look and HMD tracking remain distinct. |
-| HUD/navigation | Speed, AGL, heading, time and a farm-road clue. Destination direction and range appear within 120 m. Keep the Touch Plus briefing and shared controls. Resource displays require an implemented battery/mass model. |
-| Destination/patient | A clothed caller and patient outside the translucent safe landing ring at the far farmhouse. Keep the approach visible without a vertical beacon. |
+| HUD/navigation | Speed, AGL, heading, time and a clue matching the selected route. Destination direction and range appear within 120 m. Keep the Touch Plus briefing and shared controls. Resource displays require an implemented battery/mass model. |
+| Destination/handover | A translucent safe landing ring at each location with the selected receiver or drop-off outside the ring. Keep the approach visible without a vertical beacon. |
 | Collision/arrival | Ground and major route obstacles collide. Success requires configured contact/position/speed/tilt/dwell; passing overhead does not finish. Defaults are prototype values, not calibrated scenario rules. |
-| Failure/result/retry | Complete flight within 420 seconds on the current 824 m course. Reset physical state and timer on retry. Integrated flight retry preserves the loaded AED. Completing and repeating the integrated mission starts with the AED at the hospital table and the patient lying down. |
+| Failure/result/retry | Complete flight within 420 seconds on the current training courses. Reset physical state and timer on retry. Integrated flight retry preserves the loaded count. Repeat restarts the selected exercise at its designated stage. |
 
 ## Implementation constraints
 
@@ -40,7 +40,7 @@ The integrated prototype uses the existing flight scene. Its single AED follows 
 
 **Proposed inputs:** selected items/total payload mass, launch pose, destination/landing area and initial battery. **Proposed outputs:** outcome/reason, delivered items, arrival pose/time and remaining resources. These are responsibilities to preserve, not an approved schema or existing cross-part classes.
 
-The current single-item prototype represents cargo through the mission phase. Later multi-item selection and an inventory GUI can add loadout data and connect it to the proposed load-response and energy effects. Supplies can remain abstracted inside the aircraft.
+The current exercises track a single supply type and a quantity. A mixed-item inventory can extend the loadout and connect it to load-response and energy effects. Supplies can remain abstracted inside the aircraft.
 
 ## Next implementation sequence
 
@@ -50,7 +50,7 @@ The current single-item prototype represents cargo through the mission phase. La
 
 ## Deferred or unresolved
 
-- Telephone-to-ear interaction, furnished office, broader city/rural dressing, trees/livestock and patient animation are later work. A few useful landmarks outrank broad realism.
+- Controller-pose handset tracking, a furnished office and broader city/rural dressing are optional refinements. A few useful landmarks outrank broad realism.
 - First completion is outbound safe arrival. Return flight, final region/extent, calibrated aircraft parameters and final scenario tolerances remain open.
 - Prefer deliberate, repeatable low-battery behavior over unexplained random wobble/crash. No universal patient-death timer has been accepted; deadlines/outcomes need reviewed scenarios.
 - Detailed Quest ergonomics, comfort, extended stability and measured budgets remain follow-up validation. The retained AssetReview scene is a visual tool, not this mission or proof of those results.

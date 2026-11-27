@@ -4,11 +4,11 @@ Reviewed 2026-11-27 KST. Git supplies live branch and commit facts. The [Part 2 
 
 ## Current milestone
 
-The **Rescue Mission** prototype connects first-person AED pickup and loading, physical flight, then on-foot retrieval and patient handover. The existing standalone flight entry remains available. The shared course covers 824 m from the hospital to the relocated fictitious farm and retains the translucent landing ring. It uses a compass and farm-road clue, then shows exact direction/range within 120 m. A clothed caller stands near the patient outside the ring.
+**Rescue Mission** combines three dispatches, three destinations and three handover methods. It offers three presets, custom combinations and single-stage practice. The player takes a ringing dispatch handset, hears an English call with subtitles, loads supplies and interacts with the pilot console to switch to physical flight. After a safe landing, the player walks to the selected receiver or drop-off. The 824 m farmhouse course remains the standalone flight default. [Scenario guide](scenarios/README.md)
 
 [PR #6](https://github.com/junjinyong/airbridge-vr/pull/6) integrated the previous landscape update into `main` as `ad51c1f`. The landscape APK from `d51d8c1` reached native XR focus on Quest 3 on November 20. Human review of this particular update is pending; earlier user smoke-test feedback does not certify its rendering or performance.
 
-The prototype has one AED, a fixed dispatch request and staged patient recovery after handover. Phone interaction, control-room presentation, multiple supplies, payload/energy and reviewed medical guidance remain planned. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
+Each exercise requests one supply type and a count. Mixed loads, payload/energy and reviewed medical guidance remain planned. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
 
 Aircraft parameters, training sites and the added vegetation/fields/homes are prototype choices, not real-aircraft, surveyed land-use or clinical validation. The route now includes mixed woodland, farmhouses, crop rows, polytunnels and a cattle yard; road/water ribbons follow terrain triangles and water is masked inside the fictional hospital footprint. Quest performance of this landscape update has not been measured.
 
@@ -17,8 +17,8 @@ Aircraft parameters, training sites and the added vegetation/fields/homes are pr
 | Area | Current behavior |
 | --- | --- |
 | Shared environment | Repository-root Unity 6000.3.24f1; URP 17.3.0, Input System 1.20.0, OpenXR 1.16.1, XR Management 4.6.1, Core Utils 2.6.0, Pipeline 1.0.0-pre.1. Manifest/lock/settings govern the exact setup. |
-| Physical flight | Adapted upstream Kontrola3 PID/rotor-force controller, Innerscene visual, ground launch and 824 m fictional hospital-to-patient route. |
-| Mission | 420 s deadline, pad contact with low speed/tilt and dwell, intermediate relaunch, collision/time/bounds failure and retry. Full mission replaces the standalone landing result with unloading and patient handover. |
+| Physical flight | Adapted upstream Kontrola3 PID/rotor-force controller, Innerscene visual, ground launch and three combinations of route clue and landing site. |
+| Mission | 420 s deadline, pad contact with low speed/tilt and dwell, intermediate relaunch, collision/time/bounds failure and retry. Full mission continues to unloading, receipt and a result summary. |
 | Presentation/input | PC gimbal and immersive Android XR first/chase views; yaw-stabilized origin preserves HMD local pose. Touch Plus briefing diagram, motor audio and a cast aircraft shadow. Telemetry/bearing/range, keyboard/Touch commands, head-following depth-independent Quest HUD. [Controls/builds](development.md#part-2-비행-데모). |
 | Geographic environment | Offline Inje-eup 2×2km OSM/GLO-30 sample. Sixteen additive 500m detail tiles, at most nine resident, coarse background and unused-asset cleanup; Part 2 adds resident terrain and streamed building collision. Shared ground-colour texture and a bounded corridor with ten mixed tree groves and three extra homes; no new GIS download. Final location/extent and Quest budgets are not fixed. |
 | Development samples | Separate GangwonMap observation, primitive WorkflowDemo and desktop AssetReview remain runnable. Their kinematic movement is not the physical Part 2 controller. |
@@ -29,6 +29,8 @@ Aircraft parameters, training sites and the added vegetation/fields/homes are pr
 
 | Check | Evidence and limits |
 | --- | --- |
+| Selectable rescue exercise (2026-11-27 KST) | Desktop Play Mode passed both rescue tests (57.74 s in the foreground). The default route also passed after the final desk and console relocation (156.78 s, partly in the background). It exercised the audio sequence, keyboard/mouse pickup and loading, pilot-seat transition, actual pad contact on the physical 824 m course, immediate first-click retrieval, handover and repeat. A separate test resolved all 27 combinations and completed their selected handover interactions in practice mode. It bypassed outbound flight for those combinations. The final selector rendered at 1280×720 with an increasing frame count and zero current Console errors. This iteration has no new Android build or physical Quest check. |
+| Regression checks for selectable rescue (2026-11-27 KST) | Existing independent flight and synthetic Touch tests passed in the full Play Mode run. That 403 s background run reported a rescue timeout and counted an extra map scene during the tile transition. The focused rescue run above passed, and a separate foreground test of the map tile transition passed. The entire suite was not rerun as one foreground run. Local measurements are under `Artifacts/Diagnostics/scenario-selection/`. |
 | Desktop post-landing AED pickup (2026-11-27 KST) | Reproduced an apparent stall with frames advancing, a 5.7 m spawn separation and a 4 m interaction limit. After the update, a landing 2.8 m off center placed the operator 2.6 m horizontally from the aircraft with the pickup prompt already visible. A simulated left-click in the focused Game view moved the live phase to `DeliverAed` and frames advanced. The full desktop route passed again with an immediate-click assertion (43.91 s). The user confirmed the corrected pickup in the desktop demo. |
 | Integrated desktop route (2026-11-27 KST) | The `RescueMissionTests` Play Mode test used keyboard and mouse for walking, picking up/loading the AED, starting flight, unloading, delivering and restarting. Automated commands to the physical controller covered the full route and achieved actual pad contact; the test exercised first-person handoff and staged recovery. One integrated test passed in 45.23 s for the authored course. The six existing flight and synthetic Touch tests also passed in 21.65 s. Evidence in `Artifacts/Diagnostics/rescue-mission/`. |
 | Integrated route presentation and Android build (2026-11-27 KST) | Reviewed PC captures of dispatch, the replacement hospital and the caller/patient at the landing area. The Android build succeeded and ZIP integrity, ARM64 IL2CPP and the OpenXR loader were checked. No Quest was attached for this revision. The initial build command timed out, followed by an IL2CPP termination; a host-local retry with a lower .NET processor count completed, including 166 s of native compilation. Startup into the saved PC mission was confirmed with same-instance frame progression and zero Editor errors. |
@@ -65,8 +67,8 @@ Initial Part 2 evidence remains under ignored `Artifacts/Diagnostics/part2-quest
 
 ## Next work
 
-1. Refine the complete prototype from play feedback, including 824 m route readability and the walking/flight handoff.
-2. Add configurable payload/energy, a multi-item loadout and reviewed first-aid content through the [planned boundary](part2-plan.md#data-boundary-for-later-integration).
+1. Review call clarity, the selector and the ground/flight handoff on a desktop and Quest. Check the alternate routes as flown by people.
+2. Add configurable payload/energy, mixed-item loading and reviewed first-aid content through the [planned boundary](part2-plan.md#data-boundary-for-later-integration).
 3. At appropriate device milestones, follow up detailed controls/comfort and measured budgets. Preserve the laptop path and separate prototype behavior from operational validation.
 
 The [proposal](proposal.pdf) and [course requirements](../course/project.pdf) remain the full-project baseline. No approved `requirements.md` exists. Optional scenery/old-asset cleanup is not a prerequisite for flight refinements.

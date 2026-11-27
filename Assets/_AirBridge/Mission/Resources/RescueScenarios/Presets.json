@@ -1,0 +1,22 @@
+{
+  "missions": [
+    {
+      "title": "Farmhouse AED delivery",
+      "dispatch": "aed",
+      "route": "farm",
+      "handover": "caller"
+    },
+    {
+      "title": "Roadside supply delivery",
+      "dispatch": "kit",
+      "route": "junction",
+      "handover": "receiver"
+    },
+    {
+      "title": "Greenhouse blanket delivery",
+      "dispatch": "blanket",
+      "route": "greenhouses",
+      "handover": "table"
+    }
+  ]
+}

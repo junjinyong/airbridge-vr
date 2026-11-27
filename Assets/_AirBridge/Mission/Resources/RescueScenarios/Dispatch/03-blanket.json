@@ -1,0 +1,9 @@
+{
+  "id": "blanket",
+  "title": "Update the load",
+  "cargo": "blanket",
+  "quantity": 2,
+  "opening": "Please send one thermal blanket.",
+  "followup": "New count. Please send two thermal blankets in total.",
+  "question": "Check the updated request"
+}
