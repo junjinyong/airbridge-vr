@@ -15,6 +15,7 @@ namespace AirBridge.VR
         public void AdjustPitch(float degrees) { Pitch=Mathf.Clamp(Pitch+degrees,IsThirdPerson?-15:-75,75); }
         private Renderer[] droneRenderers;
         private bool? lastChase;
+        private void OnEnable() { lastChase = null; }
         private void LateUpdate() { Apply(); }
         private void Apply()
         {

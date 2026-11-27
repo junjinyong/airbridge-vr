@@ -74,7 +74,8 @@ namespace AirBridge.Editor
             if(houses.Length==0)throw new InvalidOperationException("No training house instances found.");
             var destinationHouse=houses.OrderBy(t=>HorizontalDistance(t.position,mission.destination.position)).First();
             Attach(destinationHouse,destination);
-            Attach(GameObject.Find("DESTINATION").transform,destinationHouse);
+            var destinationLabel = GameObject.Find("DESTINATION");
+            if (destinationLabel != null) Attach(destinationLabel.transform, destinationHouse);
             int index=0;
             foreach(var house in houses.Where(t=>t!=destinationHouse).OrderBy(t=>t.position.x).ThenBy(t=>t.position.z))
             {
@@ -109,9 +110,21 @@ namespace AirBridge.Editor
             var patientLabel=GameObject.Find("PATIENT").transform;Attach(patientLabel,destination);
             patientLabel.position+=patient.position-patientBefore;
             PrefabUtility.RecordPrefabInstancePropertyModifications(patient);
-            var beacon=GameObject.Find("Destination beacon").transform;Attach(beacon,destination);
-            var beaconBounds=BoundsOf(beacon.gameObject);
-            beacon.position+=Vector3.up*(GroundHeight(map,beacon.position.x,beacon.position.z)-.03f-beaconBounds.min.y);
+            var beacon = GameObject.Find("Destination beacon");
+            if (beacon != null)
+            {
+                Attach(beacon.transform, destination);
+                GroundActor(beacon, map);
+            }
+            var caller = destination.Find("Waiting caller");
+            if (caller != null) GroundActor(caller.gameObject, map);
+            foreach (var spawn in new[] { hospital.Find("Ground prep start"), destination.Find("Ground handover start") })
+            {
+                if (spawn == null) continue;
+                var position = spawn.position;
+                position.y = GroundHeight(map, position.x, position.z) + .035f;
+                spawn.position = position;
+            }
 
             // Broad elevated boxes are never the default support for a whole site.
             foreach(string old in new[]{"Hospital forecourt","Patient-side clearing"})
@@ -145,6 +158,13 @@ namespace AirBridge.Editor
             PrefabUtility.RecordPrefabInstancePropertyModifications(asset.transform);
             float exposure=Foundation(asset.transform.parent,id,bounds,map,(x,z)=>floor+.02f,material);
             return new BuildingResult {name=id,terrainRange=surface.max-surface.min,burial=Mathf.Max(0,surface.max-floor),foundationExposure=exposure};
+        }
+
+        public static void GroundActor(GameObject asset, MapHeightfield map)
+        {
+            var bounds = BoundsOf(asset);
+            asset.transform.position += Vector3.up * (GroundHeight(map, bounds.center.x, bounds.center.z) - bounds.min.y);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(asset.transform);
         }
 
         public static PadResult FitPad(Transform pad,MapHeightfield map,Material material,string id)
@@ -207,7 +227,7 @@ namespace AirBridge.Editor
             for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++)
             {float px=Mathf.Lerp(b.min.x,b.max.x,x/(float)nx),pz=Mathf.Lerp(b.min.z,b.max.z,z/(float)nz);yield return new Vector3(px,GroundHeight(map,px,pz),pz);}
         }
-        private static float GroundHeight(MapHeightfield map,float x,float z)
+        public static float GroundHeight(MapHeightfield map,float x,float z)
         {
             // Match the resident collision mesh's two triangles per grid cell, not bilinear interpolation.
             float col=Mathf.Clamp01(x/map.size+.5f)*(map.resolution-1),row=Mathf.Clamp01(z/map.size+.5f)*(map.resolution-1);

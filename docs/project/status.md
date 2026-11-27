@@ -1,14 +1,14 @@
 # Current implementation and validation status
 
-Reviewed 2026-11-26 KST. Git supplies live branch and commit facts. The [Part 2 plan](part2-plan.md) defines scope and [architecture](architecture.md) defines ownership. A build, automated test, user smoke test and performance measurement are separate evidence.
+Reviewed 2026-11-27 KST. Git supplies live branch and commit facts. The [Part 2 plan](part2-plan.md) defines scope and [architecture](architecture.md) defines ownership. A build, automated test, user smoke test and performance measurement are separate evidence.
 
 ## Current milestone
 
-The standalone **Part 2 flight loop** covers hospital ground takeoff, first/chase views, HUD navigation, timed delivery, landing and relaunch. The user gave positive feedback on the November 26 PC demo with upright trees and the translucent arrival ring. Hardware appearance, comfort and performance checks for this revision are pending.
+The **Rescue Mission** prototype connects first-person AED pickup and loading, physical flight, then on-foot retrieval and patient handover. The existing standalone flight entry remains available. The shared course covers 824 m from the hospital to the relocated fictitious farm and retains the translucent landing ring. It uses a compass and farm-road clue, then shows exact direction/range within 120 m. A clothed caller stands near the patient outside the ring.
 
 [PR #6](https://github.com/junjinyong/airbridge-vr/pull/6) integrated the previous landscape update into `main` as `ad51c1f`. The landscape APK from `d51d8c1` reached native XR focus on Quest 3 on November 20. Human review of this particular update is pending; earlier user smoke-test feedback does not certify its rendering or performance.
 
-Part 1 (report, supply selection/loading and control-station handoff) and Part 3 (receipt/handover and reviewed first-aid guidance) remain unimplemented. Fixed AED data/start replace Part 1; result/retry replaces Part 3. Inventory, dynamic payload/mass, battery/energy and patient-state/medical procedures are future work. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
+The prototype has one AED, a fixed dispatch request and staged patient recovery after handover. Phone interaction, control-room presentation, multiple supplies, payload/energy and reviewed medical guidance remain planned. See [part boundaries](part2-plan.md#training-goal-and-part-boundaries).
 
 Aircraft parameters, training sites and the added vegetation/fields/homes are prototype choices, not real-aircraft, surveyed land-use or clinical validation. The route now includes mixed woodland, farmhouses, crop rows, polytunnels and a cattle yard; road/water ribbons follow terrain triangles and water is masked inside the fictional hospital footprint. Quest performance of this landscape update has not been measured.
 
@@ -17,18 +17,21 @@ Aircraft parameters, training sites and the added vegetation/fields/homes are pr
 | Area | Current behavior |
 | --- | --- |
 | Shared environment | Repository-root Unity 6000.3.24f1; URP 17.3.0, Input System 1.20.0, OpenXR 1.16.1, XR Management 4.6.1, Core Utils 2.6.0, Pipeline 1.0.0-pre.1. Manifest/lock/settings govern the exact setup. |
-| Physical flight | Adapted upstream Kontrola3 PID/rotor-force controller, accepted Innerscene visual, ground launch and ~209m fictional hospital-to-patient route. No legacy transform mover/observation height clamp drives this aircraft. |
-| Mission | Ready/flying/success/failure; destination-pad contact, low speed/tilt and dwell; 180-second delivery deadline, intermediate landing and relaunch, recorded success time, collision/bounds/height failures and retry. Static clothed face-up patient outside the safe pad. |
+| Physical flight | Adapted upstream Kontrola3 PID/rotor-force controller, Innerscene visual, ground launch and 824 m fictional hospital-to-patient route. |
+| Mission | 420 s deadline, pad contact with low speed/tilt and dwell, intermediate relaunch, collision/time/bounds failure and retry. Full mission replaces the standalone landing result with unloading and patient handover. |
 | Presentation/input | PC gimbal and immersive Android XR first/chase views; yaw-stabilized origin preserves HMD local pose. Touch Plus briefing diagram, motor audio and a cast aircraft shadow. Telemetry/bearing/range, keyboard/Touch commands, head-following depth-independent Quest HUD. [Controls/builds](development.md#part-2-비행-데모). |
 | Geographic environment | Offline Inje-eup 2×2km OSM/GLO-30 sample. Sixteen additive 500m detail tiles, at most nine resident, coarse background and unused-asset cleanup; Part 2 adds resident terrain and streamed building collision. Shared ground-colour texture and a bounded corridor with ten mixed tree groves and three extra homes; no new GIS download. Final location/extent and Quest budgets are not fixed. |
 | Development samples | Separate GangwonMap observation, primitive WorkflowDemo and desktop AssetReview remain runnable. Their kinematic movement is not the physical Part 2 controller. |
 | Visual assets | Drone/house/character reused in flight; other candidates remain in the review scene. Cargo representation and remaining AED/road/character issues are in [asset review](asset-review.md). No XRI integration. |
-| Builds/tools | Separate Part 2, observation and primitive Android entry points; ARM64/IL2CPP/Vulkan/OpenXR/Touch. Primitive Linux entry exists but is unexecuted. Official Unity CLI/Pipeline, thirteen Unity tests, five conversion tests and local timing helper. |
+| Builds/tools | Separate Rescue Mission, Part 2, observation and primitive Android entry points using ARM64/IL2CPP/Vulkan/OpenXR. The primitive Linux entry is available for build verification. Test fixtures cover the full rescue mission, standalone flight, development scenes and map conversion. |
 
 ## Validation
 
 | Check | Evidence and limits |
 | --- | --- |
+| Desktop post-landing AED pickup (2026-11-27 KST) | Reproduced an apparent stall with frames advancing, a 5.7 m spawn separation and a 4 m interaction limit. After the update, a landing 2.8 m off center placed the operator 2.6 m horizontally from the aircraft with the pickup prompt already visible. A simulated left-click in the focused Game view moved the live phase to `DeliverAed` and frames advanced. The full desktop route passed again with an immediate-click assertion (43.91 s). The user confirmed the corrected pickup in the desktop demo. |
+| Integrated desktop route (2026-11-27 KST) | The `RescueMissionTests` Play Mode test used keyboard and mouse for walking, picking up/loading the AED, starting flight, unloading, delivering and restarting. Automated commands to the physical controller covered the full route and achieved actual pad contact; the test exercised first-person handoff and staged recovery. One integrated test passed in 45.23 s for the authored course. The six existing flight and synthetic Touch tests also passed in 21.65 s. Evidence in `Artifacts/Diagnostics/rescue-mission/`. |
+| Integrated route presentation and Android build (2026-11-27 KST) | Reviewed PC captures of dispatch, the replacement hospital and the caller/patient at the landing area. The Android build succeeded and ZIP integrity, ARM64 IL2CPP and the OpenXR loader were checked. No Quest was attached for this revision. The initial build command timed out, followed by an IL2CPP termination; a host-local retry with a lower .NET processor count completed, including 166 s of native compilation. Startup into the saved PC mission was confirmed with same-instance frame progression and zero Editor errors. |
 | Tree orientation and arrival overlay (2026-11-26 KST, working tree based on `ad51c1f`) | Rotated 102 misplaced trees across the two shared tiles. Checked upright mesh axes and root placement on all 162 trees. Paired PC captures show terrain through the 3.5m landing ring. All four flight mission tests passed (18.72s). Updated ARM64 APK SHA-256 `38d16bb0aaa314ff142464d00ba92516419a199a1b3861b56e0a37b6620de976` built in 45.46s. Physical Quest appearance is untested for this revision. Evidence: `Artifacts/Diagnostics/rural-orientation/`. |
 | Rural flight update (2026-11-26 KST, working tree based on `ad51c1f`) | PC Play Mode **13/13 passed** in 26.65s, including intermediate relaunch, timeout and recorded arrival. The external pilot completed the actual route in 82.6 simulated seconds (27.3s wall). Low-hover A/B captures isolated the cast aircraft shadow on the pad. In the PC mixer the rotor peaked at 0.150, pitch increased from 0.872 at hover to 0.997 on climb, and reset stopped playback. The final art pass moved the cattle yard clear of the road and improved distant woodland. The ARM64/OpenXR APK built in 120.5s (56,453,475 bytes, SHA-256 `397865b3a6614926bf5d39f699635c709b8383293d923dcd849fd17b81ab49e4`) and contains the art credits. No Quest was connected for this build. Local evidence: `Artifacts/Diagnostics/rural-training/`. |
 | Landscape Android/native XR (2026-11-20 KST) | Clean source `d51d8c1`; live-Editor Android build succeeded in **95.446s**, **99,099,704 bytes**, ARM64 / min SDK 32 / target SDK 36. Installed on authorized Quest 3 (7.492s), app process present and OpenXR reached `FOCUSED`. Selected fatal/managed/shader exception scan: zero matches; Editor Console: zero errors, three existing optional OpenXR warnings. Human visual/control review and FPS/long-session/transition budgets remain pending. Evidence: `Artifacts/Diagnostics/quest-visual-polish-d51d8c1/`. |
@@ -46,6 +49,8 @@ Detailed device input/comfort/transition frame times, long-session stability, FP
 
 ### Device artifact provenance
 
+The November 27 integrated APK at `Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk` (74,831,756 bytes, SHA-256 `88b8f81c39df7af1415e18a694765966033a999ab30c0f146c3de6c844c164df`) was built from the prototype based on `dafb259` before the post-landing pickup fix. Rebuild from current source for the next Quest 3 check of the updated pickup, comfort and performance.
+
 The latest local Part 2 APK is `Artifacts/Builds/Part2/Android/AirBridgePart2.apk`, SHA-256 `38d16bb0aaa314ff142464d00ba92516419a199a1b3861b56e0a37b6620de976`. It includes the November 26 tree orientation and arrival overlay changes. Device verification is pending for this build.
 
 The most recent native Quest startup check used APK SHA-256 `6c2117ebabb56164ce7130e9c243cde2c0e1b0fcc25a35e77bd0d16a45b0afaa`, built from clean commit `d51d8c140edf14149963c77347eeef7b94512186`. Build and deployment provenance is under ignored `Artifacts/Diagnostics/quest-visual-polish-d51d8c1/`.
@@ -60,8 +65,8 @@ Initial Part 2 evidence remains under ignored `Artifacts/Diagnostics/part2-quest
 
 ## Next work
 
-1. Refine the playable Part 2 loop from feedback; choose a focused increment before creating its branch. The next exact feature is not fixed by this document.
-2. Add meaningful configurable payload/energy behavior, then connect Part 1 loading/inventory and Part 3 handover through the [planned boundary](part2-plan.md#data-boundary-for-later-integration). Medical content needs reviewed references.
+1. Refine the complete prototype from play feedback, including 824 m route readability and the walking/flight handoff.
+2. Add configurable payload/energy, a multi-item loadout and reviewed first-aid content through the [planned boundary](part2-plan.md#data-boundary-for-later-integration).
 3. At appropriate device milestones, follow up detailed controls/comfort and measured budgets. Preserve the laptop path and separate prototype behavior from operational validation.
 
 The [proposal](proposal.pdf) and [course requirements](../course/project.pdf) remain the full-project baseline. No approved `requirements.md` exists. Optional scenery/old-asset cleanup is not a prerequisite for flight refinements.

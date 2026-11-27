@@ -62,6 +62,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_AirBridge/Scenes/Part2Flight.unity
     guid: 78892541fdc25e5cf80e3f83c14b9135
+  - enabled: 1
+    path: Assets/_AirBridge/Scenes/RescueMission.unity
+    guid: cc8d8ad0b6691412fac72426ed9379f3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 1e645333e2ca1ba3ebfd205e57095cfa, type: 2}

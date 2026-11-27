@@ -6,7 +6,7 @@ namespace AirBridge.Mission
 {
     public enum FlightState { Ready, Flying, Succeeded, Failed }
 
-    /// <summary>Standalone Part 2 boundary. Fixed scenario replaces loading; no medical or energy simulation.</summary>
+    /// <summary>Physical flight and safe-arrival rules shared by both mission entry points.</summary>
     [DefaultExecutionOrder(-20)]
     public sealed class FlightMission : MonoBehaviour
     {
