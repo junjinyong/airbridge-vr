@@ -1,6 +1,6 @@
 # Accepted project decisions
 
-Reviewed: 2026-11-20 KST. Choices and rationale only; [status](status.md) records implementation/evidence, [architecture](architecture.md) records ownership. The proposal/course material remains the scope baseline; no approved standalone requirements document exists.
+Reviewed: 2026-11-27 KST. Choices and rationale only; [status](status.md) records implementation/evidence, [architecture](architecture.md) records ownership. The proposal/course material remains the scope baseline; no approved standalone requirements document exists.
 
 ## Project baseline
 
@@ -12,7 +12,7 @@ Reviewed: 2026-11-20 KST. Choices and rationale only; [status](status.md) record
 
 The accepted first integrated milestone is hospital ground launch → first/chase flight with HUD/navigation → safe arrival beside a recognizable destination/patient → result/retry. Part 1 ends after report/loading and the control-station handoff; Part 3 begins with receipt/handover and reviewed guidance. Standalone Part 2 substitutes fixed mission/load data/start and a result screen, allowing flight iteration while scenario details change. The [Part 2 plan](part2-plan.md) owns boundaries/acceptance, not three speculative implementation frameworks.
 
-Caller-provided visual location clues remain scenario choices. Until those instructions are agreed, the standalone flight demo uses neutral Destination labels rather than imposing a roof-color clue.
+The longer prototype uses a compass and a farm-road clue beyond 120 m. Within that range it displays bearing and distance to support the approach. The vertical marker was removed and a waiting caller identifies the delivery site. Exact narrative details remain scenario choices.
 
 The current Quest demo uses **direct immersive first/chase views**, chosen by the user, rather than requiring a furnished room/monitor. Preserve HMD local tracking and separate aircraft tilt from camera look; use a yaw-stabilized origin and head-following world-space HUD. A future control-station output can reuse camera logic, but no room/monitor is required now. Comfort and measured performance remain validation work.
 
@@ -22,7 +22,8 @@ Evaluate/adapt the nominated unity-drone-control source rather than assuming an 
 
 - Use the accepted Innerscene drone in normal Part 2 flight. Primitive visuals may remain in development samples; optional cleanup follows reference checks and must not displace milestone work.
 - Reuse the positively reviewed assets where useful. Review-scene approval is not proof of completed mission integration/device performance; the [asset review](asset-review.md) owns candidate-specific findings and pending modifications.
-- Loading is planned as controller selection/interaction plus a separate inventory GUI. Supplies need not visibly fit inside a realistic cargo box. This abstracts presentation, not the proposal's mass/battery learning goals; loading/inventory/energy remain future work.
+- Use nearby selection to load the requested type and quantity, then retrieve the cargo after landing. Supplies remain abstracted inside the drone. A mixed-item inventory and cargo effects on mass and battery remain planned.
+- Keep dispatch, flight and handover options independent so team members can edit or replace one stage without rewriting the other stages. Use a handset call with subtitles before loading, and an explicit in-world pilot-seat interaction before immersive flight. [Scenario guide](scenarios/README.md)
 - Keep useful development inspection UI; the user accepted detailed readouts. Do not remove diagnostic value merely to reduce visual density.
 - Detailed modular-road replacement is **proposed, not accepted/implemented**: retain OSM as geographic source, use pieces only in useful bounded areas and remove overlapping old surfaces there. Flat seam tests do not establish slope fitting or Quest budgets.
 

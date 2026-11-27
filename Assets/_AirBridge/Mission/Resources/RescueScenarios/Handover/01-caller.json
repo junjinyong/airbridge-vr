@@ -1,0 +1,7 @@
+{
+  "id": "caller",
+  "title": "Give it to the caller",
+  "interaction": "Caller",
+  "opening": "I will be waiting near the landing area. Bring the supplies to me.",
+  "clue": "Find the caller beside the landing area."
+}

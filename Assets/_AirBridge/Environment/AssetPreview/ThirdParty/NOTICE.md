@@ -1,11 +1,11 @@
 # Third-party preview assets
 
-These third-party visual assets are used in the desktop review scene; selected drone, house and character assets are also used or derived in Part2Flight. Runtime integration and validation are tracked in [status](../../../../../docs/project/status.md). All five selected sources state CC0-1.0. Preserve supplied licence texts in each provider folder and the receipts in `data/processed/asset-preview/source-receipts.json`.
+These third-party visual assets are used in the desktop review scene. Part2Flight and RescueMission use assets derived from the drone, house, character and AED models. Runtime integration and validation are tracked in [status](../../../../../docs/project/status.md). All five selected sources state CC0-1.0. Preserve supplied licence texts and source receipts.
 
 | Provider | Source | Selected content / modifications |
 | --- | --- | --- |
 | Innerscene | https://www.innerscene.com/tools/library/3d-parts/quadcopter-with-flight-electronics-a25968c1 | Original quadcopter GLB converted offline to OBJ/MTL; node transforms baked, normals regenerated, URP preview materials |
-| Grab3D | https://grab3d.com/models/electronics/defibrillator/ | AED FBX with wall holder; embedded textures extracted; URP preview materials. Creator discloses procedural geometry and AI-assisted generator code |
+| Grab3D | https://grab3d.com/models/electronics/defibrillator/ | AED FBX with wall holder; embedded textures extracted; URP materials reused on the scaled `DeliveryAED` prop. The creator discloses procedural geometry and AI-assisted generator code |
 | Kenney | https://kenney.nl/assets/city-kit-suburban | Three house FBXs, two tree FBXs and shared colour map; URP materials. Selected houses/trees also form the bounded training landscape, with baked tree clusters and approximate trunk/building colliders |
 | Kenney | https://kenney.nl/assets/city-kit-roads | Straight, bend and crossroad FBXs and colour map; URP preview material; assembled flat connection sample |
 | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | Free Standard Superhero Male body FBX and selected body/eye textures; URP preview materials; arms-lowered review pose; Part2Flight derives a static face-up pose and simple clothing overlay; no imported clothing/animation pack |

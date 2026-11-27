@@ -89,6 +89,7 @@ public static class PolishLandscape
         // CopySerialized preserves GUIDs; force reimport also refreshes the loaded GPU vertex layout.
         foreach(string guid in AssetDatabase.FindAssets("t:Mesh",new[]{Geo}))
             AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid),ImportAssetOptions.ForceUpdate);
+        RuralFlightSetup.Apply();
         return new {trees,homes,groves=Groves.Length,textureSize=1024,additionalTileScenes=2,
             scene=original.path,dirty=original.isDirty,sourceHeightsChanged=false};
     }

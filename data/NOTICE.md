@@ -1,6 +1,6 @@
 # Geographic data notices
 
-This document covers geographic data. For the separately imported 3D asset sources, see the [third-party asset notice](../Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md).
+This document covers geographic data. The original preview assets have a [third-party notice](../Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md). The [rural flight credits](../Assets/StreamingAssets/AirBridgeLicenses/RuralFlight.txt) cover the Wildfire Games trees, cattle, derived ground detail and Touch Plus controller illustration. Distribute these credits with the corresponding assets.
 
 These notices accompany the processed inputs in `data/processed/inje-demo/` and the generated map assets under `Assets/_AirBridge/`. They describe the geodata; they do not assign a new license to project-owned C# code.
 

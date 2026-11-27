@@ -7,14 +7,14 @@
 1. [저장소](https://github.com/junjinyong/airbridge-vr)를 clone합니다. 새 작업은 최신 `main`, PR 검토는 해당 브랜치에서 시작합니다. 브랜치의 실제 파일·원격 상태를 확인하며, 오래된 문서의 초기 브랜치를 재생성하지 않습니다.
 2. Unity Hub에서 [ProjectVersion.txt](../../ProjectSettings/ProjectVersion.txt)의 Editor를 설치합니다. 현재는 **6000.3.24f1 LTS**입니다. 개인 설치 버전에 맞추어 프로젝트를 업그레이드하지 않습니다.
 3. Unity Hub의 **Add project from disk**로 저장소 루트를 엽니다. `Assets`, `Packages`, `ProjectSettings`가 프로젝트 루트에 있어야 합니다. 패키지는 manifest/lockfile로 복원합니다.
-4. 복원·컴파일 후 `Assets/_AirBridge/Scenes/Part2Flight.unity`를 엽니다. 관측·기본 입력 확인에는 기존 `GangwonMap.unity` 또는 작은 `WorkflowDemo.unity`를 사용할 수 있습니다. **Play → Game 뷰 클릭**으로 조작하고 같은 버튼으로 정지합니다.
+4. 복원·컴파일 후 **AirBridge → Rescue Mission → Open Full Demo**를 엽니다. **Play → Game 뷰 클릭**으로 조작하고 같은 버튼으로 정지합니다.
 5. Android 빌드가 필요할 때 같은 Editor의 **Android Build Support, Android SDK & NDK Tools, OpenJDK** 모듈을 설치합니다. PC Play에는 이 모듈·Quest·Python·Unity CLI가 필요하지 않습니다.
 
 기존 프로젝트를 재초기화하지 않습니다. `AirBridge/Setup/Create Workflow Demo (once)`와 `AirBridge/Maps/Create Gangwon Prototype (once)`는 명시적인 최초 생성 도구이며 기존 루트 씬을 덮어쓰지 않습니다. 저장된 지도에는 이미 survey 입력이 적용돼 있어 `Apply Survey Controls`도 일상 실행 단계가 아닙니다.
 
 기획·구현 범위를 정할 때는 [수행계획서](proposal.pdf)와 [공식 과제 요건](../course/project.pdf)을 확인합니다. 별도 `requirements.md`는 아직 없으며, 구현된 기능은 제안서 전체보다 작습니다.
 
-현재 Part 2 PC/Quest 비행 루프는 통합·기본 사용자 확인을 마쳤고 세부 개선 단계입니다. [Part 1·2·3 구분](../../README.md#part-123의-구분)과 [현재 검증 범위](status.md)는 각각의 문서에서 확인합니다. 실제 비행은 아래 Part 2 절, 보존된 개발 샘플은 다음 표, 에셋 비교는 [별도 사용법](asset-review.md)을 따릅니다.
+처음부터 인계까지 실행하려면 [구조 임무 데모](#구조-임무-데모), 조종을 따로 연습하려면 [Part 2 비행 데모](#part-2-비행-데모)를 사용합니다. 환경별 실제 검증 범위는 [status](status.md)에서 확인합니다.
 
 ## 씬과 조작
 
@@ -45,6 +45,16 @@
 - 도로·건물은 OSM에 있는 것만 표시합니다. 건물 높이·도로 폭 일부는 추정값이고, 고도는 나무·구조물을 포함하는 DSM입니다. 실사 외형이나 측량 정확도를 보장하지 않습니다.
 - 일반 실행에는 다운로드·Python이 필요하지 않습니다. 재가공은 [데이터 안내](../../data/README.md), 좌표·메모리 구조는 [geodata.md](geodata.md), 출처는 [NOTICE](../../data/NOTICE.md)를 확인합니다.
 
+## 구조 임무 데모
+
+**AirBridge → Rescue Mission → Open Full Demo → Play → Game 뷰 클릭** 또는 `Assets/_AirBridge/Scenes/RescueMission.unity`를 엽니다. 시작 씬이 비행 씬과 지형 타일을 불러옵니다.
+
+1. **방향키 위·아래**로 선택할 줄을 바꾸고 **좌·우**로 값을 바꿉니다. 추천 임무 또는 신고·경로·인계 직접 조합을 고르고, **PLAY MODE**에서 전체 임무나 한 구간 연습을 선택합니다. **Enter**를 누르면 시작합니다.
+2. 지상은 **WASD**로 걷고 마우스로 봅니다. **왼쪽 클릭**으로 울리는 수화기를 집어 영어 음성과 화면 자막을 확인합니다. 추가 질문이 표시되면 다시 클릭합니다. 요청 물자를 집어서 발착장의 드론에 한 번씩 싣고, **PILOT CONSOLE**의 조종석을 클릭해 비행으로 전환합니다. **Esc**로 마우스를 놓고 Game을 클릭해 다시 잡습니다.
+3. **E**를 눌러 이륙합니다. 출발 방위와 단서를 보고 비행하고, 착륙장에 **Shift + Q**로 천천히 접근합니다. 안전 착륙 뒤 화면이 지상으로 바뀝니다. 드론을 클릭해 물자를 꺼내 안내받은 사람이나 탁자에 전달합니다. 완료 후 **R**로 같은 임무, **Enter**로 임무 선택으로 돌아갑니다. 비행 도중 초기화하면 적재를 유지한 채 조종석으로 돌아갑니다.
+
+Quest에서는 **오른쪽 스틱**으로 메뉴를 움직이고 **왼쪽 X**로 시작합니다. 지상에서는 **왼쪽 스틱 이동, 오른쪽 스틱 좌우 회전, 고개로 겨냥하고 오른쪽 트리거로 상호작용**합니다. 완료 후 **오른쪽 A**로 반복하거나 **왼쪽 X**로 선택 화면으로 돌아갑니다. 통합 APK 메뉴는 **AirBridge → Rescue Mission → Build Quest APK**입니다. [시나리오 구성](scenarios/README.md)과 [환경별 검증 기록](status.md#validation)을 확인하세요.
+
 ## Part 2 비행 데모
 
 `Assets/_AirBridge/Scenes/Part2Flight.unity` 또는 **AirBridge → Part 2 → Open Flight Demo**를 열고 **Play → Game 뷰 클릭**합니다. 저장된 씬으로 실행하며 생성·다운로드를 반복하지 않습니다. 지도의 관측용 20m 높이 제한은 이 씬에 적용하지 않습니다.
@@ -61,11 +71,11 @@
 | Space | 이동 명령을 0으로 보내 감속; 즉시 정지·공간 고정은 아님 |
 | R / RESET / RETRY | 같은 Play에서 병원으로 초기화; Enter로 다시 시작 |
 
-처음에는 E로 건물보다 충분히 높게 올라간 뒤 HUD의 **DESTINATION / GREEN LANDING PAD** 방향으로 이동합니다. 목적지는 약 209m 거리입니다. 도착지 가까이에서는 Shift를 누른 채 접근하고 **Shift + Q**로 천천히 내려옵니다. 초록 패드 중심 3.5m 이내, 접촉·속도 0.8m/s 이하·기울기 15° 이하를 1.5초 유지하면 성공합니다. 상공 통과는 성공이 아니며, 착지 충격 2m/s 초과는 실패입니다. 환자는 패드 밖에 있습니다.
+처음에는 E로 건물보다 충분히 높게 올라간 뒤 나침반과 농로 단서를 따라 약 824m 떨어진 농가로 이동합니다. 120m 안에 들면 목적지 방향과 거리를 볼 수 있습니다. **Shift + Q**로 천천히 내려 형광 링 안에서 속도 0.8m/s 이하와 기울기 15° 이하를 1.5초 유지합니다. 제한 시간은 420초입니다. 중간에 부드럽게 착지하면 다시 이륙할 수 있으며 남은 시간은 계속 줄어듭니다. 독립 비행에서는 성공 후에도 다시 날 수 있고 기록은 보존됩니다.
 
 저장된 씬의 훈련 경계는 X/Z 각각 ±950m, 지표 기준 최대 높이는 150m입니다. 범위·높이를 벗어나거나 지형 표면보다 5m 넘게 아래로 내려가면 실패합니다. 속도·충돌 수치는 교육용 임시값이며 실제 드론 운용 규정이 아닙니다.
 
-PC 비행·충돌·결과/재시작과 실제 씬의 자동 입력 검사를 실행했습니다. 고정 AED 시나리오 목록을 사용하지만 실제 적재·인벤토리, 적재 중량 변화·에너지 모델은 없습니다. 물리는 실제 항공기와 보정하지 않은 교육용 모델이며, 병원·환자 지점은 지형 위에 배치한 가상의 훈련 시설입니다. 기존 관측 지도와 도형 데모는 개발용으로 유지합니다.
+비행 전용 씬은 AED가 적재된 상태로 시작합니다. 적재와 회수도 연습하려면 구조 임무 씬을 여세요. 기체 물리는 교육용 모델이며 병원과 도착지는 가상의 훈련 시설입니다.
 
 Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개 움직임을 유지합니다. 기체 roll/pitch와 PC 카메라 pitch는 Quest 시야에 전달하지 않고 yaw와 가상 이동만 따라갑니다. HUD는 머리를 따라가는 World Space Canvas이며 지면·건물에 가려지지 않게 표시합니다. **왼쪽 X 시작 / 왼쪽 스틱 이동 / 오른쪽 스틱 좌우 yaw·상하 상승/하강 / 왼쪽 grip 정밀 조작 / 오른쪽 grip 제동 / 오른쪽 B 시점 / 오른쪽 A 초기화**를 사용합니다. A 이후 X로 재시작합니다. 처음에는 제자리 상승·정지·시점 전환부터 확인합니다.
 
@@ -75,7 +85,7 @@ Quest는 **직접 드론 공간에 들어가는 1·3인칭**이며 실제 고개
 
 ### 출발지·도착지 지형 맞춤
 
-현재 X/Z는 병원 `(-300, -650)`, 목적지 `(-240, -450)`으로 유지하며 Y만 지형에 맞췄습니다. 건물은 살짝 묻히게 두고, 경사 때문에 더 묻힐 경우에만 건물 크기의 작은 기초를 사용합니다. 착륙장은 완만한 지형을 따라 기울고, 넓은 회색 단 위에 사이트 전체를 올리지 않습니다.
+현재 X/Z는 병원 발착장 `(-300, -650)`, 농가 착륙장 `(180, 20)`입니다. 지형 맞춤은 이 좌표에서 Y를 조정합니다. 건물은 살짝 묻히게 두고, 경사 때문에 더 묻힐 경우에만 건물 크기의 작은 기초를 사용합니다. 착륙장은 완만한 지형을 따라 기울게 배치합니다.
 
 위치를 바꿀 때는 Hierarchy의 **Training sites… → Hospital site / Destination site** 그룹(또는 launch/destination 앵커)을 이동합니다. **Play 정지 → 씬 저장 → AirBridge → Part 2 → Fit Sites To Terrain**으로 다시 맞춥니다. 주변 자산·표식과 실제 이륙/착륙 높이를 함께 갱신하므로 앵커 Y만 임의로 고치거나 초기 생성 도구를 재실행하지 않습니다. 기초가 1m 이상 드러나야 하는 지형은 자동으로 큰 단을 만들지 않고 검토를 요구합니다. 조정 기준은 [지형 배치 규칙](geodata.md#flight-site-grounding), 검증은 [status](status.md)를 따릅니다.
 
@@ -158,7 +168,7 @@ Play/재로드 직후 일시적 연결 오류가 나면 실제 상태가 안정�
 
 동일 폴더를 GUI와 별도 배치 Editor로 동시에 열지 않습니다. 저장·종료를 조율하거나 적절한 별도 작업 사본을 사용합니다. 잠금 파일을 삭제해 우회하지 않습니다.
 
-현재 Unity 테스트 12개는 기본 도형 입력·카메라, 지도 높이·타일 교체·키보드·가상 Touch 입력에 더해 Part 2의 이륙·정밀 조작·시점·초기화, 실제 접촉 착륙과 상공 통과 구분, 실패·재시작, Quest 입력·HMD pose 보존·화면 전환 복구를 검사합니다. 실행 결과와 최종 수정 후 재검사 범위는 [status](status.md#validation)를 따릅니다. 가상 입력 검사는 실제 OpenXR 세션이나 기기 검증을 대신하지 않습니다.
+Unity Play Mode 테스트는 기본 도형과 지도, 독립 비행, 가상 Touch 입력과 HMD 자세 보존, 전체 구조 임무를 검사합니다. `RescueMissionTests`는 전화 응답·AED 적재·조종석 전환과 실제 물리 착륙, 착륙 직후 첫 클릭 회수·인계·재시작을 검사합니다. 별도 인계 연습 검사는 27개 조합의 물품·도착지·인계 연결을 확인합니다. [환경별 실행 결과](status.md#validation)
 
 실행 중인 Editor에서는 Pipeline의 `test run --mode playmode --async-tests true`로 검사하고 `test status`로 결과를 확인할 수 있습니다. `script recompile` 직후에는 기존 연결이 잠시 ready로 보일 수 있으므로 재로드 재연결뿐 아니라 `script recompile_status`의 `completed`/`up_to_date` 및 오류 없음도 확인합니다. 재로드 중의 일시적 연결 단절은 예상되는 상태입니다. Pipeline 1.0.0-pre.1에서 실패 응답에 요약만 보일 때는 `Temp/pipeline_test_status.json`의 개별 결과를 확인하고 `Artifacts/Diagnostics/`에 복사합니다. `Temp/` 결과는 Editor 종료 후 없어질 수 있습니다.
 
@@ -170,6 +180,7 @@ unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeo
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | 출력 |
 | --- | --- | --- | --- |
+| 구조 임무 Quest | `AirBridge/Rescue Mission/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildRescueAndroid` | `Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk` |
 | Part 2 Quest | `AirBridge/Part 2/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildAndroid` | `Artifacts/Builds/Part2/Android/AirBridgePart2.apk` |
 | 지도 Android | `AirBridge/Build/Gangwon Map Quest APK` | `AirBridge.Editor.GangwonMapSetup.BuildAndroid` | `Artifacts/Builds/Gangwon/Android/AirBridgeGangwon.apk` |
 | 기본 도형 Android | `AirBridge/Build/Android Quest APK` | `AirBridge.Editor.WorkflowDemoSetup.BuildAndroid` | `Artifacts/Builds/Android/AirBridgeDemo.apk` |
@@ -185,7 +196,7 @@ unity build . --target Android --execute-method AirBridge.Editor.GangwonMapSetup
 
 Part 2 메서드는 `Part2Flight`+16개 타일, 지도 메서드는 `GangwonMap`+같은 타일, 기본 도형 메서드는 `WorkflowDemo`만 포함합니다. 전체 Editor Build Settings 목록을 그대로 빌드하면 시작 씬이 다를 수 있으므로 위 메뉴/메서드를 사용합니다. 현재 Part 2처럼 기존 Editor가 열린 상태에서는 해당 메뉴 또는 CLI/Pipeline의 `AirBridge.Editor.FlightBuild.BuildAndroid()` 호출을 사용합니다. 위 `unity build` 배치 예시는 저장·종료를 조율했거나 분리된 작업 사본일 때 사용합니다. Editor 메뉴 빌드는 Build Profiles에서 필요한 플랫폼으로 전환하고 해당 모듈을 설치해야 합니다. 플랫폼 전환은 재임포트를 유발할 수 있습니다.
 
-Android 설정은 ARM64/IL2CPP, Vulkan, min SDK 32, target SDK 자동 선택입니다. 기록된 APK의 target은 36이었으며 다른 도구 체인에서는 실제 APK를 확인합니다. Part 2·관측 지도·기본 도형의 세 Android 빌드는 앱 식별자 `edu.snu.airbridge.workflowdemo`와 표시 이름 **AirBridge Workflow Demo**를 공유하므로 서로 대체 설치됩니다.
+Android 설정은 ARM64/IL2CPP, Vulkan, min SDK 32, target SDK 자동 선택입니다. 각 Android 데모는 앱 식별자 `edu.snu.airbridge.workflowdemo`와 표시 이름 **AirBridge Workflow Demo**를 공유하므로 서로 대체 설치됩니다.
 
 ## Quest 검증 시점과 연결
 
@@ -217,7 +228,7 @@ AIRBRIDGE_QUEST_SERIAL="replace-with-your-local-device-serial"
 - [ ] 병원 바닥에서 시작, HUD 가독성, 양안 화면과 고개 추적
 - [ ] 왼쪽 X 시작, 양 스틱의 이동·yaw·상승/하강, 중립에서의 비행 응답
 - [ ] 왼쪽 grip 정밀 조작, 오른쪽 grip 제동, 오른쪽 B 시점 전환과 시야 안정성
-- [ ] 목적지 안내, 초록 패드 접근·착륙 성공, 충돌/실패 표시
+- [ ] 목적지 안내, 형광 착륙 링 접근·착륙 성공, 충돌/실패 표시
 - [ ] 오른쪽 A 초기화 후 X로 재시작; 선택한 시점 유지와 상태 복구
 - [ ] 불편함·화면 깨짐·종료 여부, 필요 시 FPS·메모리·장시간 안정성
 
