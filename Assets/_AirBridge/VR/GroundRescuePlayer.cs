@@ -6,7 +6,7 @@ using Unity.XR.CoreUtils;
 
 namespace AirBridge.VR
 {
-    /// <summary>Desktop mouse/keyboard and Quest gaze/Touch share the same nearby interactions.</summary>
+    /// <summary>Desktop mouse/keyboard and Quest Touch share the same nearby interactions.</summary>
     public sealed class GroundRescuePlayer : MonoBehaviour
     {
         private const float DesktopEyeHeight = 1.64f;
@@ -26,6 +26,7 @@ namespace AirBridge.VR
         private bool menuAxisHeld;
         private GameObject visibleCarry;
 
+        public TrackedRescueControllers hands;
         public string TargetPrompt { get; private set; }
         private Camera Eyes => presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
 
@@ -91,6 +92,7 @@ namespace AirBridge.VR
         public void Exit()
         {
             walking = false;
+            if (hands) hands.HideRay();
             body.enabled = false;
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action.Disable();
             if (visibleCarry) visibleCarry.SetActive(false);
@@ -108,6 +110,12 @@ namespace AirBridge.VR
             if (!presentation.IsQuest && !locked && interact.WasPressedThisFrame() && Application.isFocused)
             {
                 LockCursor();
+                return;
+            }
+            if (scenario.Phase == RescuePhase.PilotBriefing)
+            {
+                if (hands) hands.HideRay();
+                if (locked && confirm.WasPressedThisFrame()) scenario.BeginFlight();
                 return;
             }
             if (scenario.Phase == RescuePhase.ChooseExercise)
@@ -131,7 +139,8 @@ namespace AirBridge.VR
             }
 
             Vector2 axes = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);
-            Vector3 local = new Vector3(axes.x, 0, axes.y);
+            bool observing = scenario.mountain && scenario.Phase is (RescuePhase.WitnessCollection or RescuePhase.Complete);
+            Vector3 local = observing ? Vector3.zero : new Vector3(axes.x, 0, axes.y);
             float yaw = presentation.IsQuest ? Eyes.transform.eulerAngles.y : heading;
             Vector3 motion = Quaternion.Euler(0, yaw, 0) * local * 3f;
             fall = body.isGrounded ? -2 : Mathf.Max(fall - 18 * Time.deltaTime, -16);
@@ -139,10 +148,16 @@ namespace AirBridge.VR
             UpdateCamera();
 
             var ray = new Ray(Eyes.transform.position, Eyes.transform.forward);
-            Transform target = Physics.Raycast(ray, out var hit, 4f, ~0, QueryTriggerInteraction.Collide)
-                ? hit.transform : null;
+            bool useHand = hands && presentation.IsQuest;
+            bool hasRay = !useHand || hands.TryAim(out ray);
+            float reach = useHand ? 6f : 4f;
+            RaycastHit hit = default;
+            bool touched = hasRay && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide);
+            Transform target = touched ? hit.transform : null;
             TargetPrompt = scenario.PromptFor(target);
-            if (locked && interact.WasPressedThisFrame()) scenario.Interact(target);
+            if (useHand && hasRay && !observing) hands.DrawRay(ray, touched ? hit.distance : reach, TargetPrompt != null);
+            else if (hands) hands.HideRay();
+            if (locked && hasRay && interact.WasPressedThisFrame()) scenario.Interact(target);
             if (scenario.Phase == RescuePhase.Complete)
             {
                 if (replay.WasPressedThisFrame()) scenario.BeginExercise();
@@ -178,7 +193,9 @@ namespace AirBridge.VR
                 visibleCarry = carry;
                 if (visibleCarry) visibleCarry.SetActive(true);
             }
-            if (visibleCarry)
+            if (visibleCarry && hands && presentation.IsQuest && hands.rightModel.gameObject.activeSelf)
+                visibleCarry.transform.SetPositionAndRotation(hands.rightModel.position, hands.rightModel.rotation);
+            else if (visibleCarry)
                 visibleCarry.transform.SetPositionAndRotation(
                     Eyes.transform.TransformPoint(new Vector3(.34f, -.29f, .7f)), Eyes.transform.rotation);
         }

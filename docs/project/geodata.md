@@ -1,6 +1,18 @@
-# Gangwon geographic prototype
+# Solgae terrain and the Inje geographic prototype
 
-This English document is shared technical context for agents and maintainers. Human-facing usage is in [development.md](development.md) and [data/README.md](../../data/README.md). Read this before changing data conversion, tile assets, streaming, or geographic assumptions.
+`RescueMission` uses a fictional mountain course baked into one scene. `GangwonMap`, `Part2Flight` and `RescuePractice` use the 2×2 km Inje-eup map and additive tiles. The coordinate and streaming contract below applies to Inje. [Contributor data guide](../../data/README.md)
+
+## Solgae mountain exhibition course
+
+Solgae is fictional. The deterministic 1.2 km square heightfield uses pass and ridge shapes with resampled Inje DEM relief on the flanks. The operations floor and settlement are levelled locally. All 193×193 samples are shared by the terrain mesh and collision mesh. The authored road, homes, forest and power crossing are fictional. `RescuePractice`, `Part2Flight` and the OSM observation scene retain the original Inje data.
+
+The north-up chart covers X −282…282 m and Z −335…285 m. Its 10 m contours come from that same grid. A 65 m circular village search area is independent of the receiving yard. Once entered, the sortie stops rendering the red route in both world and chart. Replay resets that latch.
+
+The bake also generates worn road shoulders and tracks, field boundaries and limewashed walls from the local photo materials. Pine branches share a reusable mesh and the Wildfire cutout atlas. The road tapers into a farm lane north of the settlement. These are authored visual landmarks for navigation.
+
+For a normal run open the committed `RescueMission` scene. To change the relief or contour chart, run `python3 tools/mountain/bake_landscape.py` from the repository root with NumPy, SciPy and Pillow. The script uses the shared Inje height JSON and photo textures. It writes textures under `Assets/_AirBridge/Environment/Mountain/` and an intermediate grid at `Artifacts/Diagnostics/mountain-dispatch/valley-height.f32`. The Editor uses this grid when present and otherwise reuses the saved elevation asset.
+
+Save and coordinate scene edits before **AirBridge → Rescue Mission → Rebuild Mountain Course**. This authoring command replaces `RescueMission.unity` from the shared flight rig. To change the controller models or HUD silhouettes, run `python3 tools/mountain/bake_controllers.py /path/to/profile` with the pinned profile’s `left.glb` and `right.glb` in that directory. The committed models and textures suffice for playing and building. The notices identify the four Poly Haven photo surfaces, Radiance sky, Wildfire artwork, WebXR controller revision and Copernicus attribution. [Distribution notice](../../Assets/StreamingAssets/AirBridgeLicenses/MountainDispatch.txt)
 
 ## Scope and sources
 
@@ -35,7 +47,7 @@ Scene activation and unused-asset cleanup can stall frames, even with asynchrono
 
 Part2Flight reuses this bounded sample with fictional training sites, an explicit resident 129×129 terrain collision mesh and opt-in collisions on loaded OSM buildings. It does not change source coordinates or the observation scene's 20m clamp. Visual tile unloading does not release the separate resident collision mesh; the checked short route is not exhaustive collision or Quest-budget validation.
 
-Current saved ribbons follow the exact detail-terrain triangles with 0.12m road / 0.10m water clearance to avoid depth flicker. Water is visually masked inside the fictional hospital footprint; source OSM geometry remains intact. This replaces the initial baker's 0.7m offset. Ribbons remain schematic visual geometry, not bridge, water or collision simulation.
+The saved ribbons follow the detail-terrain triangles with 0.12 m road and 0.10 m water clearance to avoid depth flicker. A visual mask keeps water outside the hospital footprint while preserving the OSM source geometry. The ribbons supply schematic road and water visuals.
 
 ## Training landscape presentation
 
@@ -46,7 +58,7 @@ Extra objects occupy roughly 320×405m around the current flight corridor and ar
 `tools/geodata/PolishLandscape.cs` is an explicit, repeatable update, not bootstrap. Open the **saved Part2Flight scene alone**, stop Play, then use official CLI:
 
 ```bash
-unity command 'script run' --project-path "$PWD" --caller plugin --skill unity-pipeline -- \
+unity command 'script run' --project-path "$PWD" -- \
   --file tools/geodata/PolishLandscape.cs --entry PolishLandscape.Apply
 ```
 
@@ -68,7 +80,7 @@ The selectable junction and greenhouse destinations use separate sets baked by `
 
 ## Proposed visual road integration
 
-The asset review contains a flat modular connection sample, not a geographic road replacement. A proposed next step is to keep OSM centerlines as the geographic source, use detailed modular pieces only in bounded mission areas, and retain the current draped road meshes elsewhere. Remove or mask overlapping old surfaces inside replacement areas to avoid duplicate roads/z-fighting. Arbitrary OSM curves, junctions and slopes require fitting or mesh generation; grid-ready corner pieces do not solve that automatically. Repeated straight pieces are small meshes, but renderer/draw-call counts, shadows, colliders and placement count still require device profiling; consider per-tile static mesh baking before broad deployment. This proposal has not been accepted or implemented in the map.
+The flat modular sample remains in [AssetReview](asset-review.md). An optional Inje trial would keep OSM centerlines, fit short detailed segments to terrain and junctions, and mask overlapping ribbons. Broad use depends on seam checks and device rendering cost. Solgae uses its own authored road.
 
 ## Interaction and validation
 

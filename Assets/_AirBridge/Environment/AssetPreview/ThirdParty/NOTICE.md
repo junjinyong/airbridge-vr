@@ -1,6 +1,6 @@
 # Third-party preview assets
 
-These third-party visual assets are used in the desktop review scene. Part2Flight and RescueMission use assets derived from the drone, house, character and AED models. Runtime integration and validation are tracked in [status](../../../../../docs/project/status.md). All five selected sources state CC0-1.0. Preserve supplied licence texts and source receipts.
+These sources supply the desktop review scene. Inje practice and standalone flight reuse its aircraft, homes and character assets. The Solgae exhibition also uses the aircraft and character rig, with a skinned resident who waves and collects the kit. All five sources below state CC0-1.0. Retain the supplied licence texts and source receipts. The exhibition’s additional materials, forest and controller assets have [separate credits](../../../../StreamingAssets/AirBridgeLicenses/MountainDispatch.txt).
 
 | Provider | Source | Selected content / modifications |
 | --- | --- | --- |

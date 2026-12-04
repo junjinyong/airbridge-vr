@@ -19,3 +19,5 @@ The data are provided under the [Copernicus DEM GLO-30 Full, Free & Open licence
 Copernicus Digital Elevation Model was accessed on 2026-11-10 UTC from the [Registry of Open Data on AWS](https://registry.opendata.aws/copernicus-dem/). The AWS distribution describes this as the 2021 release. Exact source URLs, retrieval timestamps, sizes, and SHA-256 checksums are in [provenance.json](processed/inje-demo/provenance.json).
 
 This is a roughly 30m digital **surface** model, including vegetation and structures, not a surveyed bare-earth terrain or a navigation-grade model. Building heights and road widths are partly inferred. Attribution is also displayed in the running map scene; preserve it in screenshots, demonstrations, and redistributed builds.
+
+The fictional Solgae terrain and contour chart reuse a reshaped portion of this DEM. Its roads and buildings are authored locally. The exhibition APK includes the elevation, surface, controller and forestry credits in its [distribution notice](../Assets/StreamingAssets/AirBridgeLicenses/MountainDispatch.txt).

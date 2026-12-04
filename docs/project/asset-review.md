@@ -1,63 +1,34 @@
-# Asset review / 빠른 비교 데모
+# AssetReview 모델 비교
 
-도입할 에셋의 외형과 구현 부담을 확인하는 **PC 전용 실험 씬**입니다. 구조 임무는 별도 씬에서 드론·주택·AED·인물 모델을 활용하며, 비교 씬은 관측 지도 이동과 카메라를 사용합니다. [실제 임무 구현과 검증](status.md)
+`Assets/_AirBridge/Scenes/AssetReview.unity`는 팀이 드론·AED·주택·도로·캐릭터를 같은 축척에서 비교하는 PC 전용 씬입니다. 저장된 씬을 열고 **Play → Game 뷰 클릭**으로 시작합니다. 실제 배송을 시연할 때는 `RescueMission`을 엽니다. [씬 안내](../../README.md#어떤-씬을-열까)
 
 ## 실행과 조작
 
-Unity에서 `Assets/_AirBridge/Scenes/AssetReview.unity`를 열고 **Play → Game 뷰 클릭**합니다. 다운로드나 생성 명령을 다시 실행할 필요가 없습니다.
-
 | 입력 | 동작 |
 | --- | --- |
-| 1–5 / 왼쪽 버튼 | 드론, AED, 주택, 도로, 캐릭터 선택 |
-| 방향키 | 근접 관찰 카메라 회전 |
-| + / - | 확대 / 축소 (+는 = 키도 가능) |
-| Space | 자동 회전 시작·정지 |
-| F | 선택 모델이 화면에 들어오도록 거리 재설정 |
-| V | 드론 후보 / 기존 도형 드론 비교; 각각 원래 크기로 표시 |
-| G | Kenney 건물·도로의 팩 단위 1배 / 10배 비교 |
-| Tab | 근접 관찰 / 기존 맵 비행 전환 |
+| 1–5 / 화면 왼쪽 선택 버튼 | 드론, AED, 주택, 도로, 캐릭터 선택 |
+| 방향키, +/−, F | 카메라 회전, 확대·축소, 선택 모델에 맞추기 |
+| Space | 자동 회전 켜기·끄기 |
+| V | 후보 드론과 관측용 도형 드론을 각각 원래 크기로 비교 |
+| G | Kenney 건물·도로를 팩 단위 1배와 10배로 비교 |
+| Tab | 근접 관찰과 관측 지도 비행 전환 |
 
-비행 중에는 WASD 이동, 방향키 시야, Q/E 높이, C 시점, R 초기화를 사용합니다. 관찰 모드를 나가면 진입 전 리그·카메라 위치와 방향으로 돌아갑니다. 비행 중 드론 외형은 기존 도형이며 후보는 관찰대에 있습니다. 1m 격자와 1.8m 높이 막대를 크기 기준으로 사용합니다.
+1 m 격자와 1.8 m 막대로 크기를 가늠할 수 있습니다. 관측 비행은 WASD 이동, 방향키 시야, Q/E 높이, C 시점, R 초기화입니다. 삼각형·Renderer·재질 수는 모델 간 비교용입니다. Quest의 프레임 시간과 메모리는 기기에서 별도로 측정합니다.
 
-## 빠르게 판단할 항목
+## 채택 결과와 적용 범위
 
-각 후보에 **채택 / 수정 후 채택 / 보류** 의견과 이유를 남기면 됩니다.
-
-- 가까이·멀리서 식별 가능한가? 색과 형태가 지도 및 다른 후보와 어울리는가?
-- 크기를 조절하면 사람·물품·배송 장소에 어울리는가? Kenney의 팩 단위는 실물 건축 크기가 아닙니다.
-- 필수인 인물 의상·누운 자세, AED 거치대 처리 등 추가 작업은 무엇인가? 드론 적재물이 실제로 수납된 모습은 요구하지 않습니다.
-- 화면의 삼각형·Renderer·재질 수는 복잡도 참고입니다. FPS·GPU 비용·Quest 적합성 측정이 아닙니다.
-
-## 후보와 한계
-
-아래는 별도 AssetReview 씬의 비교 상태입니다. Part2Flight에 재사용하면서 추가한 물리 제어·환자 의상/자세와 구분합니다.
-
-| 후보 | 선택 자료 / 한계 |
+| 에셋 | 팀이 채택한 용도와 남은 제약 |
 | --- | --- |
-| Innerscene | 드론 하나. 원본 GLB를 OBJ/MTL로 오프라인 변환; 노멀 재계산. 적재 상호작용·프로펠러 애니메이션·비행 물리 없음 |
-| Grab3D | AED와 벽걸이 거치대. 정적 메시; 실제 사용 절차를 검증한 교육 모델이 아님 |
-| Kenney | Suburban building-type-a. 도로는 직선 4개 + 코너 1개 + 교차로 1개 연결 샘플로 갱신. OSM 대체·경사 대응 없음 |
-| Quaternius | 무료 Standard Superhero Male. 기존 뼈로 팔을 내린 정적 자세로 갱신. 의상·현장 동작·Humanoid 리타게팅 검증 없음 |
+| Innerscene 드론 | 비행 훈련의 1·3인칭 기체입니다. 원본 GLB를 OBJ/MTL로 변환했습니다. 비교 씬에서 형상·크기를 보고, 조종감은 물리 비행 씬에서 판단합니다. 솔개마을은 드론에 실린 밀봉 키트를 보여줍니다. |
+| Grab3D AED | 인제 조합형 연습의 배송 물품입니다. 솔개마을 선반에서는 지정 의약품과 구분해 고르는 소품입니다. 거치대와 본체가 단일 메시라 분리하려면 메시 편집이 필요합니다. |
+| Kenney 주택 | 인제 연습의 건물에 사용합니다. 비교 모델의 512 px 팔레트와 1,174개 삼각형은 10배 확대·1280×720 근접 화면에서도 심한 텍스처 뭉개짐이 없었습니다. 가까이에서는 저폴리곤 윤곽이 보입니다. |
+| Kenney 도로 | 직선 4개·코너 1개·교차로 1개로 이은 평면 샘플에서 접합부 5곳을 확인했습니다. 6 Renderer, 552개 삼각형, 공통 재질 1개입니다. 인제 OSM 도로에 넓게 적용하려면 경사·곡선 맞춤과 드로콜을 확인해야 합니다. [도로 설계](geodata.md#proposed-visual-road-integration) |
+| Quaternius 캐릭터 | 비교 씬에는 팔을 내린 정적 자세가 있습니다. 인제 환자는 옷을 입고 누운 자세, 솔개마을 주민은 같은 원본 리그로 손짓·보행·키트 수령을 수행합니다. 수령 동작은 프로젝트에서 구현했습니다. |
 
-URP Lit 미리보기 재질과 최대 1024px 텍스처 설정을 사용합니다. 원본 PBR 재질의 완전한 재현을 검증하지 않았습니다. 기본 Android 빌드 목록에는 이 씬을 추가하지 않았고 이 비교 씬의 Quest 성능·스테레오·조작·편안함을 검증하지 않았습니다. Sketchfab 물품은 접근·라이선스 확인이 미완료라 제외했습니다. 이 비교 씬에는 비행 물리 제어를 연결하지 않았지만, 별도 Part2Flight에는 `unity-drone-control`의 Kontrola3 소스를 적응한 `QuadcopterPid`가 사용됩니다. 출처는 [제어기 고지](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md)를 확인하세요. XRI 패키지는 도입하지 않았습니다.
+리뷰할 때는 비행 높이에서의 식별과 착륙 후 근거리 외형을 각각 확인하고, 어느 씬과 크기에서 관찰했는지 남겨주세요. PC 비교 결과와 실제 기기 검증은 [status](status.md#validation)에서 구분합니다.
 
 ## 파일과 재현
 
-- 공유 모델·텍스처·재질·라이선스: `Assets/_AirBridge/Environment/AssetPreview/`. 그 안의 `ThirdParty/NOTICE.md`에 출처가 있습니다.
-- 원본 팩의 크기·해시·출처: `data/processed/asset-preview/source-receipts.json`. 작은 드론 원본 GLB도 같은 폴더에 보관합니다.
-- 나머지 원본 팩은 Git 제외 `data/raw/asset-preview/`에 보관합니다. 122MB 캐릭터 팩 전체를 Git에 넣지 않습니다.
-- 제한적인 변환기는 `tools/assets/glb_to_obj.py`; 명시적인 일회 생성 도구는 `tools/assets/BuildAssetReview.cs`입니다. 공식 CLI/Pipeline의 `script run --file tools/assets/BuildAssetReview.cs --entry AirBridgeAssetReview.Build`로 생성하며 기존 비교 씬을 덮어쓰지 않습니다. 일반 실행은 저장된 씬을 엽니다.
-- 실행 증거·캡처·profiling은 Git 제외 `Artifacts/Diagnostics/asset-preview-20261119T070153Z/`, `Artifacts/Captures/asset-review-*.png`에 있습니다. 다른 clone에 없어도 데모는 실행됩니다.
-
-## 사용자 검토와 후속 확인 (2026-11-19)
-
-- 비교 기능은 모두 정상 동작하며 개발용 UI도 적절하다는 사용자 확인을 받았습니다.
-- 채택한 드론은 `Part2Flight`에 사용합니다. 구조 임무는 AED 한 개를 조준해 싣고 꺼낼 수 있고, HUD에서 소지 및 적재 상태를 표시합니다. 다중 물자 인벤토리는 후속 작업입니다.
-- AED는 형태는 괜찮지만 장난감 같은 외형과 벽걸이 거치대가 과제입니다. 현재 본체 메시에는 거치대가 합쳐져 있어 단순한 자식 숨김으로 제거할 수 없습니다. 공간적으로 분리된 메시 조각이 있어 편집은 가능하지만, 휴대 가방으로 바뀌는 것은 아닙니다.
-- 주택은 크기 확대를 전제로 긍정 평가입니다. 512px 팔레트 텍스처와 1,174 삼각형이며, 10배 확대·1280×720 근접 렌더에서 심한 텍스처 뭉개짐은 관찰하지 않았습니다. 저폴리곤 실루엣과 화면 가장자리 계단 현상은 남고 Quest 확인은 별도입니다.
-- 도로는 전용 코너·교차로를 연결한 평면 샘플에서 5개 접합을 검사했습니다. 6 Renderer, 552 삼각형, 공통 재질 1개입니다. 렌더 비용은 Renderer/드로콜·그림자·충돌·총 배치량에도 좌우되므로 이 수치만으로 Quest 성능을 보장하지 않습니다.
-- 캐릭터는 외형은 괜찮으나 의상과 자연스러운 동작이 필요합니다. 임시로 팔을 내린 자세를 저장했으며 실제 idle 애니메이션은 아닙니다. 의상이 포함된 대안으로 제작자의 [Ultimate Modular Men Pack](https://quaternius.com/packs/ultimatemodularcharacters.html)을 확인했습니다. 현재 모델에 바로 호환되는 의상을 확보했다는 의미는 아닙니다.
-
-도로/자세 후속 적용 도구는 `tools/assets/ApplyAssetReviewFeedback.cs`이며 `AirBridgeAssetReviewFeedback.Apply`를 명시적으로 호출합니다. 기존 저장된 비교 씬에만 작용합니다. 검증 증거는 Git 제외 `Artifacts/Diagnostics/asset-followup-20261119T073859Z/`에 남깁니다.
-
-Part 2의 실제 연결 상태와 기기 검증은 [status](status.md)가 관리합니다. 기존 개발용 에셋은 참조 확인 후 유지·격리·제거할 수 있으며, 선택적 정리가 다음 비행 기능의 선행 조건은 아닙니다.
+- Unity 모델·재질과 원문 고지는 [AssetPreview](../../Assets/_AirBridge/Environment/AssetPreview/)에 있습니다. 선택한 원본의 출처·크기·해시 및 작은 드론 GLB는 [가공 입력](../../data/processed/asset-preview/)에 보관합니다. 원본 팩과 로컬 캡처는 Git에서 제외합니다.
+- `tools/assets/glb_to_obj.py`는 프로젝트에서 사용한 GLB 변환기입니다. `tools/assets/BuildAssetReview.cs`는 최초 비교 씬을 만들며, `ApplyAssetReviewFeedback.cs`는 그 씬의 도로 샘플과 자세를 수정합니다. 평소에는 공유된 씬을 열면 됩니다.
+- 시각 자료와 물리 컨트롤러는 서로 다른 출처입니다. [시각 에셋 고지](../../Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md) · [물리 컨트롤러 고지](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md)

@@ -27,8 +27,11 @@ namespace AirBridge.Editor
         {
             var scenes=new System.Collections.Generic.List<string>();
             if (fullMission) scenes.Add(RescueScenePath);
-            scenes.Add(ScenePath);
-            for(int z=0;z<4;z++)for(int x=0;x<4;x++)scenes.Add($"Assets/_AirBridge/Scenes/GangwonTiles/Inje_{x}_{z}.unity");
+            else
+            {
+                scenes.Add(ScenePath);
+                for(int z=0;z<4;z++)for(int x=0;x<4;x++)scenes.Add($"Assets/_AirBridge/Scenes/GangwonTiles/Inje_{x}_{z}.unity");
+            }
             string name = fullMission ? "RescueMission" : "Part2";
             string folder = $"Artifacts/Builds/{name}/Android";
             Directory.CreateDirectory(folder);
