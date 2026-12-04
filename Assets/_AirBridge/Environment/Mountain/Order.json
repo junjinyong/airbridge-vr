@@ -1,0 +1,5 @@
+{
+  "dispatch": {"id":"mountain","title":"119 dispatch","cargo":"medicine","quantity":1,"opening":"AirBridge, this is 119 dispatch. Severe abdominal pain reported in Solgae village. Deliver one sealed medicine kit authorized by the center."},
+  "route": {"id":"pass","title":"Solgae pass","opening":"Follow the pass to the village. Look for the red roof beside the road.","clue":"Red roof beside the road"},
+  "handover": {"id":"resident","title":"Resident collection","interaction":"Resident","opening":"A resident will wave and collect the package after landing.","clue":"Look for the waving resident."}
+}

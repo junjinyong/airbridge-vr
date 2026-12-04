@@ -8,7 +8,7 @@ namespace AirBridge.Mission
     public enum RescuePhase
     {
         FlightOnly, ChooseExercise, AnswerPhone, ListenToReport, ConfirmReport, CollectSupply,
-        LoadSupply, ReadyToFly, Flying, UnloadSupply, HandoverSupply, Complete
+        LoadSupply, ReadyToFly, Flying, UnloadSupply, HandoverSupply, Complete, PilotBriefing, WitnessCollection
     }
 
     /// <summary>Owns the selected exercise, dispatch, cargo custody and transfer between ground and flight.</summary>
@@ -22,6 +22,8 @@ namespace AirBridge.Mission
         [SerializeField] private RescueSupply[] supplies;
         [SerializeField] private RescueArrival[] arrivals;
 
+        public MountainCourse mountain;
+        private MountainOrder order;
         private static readonly string[] PracticeModes = { "Full mission", "Dispatch only", "Flight only", "Handover only" };
         private RescueCatalog catalog;
         private int dispatchIndex, routeIndex, handoverIndex, presetIndex, practice;
@@ -32,15 +34,15 @@ namespace AirBridge.Mission
         private Coroutine audioSequence;
         private GameObject deliveredProps;
 
-        private RescueDispatch Dispatch => catalog.Dispatches[dispatchIndex];
-        private RescueRoute Route => catalog.Routes[routeIndex];
-        private RescueHandover Handover => catalog.Handovers[handoverIndex];
+        private RescueDispatch Dispatch => mountain ? order.dispatch : catalog.Dispatches[dispatchIndex];
+        private RescueRoute Route => mountain ? order.route : catalog.Routes[routeIndex];
+        private RescueHandover Handover => mountain ? order.handover : catalog.Handovers[handoverIndex];
         public RescuePhase Phase { get; private set; }
         public bool IsGroundPhase => Phase != RescuePhase.FlightOnly && Phase != RescuePhase.Flying;
         public bool HasCargo => (Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
-            RescuePhase.ReadyToFly or RescuePhase.Flying or RescuePhase.UnloadSupply) && loaded > 0;
+            RescuePhase.ReadyToFly or RescuePhase.PilotBriefing or RescuePhase.Flying or RescuePhase.UnloadSupply or RescuePhase.WitnessCollection) && loaded > 0;
         public int LoadedCount => loaded;
-        public int ExerciseCount => catalog.Dispatches.Length * catalog.Routes.Length * catalog.Handovers.Length;
+        public int ExerciseCount => mountain ? 1 : catalog.Dispatches.Length * catalog.Routes.Length * catalog.Handovers.Length;
         public bool AtDestination => Phase is RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
         public string SupplyLabel => supply?.label;
         public int RequestedQuantity => Dispatch.quantity;
@@ -62,9 +64,16 @@ namespace AirBridge.Mission
             foreach (var item in supplies) item.shelfItem.SetActive(false);
         }
 
+        private void Start()
+        {
+            if (!mountain) return;
+            order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
+            StartScenario();
+        }
+
         public void StartScenario()
         {
-            if (catalog == null)
+            if (!mountain && catalog == null)
             {
                 catalog = new RescueCatalog();
                 ApplyPreset(catalog.Missions[presetIndex]);
@@ -73,6 +82,7 @@ namespace AirBridge.Mission
             dockedHandset.SetActive(true);
             foreach (var item in supplies) item.shelfItem.SetActive(false);
             flight.ResetFlight();
+            if (mountain) mountain.ResetCourse();
             Phase = RescuePhase.ChooseExercise;
             MenuRow = 0;
             LookAtHospital(phone);
@@ -89,6 +99,7 @@ namespace AirBridge.Mission
 
         public void StepMenu(int rowDelta, int valueDelta)
         {
+            if (mountain) return;
             MenuRow = (MenuRow + rowDelta + 5) % 5;
             if (valueDelta == 0) return;
             switch (MenuRow)
@@ -126,13 +137,14 @@ namespace AirBridge.Mission
         {
             ResetDeliveryFeedback();
             receiverConfirmed = false;
+            if (mountain) mountain.ResetCourse();
             supply = Array.Find(supplies, item => item.id == Dispatch.cargo);
             arrival = Array.Find(arrivals, site => site.id == Route.id);
             foreach (var site in arrivals)
             {
                 site.root.SetActive(site == arrival);
-                site.receiver.gameObject.SetActive(site == arrival && Handover.interaction == "Receiver");
-                site.dropOff.gameObject.SetActive(site == arrival && Handover.interaction == "Table");
+                if (site.receiver) site.receiver.gameObject.SetActive(site == arrival && Handover.interaction == "Receiver");
+                if (site.dropOff) site.dropOff.gameObject.SetActive(site == arrival && Handover.interaction == "Table");
             }
             loaded = practice >= 2 ? Dispatch.quantity : 0;
             foreach (var item in supplies) item.shelfItem.SetActive(practice < 2);
@@ -172,7 +184,12 @@ namespace AirBridge.Mission
 
         public bool BeginFlight()
         {
-            if (Phase != RescuePhase.ReadyToFly) return false;
+            if (mountain && Phase == RescuePhase.ReadyToFly)
+            {
+                Phase = RescuePhase.PilotBriefing;
+                return true;
+            }
+            if (Phase != (mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly)) return false;
             if (practice == 1)
             {
                 Phase = RescuePhase.Complete;
@@ -188,7 +205,8 @@ namespace AirBridge.Mission
         {
             if (Phase != RescuePhase.Flying) return false;
             flight.ResetFlight();
-            Phase = RescuePhase.ReadyToFly;
+            if (mountain) mountain.ResetSortie();
+            Phase = mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly;
             if (practice == 2) return BeginFlight();
             LookAtHospital(station);
             return true;
@@ -197,7 +215,27 @@ namespace AirBridge.Mission
         private void Update()
         {
             if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
+            if (mountain)
+            {
+                Phase = RescuePhase.WitnessCollection;
+                mountain.BeginCollection();
+                Vector3 position = flight.transform.position - new Vector3(2.6f, 0, 3.7f);
+                position.y = flight.heightfield.Sample(position.x, position.z) + .05f;
+                Vector3 subject = flight.transform.position + Vector3.up * .8f;
+                Vector3 direction = subject - position;
+                player.Enter(position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, subject);
+                return;
+            }
             EnterArrival(practice == 2 ? RescuePhase.Complete : RescuePhase.UnloadSupply);
+        }
+
+        public void ConfirmCollection()
+        {
+            if (!mountain || Phase != RescuePhase.WitnessCollection) return;
+            loaded = 0;
+            callAudio.spatialBlend = 0;
+            callAudio.PlayOneShot(RescueCatalog.Audio("receipt"));
+            Phase = RescuePhase.Complete;
         }
 
         private void EnterArrival(RescuePhase nextPhase)
@@ -219,7 +257,7 @@ namespace AirBridge.Mission
         {
             if (Phase == RescuePhase.ConfirmReport) return Dispatch.question;
             if (!hit) return null;
-            if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone)) return "Pick up the ringing phone";
+            if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone)) return mountain ? "Answer 119 dispatch" : "Pick up the ringing phone";
             if (Phase == RescuePhase.CollectSupply)
             {
                 var item = Array.Find(supplies, option => hit.IsChildOf(option.shelfItem.transform));
@@ -238,7 +276,7 @@ namespace AirBridge.Mission
             return null;
         }
 
-        public string ResultSummary => practice switch
+        public string ResultSummary => mountain ? $"Sealed kit received  /  Flight {flight.Elapsed:0} s" : practice switch
         {
             1 => $"Dispatch complete\n{RequestedQuantity} × {SupplyLabel} loaded and pilot station reached.",
             2 => $"Safe landing confirmed in {flight.Elapsed:0.0} s.",
@@ -271,6 +309,7 @@ namespace AirBridge.Mission
                     break;
                 case RescuePhase.LoadSupply:
                     loaded++;
+                    if (mountain) mountain.loadedParcel.SetActive(true);
                     Phase = loaded < Dispatch.quantity ? RescuePhase.CollectSupply : RescuePhase.ReadyToFly;
                     break;
                 case RescuePhase.ReadyToFly:

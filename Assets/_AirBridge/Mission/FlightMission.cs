@@ -23,6 +23,7 @@ namespace AirBridge.Mission
         public float TimeLeft => Mathf.Max(0, timeLimitSeconds - Elapsed);
         public bool CanPilot => State == FlightState.Flying || State == FlightState.Succeeded;
         public float crashImpact = 5f;
+        public float maximumLandingImpact = 5f;
         public float maximumHeight = 150f;
         public FlightState State { get; private set; }
         public string Outcome { get; private set; } = "Ready at hospital";
@@ -79,8 +80,8 @@ namespace AirBridge.Mission
             if(State!=FlightState.Flying)return;
             Elapsed+=Time.deltaTime;
             if (TimeLeft <= 0) Fail("Delivery time expired");
-            else if(Mathf.Abs(transform.position.x)>950 || Mathf.Abs(transform.position.z)>950)
-                Fail("Outside the 2 km training area");
+            else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
+                Fail("Outside the training area");
             else if(transform.position.y<heightfield.Sample(transform.position.x,transform.position.z)-5)
                 Fail("Below the terrain collision surface");
             else if(HeightAboveGround>maximumHeight)
@@ -103,6 +104,12 @@ namespace AirBridge.Mission
             controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
         }
 
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.GetComponentInParent<PowerLineHazard>())
+                Fail("Power line contact. Fly around the transmission crossing.");
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
             if(State!=FlightState.Flying)return;
@@ -116,7 +123,10 @@ namespace AirBridge.Mission
                     if(Vector3.Dot(contact.normal,Vector3.up)>.45f
                         && (destinationSurface.ClosestPoint(contact.point)-contact.point).sqrMagnitude<=.0025f)
                     {landingSupport=true;break;}
-            if(landingSupport && impact>crashImpact)Fail("Hard landing: use precision descent");
+            bool groundContact = landingSupport;
+            for (int i=0; !groundContact && i<collision.contactCount; i++)
+                groundContact = collision.GetContact(i).normal.y > .6f;
+            if(groundContact && impact>maximumLandingImpact)Fail("Hard landing: use precision descent");
             else if(impact>crashImpact)Fail("Collision / crash");
             else
             {

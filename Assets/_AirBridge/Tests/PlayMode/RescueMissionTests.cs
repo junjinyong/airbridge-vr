@@ -25,7 +25,7 @@ namespace AirBridge.Tests
             var mouse = InputSystem.AddDevice<Mouse>();
             try
             {
-                yield return SceneManager.LoadSceneAsync("RescueMission", LoadSceneMode.Single);
+                yield return SceneManager.LoadSceneAsync("RescuePractice", LoadSceneMode.Single);
                 yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.ChooseExercise);
                 Cursor.lockState = CursorLockMode.Locked;
                 var scenario = Object.FindFirstObjectByType<RescueScenario>();
@@ -148,7 +148,7 @@ namespace AirBridge.Tests
         [UnityTest]
         public IEnumerator EveryScenarioCombinationResolvesCargoSiteAndHandover()
         {
-            yield return SceneManager.LoadSceneAsync("RescueMission", LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync("RescuePractice", LoadSceneMode.Single);
             yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.ChooseExercise);
             var scenario = Object.FindFirstObjectByType<RescueScenario>();
             var flight = Object.FindFirstObjectByType<FlightMission>();

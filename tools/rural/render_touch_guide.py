@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial.transform import Rotation
 
 
-def project_model(path, center, pixels):
+def read_model(path):
     raw = path.read_bytes()
     length = struct.unpack_from('<I', raw, 12)[0]
     model = json.loads(raw[20:20+length])
@@ -43,6 +43,11 @@ def project_model(path, center, pixels):
                 parts.append((node['name'], points, accessor(part['attributes']['TEXCOORD_0']),accessor(part['indices']).reshape(-1,3)))
         for child in node.get('children',[]): visit(child,mat)
     for node in model['scenes'][0]['nodes']: visit(node,np.eye(4))
+    return parts, atlas
+
+
+def project_model(path, center, pixels):
+    parts, atlas = read_model(path)
     # Near top-down view, toward the physical thumb surfaces.
     eye = np.array([.22 if path.stem=='left' else -.22,.94,.34]);eye /= np.linalg.norm(eye)
     right=np.cross([0,0,-1],eye);right/=np.linalg.norm(right)
