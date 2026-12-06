@@ -1,4 +1,4 @@
-"""Convert the two pinned WebXR Touch Plus GLBs to Unity OBJ and an always-visible HUD silhouette.
+"""Convert the two pinned WebXR Touch Plus GLBs to Unity OBJ and reference silhouettes.
 Usage: python3 tools/mountain/bake_controllers.py FOLDER_WITH_left.glb_AND_right.glb
 The model source revision and MIT licence are in Assets/_AirBridge/UI/TouchGuide/Source.txt.
 """
@@ -17,6 +17,7 @@ for side in ('left','right'):
     with (target/(side.title()+'Touch.obj')).open('w') as file:
         offset=1
         for name,points,tex,faces in parts:
+            file.write(f'g {name}\n')
             for x,y,z in points: file.write(f'v {-x:.5f} {y:.5f} {-z:.5f}\n')
             for u,v in tex: file.write(f'vt {u:.5f} {1-v:.5f}\n')
             for face in faces: file.write('f '+' '.join(f'{i+offset}/{i+offset}' for i in face)+'\n')

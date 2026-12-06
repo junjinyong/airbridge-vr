@@ -52,6 +52,12 @@ namespace AirBridge.Mission
             ResetFlight();
         }
 
+        public void ResetMission()
+        {
+            RunNumber=0;
+            ResetFlight();
+        }
+
         public void ResetFlight()
         {
             controller.Running=false;

@@ -8,7 +8,8 @@ AirBridge trains emergency-supply delivery in playable increments. The course PD
 
 - Keep the player in the role of the drone operator. A 119 dispatcher gives a predefined order, the operator delivers one sealed kit and watches the resident collect it. The console interaction marks the handoff to piloting.
 - Use the same mountain pass, weather zones, flock and transmission crossing on each sortie so peers can repeat the exercise. Both the world guide and chart lead only to the village. The pilot must use the road, red roof and waving resident to identify the yard.
-- Keep a visible controller reference and one immediate objective on the HUD. On Quest the right controller points at ground objects independently of head direction. Direct first/chase flight preserves HMD local tracking with a yaw-stabilized origin. [Exhibition scenario](scenarios/mountain-dispatch.md)
+- On foot, show the tracked Quest controllers and attach hints to the relevant hand. The receiver replaces the right model during dispatch. In flight, show the drone transmitter and recall its controls with left Y. Desktop displays the corresponding key. Use one immediate objective on the HUD. On Quest the right controller points at ground objects independently of head direction. Direct first/chase flight preserves HMD local tracking with a yaw-stabilized origin. [Exhibition scenario](scenarios/mountain-dispatch.md)
+- Print permanent room lettering on world surfaces so it reads as part of the operations center and obeys occlusion. Keep live instructions on the monitor, the controller cues and the HUD.
 
 ## Standalone flight and selectable practice
 
@@ -30,4 +31,4 @@ Ground site assets with slight burial, upright buildings and slope-following pad
 
 ## Documentation and sharing
 
-Keep project-wide agent rules and the document index in English in [AGENTS.md](../../AGENTS.md). Contributor guides may use Korean and English. Keep design rationale here, run instructions in the development guide and test evidence in status. Share source, required baked assets with their metadata, package pins and portable tools. Personal configuration, credentials, build output and diagnostics stay local. [Sharing guide](development.md#git에-공유하는-것과-각자의-환경)
+Keep project-wide agent rules and the document index in English. Contributor guides may use Korean and English. Keep design rationale here, run instructions in the development guide, verification by version in status and request coverage in the requirements review. Share source, required baked assets with their metadata, package pins and portable tools. Personal configuration, credentials, build output and diagnostics stay local. [Agent index](../../AGENTS.md) · [Sharing guide](development.md#git에-공유하는-것과-각자의-환경)

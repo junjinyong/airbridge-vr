@@ -1,49 +1,42 @@
 # AirBridge
 
-AirBridge는 **119 드론 오퍼레이터가 산간 마을에 응급 물자를 배송하는 과정**을 연습하는 Meta Quest 3용 VR 교육 프로젝트입니다. 노트북에서도 같은 임무를 플레이할 수 있습니다. 서울대학교 *VR/AR의 개론 및 실습 (001)*, 2026년 2학기 팀 프로젝트입니다.
+가상의 솔개마을에 응급 물자가 필요하다는 신고가 119에 접수됩니다. 여러분은 **119 드론 오퍼레이터**가 되어 상황실 지령을 듣고, 지정된 키트를 드론에 실어 산 너머 마을에 배송합니다.
 
-## 솔개마을에서 하는 일
+AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험에 대응하고, 현장 단서로 착륙지를 판단하는 과정**을 연습하도록 만든 VR 교육 프로토타입입니다. Quest 3에서는 고개를 돌려 주변을 살피면서 손으로 물체를 가리켜 선택할 수 있습니다. 노트북에서도 같은 배송 임무를 체험할 수 있습니다.
 
-| 구간 | 훈련자가 하는 일 |
-| --- | --- |
-| 지령과 출격 준비 | 운용센터에서 119 상황실의 전화를 받고 밀봉 의약품 키트 한 개를 골라 드론에 싣습니다. 조종석으로 돌아가 비행을 시작합니다. |
-| 산길 비행과 수색 | 비와 안개, 횡풍, 새떼, 송전선을 고려해 조종합니다. 빨간 안내선은 마을 입구까지만 이어집니다. 이후에는 도로 옆 빨간 지붕과 손 흔드는 주민을 찾아 마당에 천천히 착륙합니다. |
-| 수령 확인 | 착륙한 기체에서 주민이 키트를 꺼내 집 안으로 가져가는 모습을 지켜봅니다. 주민이 현관 안에 들어가면 임무가 끝납니다. |
+서울대학교 *VR/AR의 개론 및 실습 (001)* · 2026년 2학기 팀 프로젝트
 
-현재 연습의 초점은 지령 이해, 비행 판단과 안전 착륙입니다. 물품 중량에 따른 비행·배터리 변화, 혼합 적재, 전문가 검토를 거친 응급처치 안내는 후속 범위입니다. [훈련 시나리오](docs/project/scenarios/mountain-dispatch.md) · [구현·검증 현황](docs/project/status.md)
+## 한 판의 흐름
 
-## 처음 실행하기
+1. **지령을 듣고 출격을 준비합니다.** `DISPATCH` 책상의 수화기를 들어 상황실이 지정한 의약품 키트를 확인합니다. `119 MEDICAL SUPPLIES` 선반에서 키트를 골라 드론에 싣고, `PILOT CONSOLE`에서 기체의 실시간 영상을 확인한 뒤 시동합니다.
+2. **산길을 비행하고 목적지를 찾습니다.** 비·안개와 횡풍에 대응하고 새떼와 송전선을 피해 갑니다. 빨간 안내선은 마을에 들어서면 사라집니다. 도로 옆 빨간 지붕과 손을 흔드는 주민을 함께 찾아, 지상고와 하강 속도를 보며 마당에 천천히 착륙합니다.
+3. **수령까지 확인합니다.** 주민이 드론에서 키트를 꺼내 집 안으로 들어가면 배송이 완료됩니다. 비행에 실패하면 키트를 실은 상태로 조종석에서 다시 출발할 수 있습니다.
 
-1. [저장소](https://github.com/junjinyong/airbridge-vr)를 clone합니다. PR을 검토할 때는 해당 작업 브랜치를 선택합니다.
-2. Unity Hub에서 **6000.3.24f1 LTS**를 설치하고 **Add project from disk**로 저장소 루트를 엽니다. 첫 패키지 복원과 컴파일이 끝날 때까지 기다립니다. 씬과 에셋은 저장소에 들어 있습니다. [공유 Editor 버전](ProjectSettings/ProjectVersion.txt)
-3. **AirBridge → Rescue Mission → Open Full Demo → Play**를 누르고 **Game** 뷰를 클릭합니다. **Enter**로 시작해 수화기를 겨냥하고 왼쪽 클릭하면 지령을 듣습니다. 선반의 키트, 드론, 조종석 순으로 상호작용한 뒤 **Enter**로 모터를 시동하고 **E**로 이륙합니다.
-4. **Quest 3**에서는 같은 Editor의 Android Build Support, SDK·NDK와 OpenJDK 모듈을 설치합니다. **AirBridge → Rescue Mission → Build Quest APK**로 빌드해 헤드셋에 설치합니다. *Mountain delivery*가 보이면 **왼쪽 X**로 시작하고, **오른손으로 가리켜 트리거**를 누릅니다. [설치·실행](docs/project/development.md#quest-검증-시점과-연결) · [비행 조작표](docs/project/development.md#구조-임무-데모)
+훈련 목표와 시연에서 보여줄 행동은 시나리오에 정리되어 있습니다. [솔개마을 시나리오](docs/project/scenarios/mountain-dispatch.md) · [수업 과제 안내](docs/course/project.pdf)
 
-## 어떤 씬을 열까?
+## 데모 실행과 조작
 
-씬은 `Assets/_AirBridge/Scenes/`에 있습니다.
+- **Quest 3** — 설치된 **AirBridge Workflow Demo**를 라이브러리의 **알 수 없는 출처**에서 엽니다. **Mountain delivery** 화면이 나오면 왼쪽 **X**로 시작합니다. [APK 빌드·설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
+- **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면을 클릭하고 **Enter**로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
 
-| 씬 | 용도 |
-| --- | --- |
-| `RescueMission` | 기본 시연. 솔개마을 고정 지령부터 주민 수령까지 한 씬에서 진행합니다. |
-| `RescuePractice` | 인제 배경의 선택형 연습. 신고·경로·현장 인계를 조합하거나 특정 구간을 따로 연습합니다. [선택과 편집](docs/project/scenarios/README.md) |
-| `Part2Flight` | 병원에서 이륙해 농가 옆에 착륙하는 824 m 독립 물리 비행입니다. [비행 조작과 성공 조건](docs/project/development.md#part-2-비행-데모) |
-| `GangwonMap` | 인제읍 2×2 km의 OSM·고도 데이터와 타일 로딩을 관찰합니다. [지도 조작](docs/project/development.md#강원도-지도-데모) |
-| `WorkflowDemo` / `AssetReview` | 각각 기본 도형으로 입력·실행을 확인하는 씬과 PC에서 모델의 크기·외형을 비교하는 씬입니다. [에셋 비교](docs/project/asset-review.md) |
+| 동작 | Quest 3 | 노트북 |
+| --- | --- | --- |
+| 임무 시작·조종석에서 시동 | 왼쪽 X | Enter |
+| 걸어서 이동·둘러보기 | 왼쪽 스틱 이동, 오른쪽 스틱 좌우 회전, 고개 돌리기 | WASD, 마우스 |
+| 수화기·키트·드론·조종석 선택 | 오른손으로 가리켜 오른쪽 트리거 | 화면 중앙 십자선을 맞추고 왼쪽 클릭 |
+| 비행 이동·회전·높이 | 왼쪽 스틱 이동, 오른쪽 스틱 좌우 회전·상하 상승과 하강 | WASD 이동, ←/→ 회전, E 상승·Q 하강 |
+| 정밀 비행·제동 | 왼쪽 그립 / 오른쪽 그립 | 왼쪽 Shift / Space |
+| 카메라·조작 도움말 | 고개로 둘러보기, 오른쪽 B로 1·3인칭 전환, 왼쪽 Y를 누르고 있으면 도움말 | ↑/↓ 상하 시야, C로 1·3인칭 전환, H를 누르고 있으면 도움말 |
+| 비행 실패 후 재시도 | 오른쪽 A | R |
 
-## 팀에서 작업할 때
+## 함께 개발할 때
 
-일상 개발은 노트북에서 진행하고, 큰 변경과 최종 시연 전에는 Quest에서 확인합니다. Codex CLI에 자연어로 요청하면 에이전트가 공식 Unity CLI와 Pipeline으로 Editor를 조작합니다. 팀원은 같은 프로젝트를 Unity에서 직접 열어 검토할 수 있습니다. Play 중인 사람이 있으면 편집·테스트 차례를 먼저 맞춥니다. [개발 안내](docs/project/development.md#codex-cli와-unity-cli의-역할)
+**현재 범위** — 기본 시연 `RescueMission`은 지령부터 주민 수령까지 한 판으로 이어지며, 노트북과 Quest 3에서 시연을 확인했습니다. `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md) · [구현과 버전별 검증](docs/project/status.md)
 
-새 작업은 최신 `main`에서 짧은 브랜치로 시작합니다. 리뷰할 때 관련 코드·에셋·테스트·문서를 함께 push하고, merge가 확인되면 완료된 브랜치를 정리합니다. [GitHub 협업](docs/project/development.md#github-협업)
+**후속 과제** — 혼합 적재, 무게에 따른 비행 변화, 배터리 관리와 검토된 응급처치 안내는 계획에 남아 있습니다. 최종 시연 전에는 강의실 환경에서 화면 공유를 리허설하고 Quest에서 비행 중 성능을 확인합니다. [요구사항 점검표](docs/project/requirements-review.md) · [검증 계획](docs/project/status.md#next-work)
 
-| 위치 | 무엇을 찾을 수 있나 |
-| --- | --- |
-| `Assets/_AirBridge/`, `Assets/XR/` | 런타임·Editor 코드, 공유 씬·에셋·테스트, XR 설정. [파일별 역할](docs/project/architecture.md) |
-| `Packages/`, `ProjectSettings/` | 팀이 함께 쓰는 패키지 버전, 플랫폼과 빌드 설정 |
-| `tools/mountain/`, `tools/geodata/`, `data/` | 솔개마을 지형·컨트롤러 제작과 인제 원자료 변환. [지도 설계](docs/project/geodata.md) · [데이터와 출처](data/README.md) |
-| `tools/flight/`, `tools/rural/`, `tools/assets/`, `tools/workflow/` | 비행·연습 씬과 에셋 제작, 개발 시간 측정. [측정 방법](docs/project/workflow-profiling.md) |
-| `docs/project/`, `docs/course/` | [설계 결정](docs/project/decisions.md), [비행 계획](docs/project/part2-plan.md), [수행계획서](docs/project/proposal.pdf), [공식 과제 요건](docs/course/project.pdf) |
-| `Artifacts/` | 각자 생성하는 APK·로그·캡처·측정 결과. Git 공유 범위는 [개발 안내](docs/project/development.md#git에-공유하는-것과-각자의-환경)에 있습니다. |
+1. 최신 `main`에서 짧은 작업 브랜치를 만들고 저장된 씬에서 시작합니다. 팀원은 Unity Editor에서 직접 작업하거나, Codex에 자연어로 요청해 공식 Unity CLI와 Pipeline으로 같은 Editor를 조작할 수 있습니다. 누군가 플레이 중이면 편집·재실행 전에 조작 순서를 맞춥니다.
+2. 노트북에서 변경을 확인하고, 큰 변경이나 최종 시연 전에는 Quest에서도 확인합니다. 코드·씬·필수 에셋과 `.meta`를 함께 공유합니다. SDK·계정과 `Artifacts/`의 APK·영상·로그는 각자 관리합니다.
+3. PR에 확인한 씬과 결과를 적고, Quest에서 확인했다면 사용한 APK 버전도 적습니다. 병합을 확인한 뒤 완료된 브랜치를 정리합니다. [개발 흐름과 Git 공유 기준](docs/project/development.md#github-협업)
 
-에이전트용 영어 지침과 문서 인덱스는 [AGENTS.md](AGENTS.md)에 있습니다.
+기능을 고칠 파일을 찾을 때는 구조 문서, 시나리오를 바꿀 때는 시나리오 모음, 에이전트와 작업할 때는 팀 지침부터 확인하세요. [씬과 코드 구조](docs/project/architecture.md) · [시나리오 모음](docs/project/scenarios/README.md) · [에이전트 지침](AGENTS.md)

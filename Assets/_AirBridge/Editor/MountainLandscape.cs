@@ -211,8 +211,6 @@ namespace AirBridge.Editor
                 Box(room,"Power lamp",new Vector3(-5.20f,.28f+n*.265f,-4.183f),new Vector3(.052f,.042f,.024f),lamp);
             }
             Box(room,"Operations board",new Vector3(-1.5f,2.05f,-5.34f),new Vector3(6.2f,1.8f,.08f),steel);
-            Sign(room,"119   /   AIR OPERATIONS",new Vector3(-1.5f,2.2f,-5.275f),.050f,Color.white,180);
-            Sign(room,"SOLGAE MOUNTAIN DISTRICT",new Vector3(-1.5f,1.7f,-5.275f),.030f,new Color(.64f,.88f,.77f),180);
             Box(room,"Shelf nameplate",new Vector3(-3.82f,1.54f,3.63f),new Vector3(3.57f,.38f,.05f),steel);
             Sign(room,"119    MEDICAL SUPPLIES",new Vector3(-3.82f,1.54f,3.59f),.043f,Color.white);
             var runway=Group(room,"Launch apron");
@@ -276,6 +274,7 @@ namespace AirBridge.Editor
             MergeSurfaces(shell,"Roadside home");
             var pad=Box(village,"Gravel receiving yard",G(100,202,.02f),new Vector3(9,.11f,8.8f),gravel,true);
             course.flight.destinationSurface=pad.GetComponent<BoxCollider>();
+            DressReceivingYard(pad,course.flight.heightfield);
             course.flight.destination=Group(village,"Yard touchdown",G(100,202,.075f));
             var homes=new[]{new Vector2(-7,174),new Vector2(-9,191),new Vector2(20,218),new Vector2(49,231),
                 new Vector2(67,245),new Vector2(122,252),new Vector2(53,179),new Vector2(-8,234)};

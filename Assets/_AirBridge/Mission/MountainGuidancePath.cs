@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
-    /// <summary>A smooth visual path through the authored pass, with a short lead-in from the aircraft.</summary>
+    /// <summary>A smooth visual path through the authored pass, anchored to the terrain.</summary>
     internal sealed class MountainGuidancePath
     {
         private const int SamplesPerLeg = 12;
@@ -78,26 +78,10 @@ namespace AirBridge.Mission
         public void Draw(Vector3 aircraft)
         {
             float end = distances[^1];
-            float joinAt = Mathf.Min(end, NearestStation(aircraft) + 36f);
-            Vector3 join = PointAt(joinAt);
-            Vector3 tangent = (join - PointAt(joinAt - 1f)).normalized;
-            float lead = Vector3.Distance(aircraft, join);
-            // One control point on the route tangent keeps the visible lead-in from doubling back in the pilot's view.
-            float handle = Mathf.Min(21f, .5f * Mathf.Min(lead, end - joinAt));
-            Vector3 control = join - tangent * handle;
-            float length = lead + (end - joinAt);
-            // Begin outside the cockpit. Yawing the aircraft in place leaves the route anchored to the pass.
-            float near = Mathf.Min(8f, length * .2f);
+            float near = NearestStation(aircraft) + 7f;
+            if (end - near < 12f) { line.positionCount = 0; return; }
             for (int i = 0; i < visible.Length; i++)
-            {
-                float d = Mathf.Lerp(near, length, i / (float)(visible.Length - 1));
-                if (d < lead)
-                {
-                    float t = d / lead;
-                    visible[i] = Vector3.Lerp(Vector3.Lerp(aircraft, control, t), Vector3.Lerp(control, join, t), t);
-                }
-                else visible[i] = PointAt(joinAt + d - lead);
-            }
+                visible[i] = PointAt(Mathf.Lerp(near, end, i / (float)(visible.Length - 1)));
             visible[^1] = route[^1];
             line.positionCount = visible.Length;
             line.SetPositions(visible);

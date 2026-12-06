@@ -19,6 +19,7 @@ namespace AirBridge.Mission
         [SerializeField] private Transform hospitalSpawn, phone, station;
         [SerializeField] private GameObject dockedHandset, carriedHandset;
         [SerializeField] private AudioSource callAudio;
+        private float phoneVolume;
         [SerializeField] private RescueSupply[] supplies;
         [SerializeField] private RescueArrival[] arrivals;
 
@@ -49,9 +50,11 @@ namespace AirBridge.Mission
         public string RouteClue => Route.clue;
         public string HandoverClue => Handover.clue;
         public string ReportSubtitle { get; private set; }
+        public Transform PilotStation => station;
         public string Feedback { get; private set; }
         public int MenuRow { get; private set; }
         public Vector3 CallerPosition => (arrival ?? arrivals[0]).caller.position;
+        public bool HoldingHandset => Phase is RescuePhase.ListenToReport or RescuePhase.ConfirmReport;
         public GameObject InHand => Phase switch
         {
             RescuePhase.ListenToReport or RescuePhase.ConfirmReport => carriedHandset,
@@ -61,6 +64,7 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            phoneVolume = callAudio.volume;
             foreach (var item in supplies) item.shelfItem.SetActive(false);
         }
 
@@ -79,10 +83,15 @@ namespace AirBridge.Mission
                 ApplyPreset(catalog.Missions[presetIndex]);
             }
             ResetDeliveryFeedback();
+            loaded = 0;
+            receiverConfirmed = false;
+            arrival = null;
+            supply = null;
+            if (mountain) player.ResetMissionView();
             dockedHandset.SetActive(true);
             foreach (var item in supplies) item.shelfItem.SetActive(false);
-            flight.ResetFlight();
-            if (mountain) mountain.ResetCourse();
+            if (mountain) { flight.ResetMission(); mountain.ResetCourse(); }
+            else flight.ResetFlight();
             Phase = RescuePhase.ChooseExercise;
             MenuRow = 0;
             LookAtHospital(phone);
@@ -137,7 +146,7 @@ namespace AirBridge.Mission
         {
             ResetDeliveryFeedback();
             receiverConfirmed = false;
-            if (mountain) mountain.ResetCourse();
+            if (mountain) { mountain.ResetCourse(); player.ResetMissionView(); }
             supply = Array.Find(supplies, item => item.id == Dispatch.cargo);
             arrival = Array.Find(arrivals, site => site.id == Route.id);
             foreach (var site in arrivals)
@@ -151,7 +160,7 @@ namespace AirBridge.Mission
             flight.destination = arrival.destination;
             flight.destinationSurface = arrival.surface;
             flight.loadedItems = new[] { $"{supply.label} ×{Dispatch.quantity}" };
-            flight.ResetFlight();
+            if (mountain) flight.ResetMission(); else flight.ResetFlight();
             dockedHandset.SetActive(true);
 
             if (practice == 2)
@@ -187,6 +196,7 @@ namespace AirBridge.Mission
             if (mountain && Phase == RescuePhase.ReadyToFly)
             {
                 Phase = RescuePhase.PilotBriefing;
+                player.FaceConsole(station);
                 return true;
             }
             if (Phase != (mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly)) return false;
@@ -208,7 +218,8 @@ namespace AirBridge.Mission
             if (mountain) mountain.ResetSortie();
             Phase = mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly;
             if (practice == 2) return BeginFlight();
-            LookAtHospital(station);
+            if (mountain) player.FaceConsole(station);
+            else LookAtHospital(station);
             return true;
         }
 
@@ -275,6 +286,8 @@ namespace AirBridge.Mission
                 return Handover.interaction == "Caller" ? "Hand supplies to the caller" : "Ask where to leave the supplies";
             return null;
         }
+
+        public bool IsRequestedSupply(Transform hit) => hit && hit.IsChildOf(supply.shelfItem.transform);
 
         public string ResultSummary => mountain ? $"Sealed kit received  /  Flight {flight.Elapsed:0} s" : practice switch
         {
@@ -377,6 +390,7 @@ namespace AirBridge.Mission
             yield return Speak("handover-" + Handover.id, Handover.opening);
             dockedHandset.SetActive(true);
             ReportSubtitle = null;
+            callAudio.volume = phoneVolume;
             Phase = RescuePhase.CollectSupply;
             audioSequence = null;
         }
@@ -390,11 +404,19 @@ namespace AirBridge.Mission
             yield return new WaitForSecondsRealtime(callAudio.clip.length + .15f);
         }
 
+        public void SetHandsetDistance(float meters)
+        {
+            // Keep the briefing intelligible at arm's length and reach full volume at either ear.
+            float away = Mathf.InverseLerp(.15f, .72f, meters);
+            callAudio.volume = phoneVolume * Mathf.SmoothStep(1f, .35f, away);
+        }
+
         private void StopAudio()
         {
             if (audioSequence != null) StopCoroutine(audioSequence);
             audioSequence = null;
             callAudio.Stop();
+            callAudio.volume = phoneVolume;
             callAudio.loop = false;
             callAudio.spatialBlend = 1;
         }

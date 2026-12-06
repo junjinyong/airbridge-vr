@@ -23,11 +23,19 @@ namespace AirBridge.VR
         private bool originalCursor;
         private bool ownsDesktopCursor;
         private float originalEyeOffset;
+        private float eyeHeight = DesktopEyeHeight;
+        private Vector3 trackingOffset;
+        private bool awaitingHead, faceScreen;
+        private Quaternion seatedAlignment = Quaternion.identity;
+        private float entryYaw;
         private bool menuAxisHeld;
         private GameObject visibleCarry;
 
         public TrackedRescueControllers hands;
+        public AirBridge.UI.PilotStationLink StationLink { private get; set; }
         public string TargetPrompt { get; private set; }
+        public bool CanAdvanceSelection { get; private set; }
+        public bool Connecting => StationLink && StationLink.Linking;
         private Camera Eyes => presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
 
         private void Awake()
@@ -55,7 +63,7 @@ namespace AirBridge.VR
             return action;
         }
 
-        public void Enter(Vector3 position, float yaw, Vector3? lookAt = null)
+        public void Enter(Vector3 position, float yaw, Vector3? lookAt = null, float height = DesktopEyeHeight, bool centerScreen = false)
         {
             if (!presentation.IsQuest && !ownsDesktopCursor)
             {
@@ -70,11 +78,18 @@ namespace AirBridge.VR
             foreach (var renderer in flightView.visual.GetComponentsInChildren<Renderer>())
                 renderer.shadowCastingMode = ShadowCastingMode.On;
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action.Enable();
-            heading = yaw;
+            heading = entryYaw = yaw;
+            eyeHeight = height;
+            faceScreen = centerScreen;
+            seatedAlignment = Quaternion.identity;
+            trackingOffset = Vector3.zero;
+            TargetPrompt = null;
+            CanAdvanceSelection = false;
+            if (hands) hands.SetOnFoot(true);
             pitch = 0;
             if (lookAt is Vector3 target && !presentation.IsQuest)
             {
-                Vector3 direction = target - (position + Vector3.up * DesktopEyeHeight);
+                Vector3 direction = target - (position + Vector3.up * eyeHeight);
                 float horizontal = Vector3.ProjectOnPlane(direction, Vector3.up).magnitude;
                 pitch = Mathf.Clamp(-Mathf.Atan2(direction.y, horizontal) * Mathf.Rad2Deg, -72, 72);
             }
@@ -84,20 +99,60 @@ namespace AirBridge.VR
             body.enabled = true;
             stickTurned = false;
             menuAxisHeld = true;
-            if (presentation.IsQuest) presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = 1.64f;
+            if (presentation.IsQuest)
+            {
+                presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
+                if (scenario.mountain) AlignTrackedEye();
+                awaitingHead = scenario.mountain && !HeadTracked();
+            }
             else if (Application.isFocused) LockCursor();
             UpdateCamera();
+        }
+
+        private static bool HeadTracked()
+        {
+            var head = InputSystem.GetDevice<UnityEngine.InputSystem.XR.XRHMD>();
+            return head != null && head.isTracked.isPressed;
+        }
+
+        private void AlignTrackedEye()
+        {
+            Transform origin = presentation.questOrigin.transform;
+            Vector3 relative = origin.InverseTransformPoint(Eyes.transform.position);
+            Vector3 forward = origin.InverseTransformDirection(Eyes.transform.forward);
+            float headYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            heading = entryYaw - headYaw;
+            if (faceScreen)
+            {
+                // The operator often looks down at the chair to select it. Align once during the handoff.
+                float headPitch = -Mathf.Asin(Mathf.Clamp(forward.normalized.y,-1,1))*Mathf.Rad2Deg;
+                seatedAlignment = Quaternion.Euler(0,headYaw,0) * Quaternion.Inverse(Quaternion.Euler(headPitch,headYaw,0));
+            }
+            trackingOffset = Vector3.up * eyeHeight - seatedAlignment * relative;
+        }
+
+        public void ResetMissionView() => flightView.ResetMissionView();
+
+        public void FaceConsole(Transform station)
+        {
+            var screen = station.Find("Console screen");
+            var cushion = station.Find("Pilot seat");
+            Vector3 seat = station.InverseTransformPoint(cushion.position);
+            Vector3 floor = station.TransformPoint(new Vector3(seat.x, .04f, seat.z + .06f));
+            Enter(floor, station.eulerAngles.y, screen.position, screen.position.y - floor.y, true);
+            body.enabled = false;
         }
 
         public void Exit()
         {
             walking = false;
-            if (hands) hands.HideRay();
+            if (hands) hands.SetOnFoot(false);
             body.enabled = false;
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action.Disable();
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
             TargetPrompt = null;
+            CanAdvanceSelection = false;
             if (presentation.IsQuest) presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
             flightView.ResetLook();
@@ -106,6 +161,12 @@ namespace AirBridge.VR
         private void Update()
         {
             if (!walking) return;
+            if (presentation.IsQuest && awaitingHead && HeadTracked())
+            {
+                AlignTrackedEye();
+                awaitingHead = false;
+                UpdateCamera();
+            }
             bool locked = presentation.IsQuest || Cursor.lockState == CursorLockMode.Locked;
             if (!presentation.IsQuest && !locked && interact.WasPressedThisFrame() && Application.isFocused)
             {
@@ -115,7 +176,11 @@ namespace AirBridge.VR
             if (scenario.Phase == RescuePhase.PilotBriefing)
             {
                 if (hands) hands.HideRay();
-                if (locked && confirm.WasPressedThisFrame()) scenario.BeginFlight();
+                if (locked && confirm.WasPressedThisFrame())
+                {
+                    if (StationLink) StationLink.Connect();
+                    else scenario.BeginFlight();
+                }
                 return;
             }
             if (scenario.Phase == RescuePhase.ChooseExercise)
@@ -125,6 +190,7 @@ namespace AirBridge.VR
                 return;
             }
 
+            if (!body.enabled) return;
             if (presentation.IsQuest)
             {
                 float axis = turn.ReadValue<float>();
@@ -155,7 +221,9 @@ namespace AirBridge.VR
             bool touched = hasRay && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide);
             Transform target = touched ? hit.transform : null;
             TargetPrompt = scenario.PromptFor(target);
-            if (useHand && hasRay && !observing) hands.DrawRay(ray, touched ? hit.distance : reach, TargetPrompt != null);
+            CanAdvanceSelection = TargetPrompt != null &&
+                (scenario.Phase != RescuePhase.CollectSupply || scenario.IsRequestedSupply(target));
+            if (useHand && touched && !observing && TargetPrompt != null) hands.DrawRay(ray, hit.distance, true);
             else if (hands) hands.HideRay();
             if (locked && hasRay && interact.WasPressedThisFrame()) scenario.Interact(target);
             if (scenario.Phase == RescuePhase.Complete)
@@ -183,9 +251,15 @@ namespace AirBridge.VR
         {
             var yaw = Quaternion.Euler(0, heading, 0);
             if (presentation.IsQuest)
-                presentation.questOrigin.transform.SetPositionAndRotation(transform.position, yaw);
+                presentation.questOrigin.transform.SetPositionAndRotation(transform.position + yaw * trackingOffset, yaw * seatedAlignment);
             else
-                Eyes.transform.SetPositionAndRotation(transform.position + Vector3.up * DesktopEyeHeight, Quaternion.Euler(pitch, heading, 0));
+                Eyes.transform.SetPositionAndRotation(transform.position + Vector3.up * eyeHeight, Quaternion.Euler(pitch, heading, 0));
+        }
+
+        private void LateUpdate()
+        {
+            if (!walking) return;
+            if (hands) hands.SetHandsetHeld(presentation.IsQuest && scenario.HoldingHandset);
             GameObject carry = scenario.InHand;
             if (visibleCarry != carry)
             {
@@ -193,11 +267,24 @@ namespace AirBridge.VR
                 visibleCarry = carry;
                 if (visibleCarry) visibleCarry.SetActive(true);
             }
-            if (visibleCarry && hands && presentation.IsQuest && hands.rightModel.gameObject.activeSelf)
-                visibleCarry.transform.SetPositionAndRotation(hands.rightModel.position, hands.rightModel.rotation);
+            if (visibleCarry && hands && hands.TryRightGrip(out var grip))
+            {
+                visibleCarry.transform.SetPositionAndRotation(grip.position, grip.rotation);
+                if (scenario.HoldingHandset)
+                {
+                    Transform head = Eyes.transform;
+                    Vector3 earOffset = head.right * .085f;
+                    float distance = Mathf.Min(Vector3.Distance(grip.position, head.position + earOffset),
+                        Vector3.Distance(grip.position, head.position - earOffset));
+                    scenario.SetHandsetDistance(distance);
+                }
+            }
             else if (visibleCarry)
+            {
                 visibleCarry.transform.SetPositionAndRotation(
                     Eyes.transform.TransformPoint(new Vector3(.34f, -.29f, .7f)), Eyes.transform.rotation);
+                if (scenario.HoldingHandset) scenario.SetHandsetDistance(0);
+            }
         }
 
         private static void LockCursor() { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }

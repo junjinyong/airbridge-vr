@@ -15,15 +15,16 @@ For academic constraints use the course PDFs; for actual behavior use code/tests
 | Document | Audience / language | Read before |
 | --- | --- | --- |
 | [README](README.md) | Contributors / Korean-English | Explaining the project or a first run |
-| [Development guide](docs/project/development.md) | Contributors / Korean-English | Setup, Editor automation, tests/builds, Git workflow, onboarding, or troubleshooting; use the applicable sections |
+| [Development guide](docs/project/development.md) | Contributors / Korean-English | Setup, Editor automation, tests/builds, [Quest casting and recording](docs/project/development.md#quest-시연-화면과-녹화), Git workflow, onboarding, or troubleshooting; use the applicable sections |
 | [Architecture](docs/project/architecture.md) | Agents/maintainers / English | Adding modules, changing dependencies/component boundaries, build composition, or asset ownership |
 | [Asset review](docs/project/asset-review.md) | Contributors / Korean-English | Running the visual asset trial or changing candidates, preview controls, import assumptions, or licences |
 | [Decisions](docs/project/decisions.md) | Agents/maintainers / English | Proposing/revising design or workflow choices |
 | [Status](docs/project/status.md) | Agents/maintainers / English | Planning implementation or reporting capability, validation, or integration milestones; Git supplies current commit/branch facts |
+| [Requirements review](docs/project/requirements-review.md) | Team / Korean | Adding or revising feedback, checking coverage across scenes, or updating an item's implementation or verification |
 | [Part 2 plan](docs/project/part2-plan.md) | Agents/maintainers / English | Implementing/planning flight, launch/destination sites, HUD, arrival/retry, or Part 1/3 and camera boundaries |
 | [Exhibition mission](docs/project/scenarios/mountain-dispatch.md) | Team / Korean-English | Changing the fixed operator role, weather/obstacles, village search or witnessed receipt |
 | [Scenario guide](docs/project/scenarios/README.md) | Team / Korean-English | Authoring dispatch, routes, handover, voice, presets or selectable practice content |
-| [Geodata design](docs/project/geodata.md) | Agents/maintainers / English | Changing map data, coordinates, generation, loading, geographic assumptions, or grounding/relocating flight sites |
+| [Geodata design](docs/project/geodata.md) | Agents/maintainers / English | Changing map data, loading, [Solgae scene and art authoring](docs/project/geodata.md#solgae-mountain-exhibition-course), or grounding and relocating flight sites |
 | [Data guide](data/README.md) | Contributors / Korean-English | Downloading, converting, or regenerating geographic data |
 | [Data notices](data/NOTICE.md), [art notices](Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md), [flight controller notice](Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md) | Redistributors/maintainers / English | Using or redistributing geographic inputs, third-party art or code, builds, or captures |
 | [Workflow profiling](docs/project/workflow-profiling.md) | Contributors / Korean-English | Measuring/diagnosing development latency; substantial Unity work uses its command-timing procedure |
@@ -44,7 +45,7 @@ Preserve original reference materials. Mark proposed requirements explicitly unt
 
 ## Unity implementation and verification
 
-- Open the repository root as the existing Unity project. The saved `Assets/_AirBridge/Scenes/RescueMission.unity` is the exhibition entry. `RescuePractice` and `Part2Flight` are separate entries. Normal play uses the checked-in art and scenes. Use bootstrap tools only for deliberate authoring. `Rebuild Mountain Course` replaces the exhibition scene. Preserve GUIDs and coordinate edits before running it.
+- Open the repository root as the existing Unity project. The saved `Assets/_AirBridge/Scenes/RescueMission.unity` is the exhibition entry. `RescuePractice` and `Part2Flight` are separate entries. Normal Play uses the checked-in art and scenes. Use the scoped authoring commands in the geodata guide for signage, pasture or yard updates. `Rebuild Mountain Course` replaces the exhibition scene, so preserve GUIDs and coordinate edits before running it.
 - Read `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json` and the lockfile for the shared environment. Do not change pins/settings to fit one developer's installation; coordinate team-impacting changes. CLI installation, project packages, a live connection, compilation, runtime behavior, and device validation are separate facts.
 - Keep owned content under `Assets/_AirBridge/` with Core, Environment, Drone, VR, Mission, UI, Scenes, Editor and Tests responsibilities described in architecture. These are intended boundaries, not proof every module exists. `Assets/XR/` is package-generated shared configuration. Preserve existing public interfaces unless a change is justified and coordinated; avoid unrelated cross-feature coupling/settings changes and design graphics/simulation within Quest constraints.
 - Preserve `.meta`/GUID references and Force Text serialization; do not casually regenerate/delete metadata or hand-edit complex scene/prefab YAML. Use supported Editor commands/APIs, coordinate shared scenes, and keep scenes/prefabs modular and Editor code separate from runtime. Explain required dependencies and scene/prefab setup.
@@ -75,6 +76,7 @@ Preserve original reference materials. Mark proposed requirements explicitly unt
 
 ## Documentation and completion
 
+- When a request, its implementation, or its verification changes, update the affected entries in the requirements review as part of that work. Follow the review's upkeep notes to preserve item IDs and the scope of the evidence.
 - Write agent instructions, architecture, decisions, status and extracted agent-only guidance in English. Contributor guides may use Korean/English; reading one as an agent does not change its audience. Speak to users in their preferred language. Preserve identifiers, paths, commands, UI labels, quotations and original references when translation changes meaning.
 - Keep essential project-wide rules and this index in one readable root file. Put conditional detail in the appropriate existing document, moving rather than duplicating instructions. For any new/extracted document, index a relative link, purpose, audience/language and explicit reading trigger; open it when applicable. Check links and behavioral coverage after reorganization. The default instruction budget must fit without requiring teammates to raise personal limits.
 - During documentation reviews, check source/evidence accuracy, contributor usability, essential rationale/safeguards, duplication/ownership, links/language and local-state boundaries. Remove or compress history with no current decision or reproduction value; retain provenance, validation limits and lessons that prevent repeated mistakes. Git history owns completed PR/setup chronology; ignored Artifacts owns raw diagnostics.

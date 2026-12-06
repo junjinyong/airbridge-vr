@@ -1,6 +1,6 @@
 # AssetReview 모델 비교
 
-`Assets/_AirBridge/Scenes/AssetReview.unity`는 팀이 드론·AED·주택·도로·캐릭터를 같은 축척에서 비교하는 PC 전용 씬입니다. 저장된 씬을 열고 **Play → Game 뷰 클릭**으로 시작합니다. 실제 배송을 시연할 때는 `RescueMission`을 엽니다. [씬 안내](../../README.md#어떤-씬을-열까)
+`Assets/_AirBridge/Scenes/AssetReview.unity`는 팀이 드론·AED·주택·도로·캐릭터를 같은 축척에서 비교하는 PC 전용 씬입니다. 저장된 씬을 열고 **Play → Game 뷰 클릭**으로 시작합니다. 실제 배송을 시연할 때는 `RescueMission`을 엽니다. [씬 안내](development.md#씬과-조작)
 
 ## 실행과 조작
 
@@ -26,6 +26,8 @@
 | Quaternius 캐릭터 | 비교 씬에는 팔을 내린 정적 자세가 있습니다. 인제 환자는 옷을 입고 누운 자세, 솔개마을 주민은 같은 원본 리그로 손짓·보행·키트 수령을 수행합니다. 수령 동작은 프로젝트에서 구현했습니다. |
 
 리뷰할 때는 비행 높이에서의 식별과 착륙 후 근거리 외형을 각각 확인하고, 어느 씬과 크기에서 관찰했는지 남겨주세요. PC 비교 결과와 실제 기기 검증은 [status](status.md#validation)에서 구분합니다.
+
+솔개마을의 Jersey 소와 인쇄 간판은 전시 씬에서 확인할 수 있습니다. 목장에서 근거리와 원거리 모습을 비교하고, 운용센터에서는 명판이 표면에 붙어 읽히고 앞의 물체에 가려지는지 봅니다. [솔개마을 에셋과 재생성](geodata.md#solgae-mountain-exhibition-course)
 
 ## 파일과 재현
 

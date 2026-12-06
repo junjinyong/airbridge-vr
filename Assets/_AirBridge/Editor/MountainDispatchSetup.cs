@@ -111,10 +111,12 @@ namespace AirBridge.Editor
             foreach(Transform child in presentation.hud.transform.Cast<Transform>().ToArray()) Object.DestroyImmediate(child.gameObject);
             BuildLandscape(world);
             BuildHazards(world,course);
+            SetWeatherArt(course);
             BuildControls(world,player,presentation);
+            DressOperatorCourse(course, false);
             var hud=presentation.hud.gameObject.AddComponent<MountainHud>();
             hud.course=course;hud.player=player;hud.presentation=presentation;hud.chartTexture=Asset<Texture2D>("ValleyChart.png");
-            hud.leftLegend=Asset<Texture2D>("LeftLegend.png");hud.rightLegend=Asset<Texture2D>("RightLegend.png");
+            hud.radioFace=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AirBridge/UI/PilotRadio.png");
             var scaler=presentation.hud.GetComponent<UnityEngine.UI.CanvasScaler>();
             scaler.uiScaleMode=UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=1;

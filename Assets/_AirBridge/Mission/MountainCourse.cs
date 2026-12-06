@@ -18,10 +18,11 @@ namespace AirBridge.Mission
         public RescueScenario scenario;
         public TextAsset briefing;
         public Transform village, doorway;
-        public float searchRadius = 65f;
+        public float searchRadius = 108f;
         public Vector3[] corridor;
         public LineRenderer guidance;
         public ParticleSystem rain;
+        public Material weatherSky;
         public MountainResident resident;
         public Transform[] birds;
         public GameObject loadedParcel, collectedParcel;
@@ -29,6 +30,10 @@ namespace AirBridge.Mission
         public bool Guiding => guidance.enabled;
         public float RainIntensity { get; private set; }
         public float Crosswind { get; private set; }
+        public float GustLoad { get; private set; }
+        private AirBridge.VR.FlightInput pilot;
+        private Renderer[] parcelRenderers;
+        private bool parcelHidden;
         public float VillageDistance => Vector2.Distance(Plan(flight.transform.position), Plan(village.position));
         public string Advisory { get; private set; }
         private Vector3[] birdHomes;
@@ -36,13 +41,28 @@ namespace AirBridge.Mission
         private MountainGuidancePath route;
         private bool collecting;
         private bool atPickup;
+        private float flockApproach;
         private Vector3 pickupStance;
+        private Material originalSky, activeSky;
+        private Light sun;
+        private float daylight;
+        private static readonly int Storm=Shader.PropertyToID("_Storm");
         private bool leftWithKit;
 
         public static Vector2 Plan(Vector3 position) => new Vector2(position.x,position.z);
 
         private void Awake()
         {
+            if (weatherSky)
+            {
+                originalSky=RenderSettings.skybox;
+                activeSky=new Material(weatherSky);
+                RenderSettings.skybox=activeSky;
+                foreach (var lamp in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (lamp.type==LightType.Directional) { sun=lamp; daylight=lamp.intensity; break; }
+            }
+            pilot = flight.GetComponentInChildren<AirBridge.VR.FlightInput>() ?? FindFirstObjectByType<AirBridge.VR.FlightInput>(FindObjectsInactive.Include);
+            parcelRenderers = loadedParcel.GetComponentsInChildren<Renderer>(true);
             route = new MountainGuidancePath(corridor, guidance);
             birdHomes = new Vector3[birds.Length];
             port = new Transform[birds.Length];
@@ -55,6 +75,21 @@ namespace AirBridge.Mission
             }
         }
 
+        private void LateUpdate()
+        {
+            SetParcelHidden(scenario.Phase == RescuePhase.Flying && !pilot.cameraView.IsThirdPerson);
+        }
+
+        private void SetParcelHidden(bool hidden)
+        {
+            if (hidden == parcelHidden) return;
+            parcelHidden = hidden;
+            foreach (var part in parcelRenderers)
+                if (part) part.forceRenderingOff = hidden; // The aircraft may unload before the course.
+        }
+
+        private void OnDisable() => SetParcelHidden(false);
+
         public void ResetCourse()
         {
             loadedParcel.SetActive(false);
@@ -65,7 +100,7 @@ namespace AirBridge.Mission
         {
             collecting = atPickup = leftWithKit = Searching = false;
             route.Draw(flight.launch.position);
-            Crosswind = RainIntensity = 0;
+            flockApproach = GustLoad = Crosswind = RainIntensity = 0;
             guidance.enabled = false;
             RestoreWeather();
             collectedParcel.SetActive(false);
@@ -75,12 +110,27 @@ namespace AirBridge.Mission
             Advisory = null;
         }
 
-        private static void RestoreWeather()
+        private void RestoreWeather()
         {
+            SetStormLight(0);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = .00155f;
             RenderSettings.fogColor = new Color(.63f,.73f,.76f);
+        }
+
+        private void SetStormLight(float intensity)
+        {
+            if (activeSky) activeSky.SetFloat(Storm,intensity);
+            if (sun) sun.intensity=daylight*Mathf.Lerp(1,.58f,intensity);
+        }
+
+        private void OnDestroy()
+        {
+            if (!activeSky) return;
+            if (RenderSettings.skybox==activeSky) RenderSettings.skybox=originalSky;
+            if (sun) sun.intensity=daylight;
+            Destroy(activeSky);
         }
 
         private void Update()
@@ -96,14 +146,16 @@ namespace AirBridge.Mission
             if (!Searching && VillageDistance <= searchRadius) Searching = true;
             guidance.enabled = !Searching;
             if (!Searching) route.Draw(pos);
+            else guidance.positionCount = 0;
             float z = pos.z;
             RainIntensity = Band(z, -232, -199, -118, -82);
-            Crosswind = Band(z, -116, -91, -34, -4) * (2.45f + .55f * Mathf.Sin(flight.Elapsed * 1.35f));
-            RenderSettings.fogDensity = Mathf.Lerp(.00155f,.016f,RainIntensity);
+            SetStormLight(RainIntensity);
+            Crosswind = Band(z, -116, -91, -34, -4) * (4.9f + 1.35f * Mathf.Sin(flight.Elapsed * 1.35f));
+            RenderSettings.fogDensity = Mathf.Lerp(.00155f,.021f,RainIntensity);
             RenderSettings.fogColor = Color.Lerp(new Color(.63f,.73f,.76f),new Color(.52f,.6f,.65f),RainIntensity);
             rain.transform.position = pos + Vector3.up * 9;
             var emission = rain.emission;
-            emission.rateOverTime = RainIntensity * 180;
+            emission.rateOverTime = RainIntensity * 290;
             if (RainIntensity > .02f && !rain.isPlaying) rain.Play();
             if (RainIntensity <= .02f && rain.isEmitting) rain.Stop();
             Advisory = Searching ? "VISUAL SEARCH" : z < -230 ? "DEPARTURE" :
@@ -117,19 +169,35 @@ namespace AirBridge.Mission
         private void FixedUpdate()
         {
             if (flight.State != FlightState.Flying) return;
-            flight.Body.AddForce(Vector3.right * Crosswind, ForceMode.Acceleration);
+            // A crosswind rolls an uncompensated airframe and costs lift. Level the tracked view independently.
+            Vector3 commanded = Quaternion.Euler(0,flight.transform.eulerAngles.y,0) * flight.controller.Command;
+            bool braced = pilot && pilot.Braking;
+            float exposure = Mathf.InverseLerp(1.2f, 4.4f, Crosswind);
+            float counter = braced ? 1 : Mathf.Clamp01(-commanded.x * 5f);
+            float target = exposure * (1 - counter);
+            GustLoad = Mathf.MoveTowards(GustLoad, target, Time.fixedDeltaTime * (target < GustLoad ? 1.65f : .52f));
+            float pulse = Mathf.Sin(flight.Elapsed * 3.3f);
+            flight.Body.AddForce(Vector3.right * (Crosswind * Mathf.Lerp(.71f,.13f,counter)) +
+                Vector3.down * (GustLoad * (2.7f + .8f * pulse)), ForceMode.Acceleration);
+            flight.Body.AddRelativeTorque(new Vector3(.38f * pulse, 0, -.63f + .75f * pulse) * GustLoad,
+                ForceMode.Acceleration);
             UpdateFlock(flight.Elapsed,true);
         }
 
         private void UpdateFlock(float elapsed,bool testContact)
         {
+            if (testContact)
+            {
+                float inbound = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-49,15,flight.transform.position.z));
+                flockApproach = Mathf.MoveTowards(flockApproach,inbound,Time.fixedDeltaTime*.42f);
+            }
             for (int i=0;i<birds.Length;i++)
             {
                 float t = elapsed*.57f+i*.37f;
-                Vector3 offset = new Vector3(Mathf.Sin(t)*14f, Mathf.Sin(t*2+i)*.7f, Mathf.Cos(t)*4);
+                Vector3 offset = new Vector3(13f - flockApproach * 23f + Mathf.Sin(t) * 2.1f, Mathf.Sin(t*2+i)*.7f, Mathf.Cos(t)*2);
                 var bird = birds[i];
                 bird.position = birdHomes[i]+offset;
-                bird.rotation = Quaternion.LookRotation(new Vector3(14*Mathf.Cos(t),0,-4*Mathf.Sin(t)));
+                bird.rotation = Quaternion.LookRotation(new Vector3(-1f, 0, .22f * Mathf.Sin(t)));
                 float flap = Mathf.Sin(elapsed*7.8f+i)*25;
                 port[i].localRotation = Quaternion.Euler(0,0,-flap);
                 starboard[i].localRotation = Quaternion.Euler(0,0,flap);
