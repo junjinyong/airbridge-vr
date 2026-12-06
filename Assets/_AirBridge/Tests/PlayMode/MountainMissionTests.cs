@@ -1,5 +1,6 @@
 using System.Collections;
 using AirBridge.Mission;
+using AirBridge.UI;
 using AirBridge.VR;
 using NUnit.Framework;
 using UnityEngine;
@@ -27,13 +28,14 @@ namespace AirBridge.Tests
             Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ChooseExercise));
         }
 
-        private IEnumerator Dispatch()
+        private IEnumerator PrepareBriefing()
         {
             scenario.BeginExercise();
             Assert.That(scenario.BeginFlight(),Is.False);
             var phone=GameObject.Find("Dispatch phone");
             scenario.Interact(phone.transform);
             Assert.That(scenario.ReportSubtitle,Does.Contain("119 dispatch"));
+            Assert.That(scenario.ReportSubtitle,Does.Contain("Solgae village"));
             Assert.That(phone.GetComponent<AudioSource>().clip,Is.Not.Null);
             yield return new WaitUntil(()=>scenario.Phase==RescuePhase.CollectSupply,
                 System.TimeSpan.FromSeconds(35),()=>Assert.Fail("Dispatch audio did not finish"));
@@ -46,7 +48,75 @@ namespace AirBridge.Tests
             scenario.Interact(GameObject.Find("Console display").transform);
             Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.PilotBriefing));
             Assert.That(flight.State,Is.EqualTo(FlightState.Ready));
-            Assert.That(scenario.BeginFlight(),Is.True);
+            yield return null;
+            yield return null;
+            var link=Object.FindFirstObjectByType<PilotStationLink>();
+            Assert.That(link.FeedActive,Is.True);
+            Assert.That(scenario.PilotStation.GetComponentsInChildren<TextMesh>(true),Is.Empty);
+            var nameplate=scenario.PilotStation.Find("Pilot console lettering");
+            Assert.That(nameplate,Is.Not.Null);
+            Assert.That(nameplate.gameObject.activeInHierarchy,Is.True);
+            Assert.That(nameplate.GetComponent<MeshRenderer>().sharedMaterial.GetTag("RenderType",false),Is.EqualTo("Opaque"));
+            foreach (var panel in Object.FindObjectsByType<PilotPanel>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                Assert.That(panel.GetComponent<CanvasRenderer>(),Is.Not.Null,panel.name+" needs a renderer for its backdrop.");
+            Assert.That(link.MonitorCamera.targetTexture.IsCreated(),Is.True);
+            Assert.That(link.MonitorCamera.stereoTargetEye,Is.EqualTo(StereoTargetEyeMask.None));
+            var visible=Object.FindFirstObjectByType<FlightQuestPresentation>();
+            var pose=visible.desktopCamera.GetComponent<FlightCamera>().TakeoffView(visible.IsQuest);
+            Assert.That(Vector3.Distance(link.MonitorCamera.transform.position,pose.position),Is.LessThan(.001f));
+        }
+
+        private IEnumerator Dispatch()
+        {
+            yield return PrepareBriefing();
+            var link=Object.FindFirstObjectByType<PilotStationLink>();
+            var background=InputSystem.settings.backgroundBehavior;
+            var routing=InputSystem.settings.editorInputBehaviorInPlayMode;
+            var cursor=Cursor.lockState;
+            Keyboard keyboard=null;
+            try
+            {
+                InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                keyboard=InputSystem.AddDevice<Keyboard>();
+                InputSystem.EnableDevice(keyboard);
+                Cursor.lockState=CursorLockMode.Locked;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null; // Start from an idle, bound keyboard after the Game view acquires the cursor.
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Enter));
+                yield return new WaitUntil(()=>link.Linking || scenario.Phase==RescuePhase.Flying,
+                    System.TimeSpan.FromSeconds(4),
+                    ()=>Assert.Fail($"Desktop Enter failed to arm (phase {scenario.Phase}, cursor {Cursor.lockState}, key {keyboard.enterKey.isPressed})."));
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
+            }
+            finally
+            {
+                if (keyboard!=null) InputSystem.RemoveDevice(keyboard);
+                Cursor.lockState=cursor;
+                InputSystem.settings.backgroundBehavior=background;
+                InputSystem.settings.editorInputBehaviorInPlayMode=routing;
+            }
+            yield return new WaitUntil(()=>!link.Linking,System.TimeSpan.FromSeconds(5),()=>Assert.Fail("Video link did not hand over"));
+            Assert.That(link.FeedActive,Is.False);
+            Assert.That(link.MonitorCamera.targetTexture,Is.Null);
+            Assert.That(link.FadeOpacity,Is.Zero);
+            Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.Flying));
+            var view=flight.GetComponent<FlightInput>().cameraView;
+            var shell=course.loadedParcel.GetComponentsInChildren<Renderer>(true);
+            Assert.That(shell.Length,Is.GreaterThan(0));
+            int startFrame=Time.frameCount, sceneHandle=course.gameObject.scene.handle;
+            for (int n=0;n<3;n++)
+            {
+                yield return null;
+                yield return null;
+                Assert.That(course.loadedParcel.activeSelf && scenario.HasCargo,Is.True);
+                Assert.That(view.IsThirdPerson,Is.EqualTo(n==1));
+                foreach (var part in shell) Assert.That(part.forceRenderingOff,Is.EqualTo(n!=1));
+                if (n<2) view.ToggleView();
+            }
+            Assert.That(Application.isPlaying && sceneHandle==course.gameObject.scene.handle,Is.True);
+            Assert.That(Time.frameCount,Is.GreaterThan(startFrame));
         }
 
         [UnityTest]
@@ -70,6 +140,9 @@ namespace AirBridge.Tests
                 flight.GetComponent<FlightInput>().enabled=false;
                 Time.timeScale=4;
                 bool rain=false,wind=false,guidanceEnded=false,carriedFromDrone=false;
+                bool sawLandingTape=false,sawRainOnCamera=false,sawCrosswindGauge=false;
+                var hud=Object.FindFirstObjectByType<MountainHud>();
+                var lens=hud.GetComponentInChildren<CameraRain>(true);
                 var targets=new System.Collections.Generic.List<Vector3>();
                 targets.Add(new Vector3(flight.launch.position.x,47,flight.launch.position.z));
                 foreach(var point in course.corridor)targets.Add(point+Vector3.up*8.5f);
@@ -89,16 +162,24 @@ namespace AirBridge.Tests
                     if(index<targets.Count-1 && Mathf.Abs(delta.y)<2.3f &&
                         MountainCourse.Plan(delta).magnitude<(index==targets.Count-2?.6f:9f))index++;
                     rain|=course.RainIntensity>.8f;wind|=course.Crosswind>2f;
+                    sawLandingTape|=hud.LandingMode && GameObject.Find("Vertical speed scale")!=null;
+                    sawRainOnCamera|=lens.enabled && RenderSettings.skybox.GetFloat("_Storm")>.5f;
+                    sawCrosswindGauge|=course.Crosswind>1 && GameObject.Find("Wind bearing")!=null;
                     if(course.Searching && !guidanceEnded)
                     {
                         var graphic=GameObject.Find("Search area and aircraft").GetComponent<CanvasRenderer>();
                         Assert.That(graphic.GetMesh().vertexCount,Is.GreaterThan(100),"The village and live marker are drawn.");
                         guidanceEnded=true;Assert.That(course.Guiding,Is.False);
+                        Assert.That(course.guidance.positionCount,Is.Zero);
+                        Assert.That(MountainCourse.Plan(flight.Body.position-course.corridor[^1]).magnitude,
+                            Is.GreaterThan(32),"Visual search starts well before the former red point.");
                     }
                     yield return null;
                 }
                 Assert.That(flight.State,Is.EqualTo(FlightState.Succeeded),flight.Outcome+" at "+flight.Body.position);
                 Assert.That(rain && wind && guidanceEnded,Is.True);
+                Assert.That(sawLandingTape && sawRainOnCamera && sawCrosswindGauge,Is.True,
+                    $"Approach {sawLandingTape}, rain {sawRainOnCamera}, crosswind {sawCrosswindGauge}");
                 var resident = course.resident;
                 var ankle = resident.rightThigh.Find("calf_r/foot_r");
                 var toes = ankle.Find("ball_r");
@@ -129,14 +210,136 @@ namespace AirBridge.Tests
                 }
                 Assert.That(inbound && outbound, Is.True, "Walk towards both the aircraft and the door.");
                 Assert.That(carriedFromDrone,Is.True,"The resident visibly takes custody.");
+                foreach (var part in course.loadedParcel.GetComponentsInChildren<Renderer>(true))
+                    Assert.That(part.forceRenderingOff,Is.False);
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.Complete));
                 Assert.That(course.resident.gameObject.activeSelf,Is.False);
                 Assert.That(scenario.LoadedCount,Is.Zero);
-                scenario.BeginExercise();
+                Time.timeScale=1;
+                yield return ReplayWithX();
                 Assert.That(course.resident.gameObject.activeSelf,Is.True);
                 Assert.That(course.Searching || course.loadedParcel.activeSelf,Is.False);
             }
             finally {Time.timeScale=oldScale;}
+        }
+
+        private IEnumerator ReplayWithX()
+        {
+            var background=InputSystem.settings.backgroundBehavior;
+            var routing=InputSystem.settings.editorInputBehaviorInPlayMode;
+            const string layout="AirBridgeRestartHand";
+            InputDevice hand=null;
+            try
+            {
+                InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.RegisterLayout(@"{""name"":""AirBridgeRestartHand"",""extend"":""XRController"",""controls"":[{""name"":""primaryButton"",""layout"":""Button""}]}");
+                hand=InputSystem.AddDevice(layout);
+                InputSystem.SetDeviceUsage(hand,CommonUsages.LeftHand);
+                var views=Object.FindFirstObjectByType<FlightQuestPresentation>();
+                views.ConfigureForPlatform(true);
+                var view=views.desktopCamera.GetComponent<FlightCamera>();
+                if (!view.IsThirdPerson) view.ToggleView();
+                var head=views.questCamera.transform;
+                var localPos=new Vector3(.43f,-.52f,.25f);
+                var localRot=Quaternion.Euler(0,74,0);
+                head.SetLocalPositionAndRotation(localPos,localRot);
+                void Press(float value)
+                {
+                    using (StateEvent.From(hand,out var e))
+                    {
+                        ((ButtonControl)hand["primaryButton"]).WriteValueIntoEvent(value,e);
+                        InputSystem.QueueEvent(e);
+                    }
+                }
+                Press(1); yield return null; yield return null;
+                Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ChooseExercise));
+                var avatar=Object.FindFirstObjectByType<GroundRescuePlayer>();
+                var offset=head.position-avatar.transform.position;
+                Assert.That(offset.y,Is.EqualTo(1.64f).Within(.015f));
+                Assert.That(MountainCourse.Plan(offset).magnitude,Is.LessThan(.015f));
+                Assert.That(head.localPosition,Is.EqualTo(localPos));
+                var phone=GameObject.Find("Dispatch phone").transform;
+                Assert.That(Vector2.Angle(MountainCourse.Plan(head.forward),MountainCourse.Plan(phone.position-head.position)),Is.LessThan(2));
+                Assert.That(view.IsThirdPerson || course.collectedParcel.activeSelf || course.Guiding || course.Searching,Is.False);
+                Assert.That(scenario.LoadedCount,Is.Zero);Assert.That(scenario.InHand,Is.Null);Assert.That(flight.RunNumber,Is.Zero);
+                Assert.That(course.GustLoad+course.Crosswind+course.RainIntensity+flight.Elapsed,Is.EqualTo(0).Within(.001f));
+                Assert.That(flight.State,Is.EqualTo(FlightState.Ready));Assert.That(flight.Body.linearVelocity.magnitude,Is.LessThan(.05f));
+                Assert.That(scenario.ReportSubtitle,Is.Null);
+                Press(0); yield return null; yield return null;
+                Press(1); yield return null; yield return null;
+                Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.AnswerPhone));
+                Assert.That(phone.GetComponent<AudioSource>().isPlaying,Is.True);
+            }
+            finally
+            {
+                if(hand!=null) InputSystem.RemoveDevice(hand);
+                InputSystem.RemoveLayout(layout);
+                InputSystem.settings.backgroundBehavior=background;
+                InputSystem.settings.editorInputBehaviorInPlayMode=routing;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ShelfSeatAndVillageFitTheAuthoredScene()
+        {
+            scenario.BeginExercise();
+            var room=course.transform.Find("119 drone operations center");
+            var board=room.Find("Painted supply board/Painted front");
+            Assert.That(board.GetComponent<Renderer>().sharedMaterial.mainTexture,Is.Not.Null);
+            Assert.That(room.Find("119    MEDICAL SUPPLIES"),Is.Null);
+            float top=room.TransformPoint(new Vector3(0,1.04f,0)).y;
+            foreach (string name in new[]{"DeliveryAED","Sealed medicine kit","Thermal blanket"})
+            {
+                var item=GameObject.Find(name);
+                Assert.That(item,Is.Not.Null,name);
+                float bottom=float.PositiveInfinity;
+                foreach (var mesh in item.GetComponentsInChildren<MeshRenderer>()) bottom=Mathf.Min(bottom,mesh.bounds.min.y);
+                Assert.That(bottom,Is.EqualTo(top).Within(.004f),name);
+            }
+            Assert.That(Vector3.Dot(GameObject.Find("DeliveryAED").transform.forward,-room.forward),Is.GreaterThan(.99f));
+            var farms=course.village.parent.Find("Outlying farms");
+            Assert.That(farms.childCount,Is.GreaterThanOrEqualTo(14));
+            var pasture=farms.Find("Village cattle pasture");
+            var herd=pasture.GetComponentsInChildren<LODGroup>();
+            Assert.That(herd.Length,Is.EqualTo(4));
+            foreach (var cow in herd)
+            {
+                var levels=cow.GetLODs();
+                Assert.That(levels.Length,Is.EqualTo(2));
+                var near=levels[0].renderers[0]; var far=levels[1].renderers[0];
+                Assert.That(near.bounds.size.y,Is.InRange(1.8f,2f));
+                Assert.That(near.sharedMaterial.mainTexture.width,Is.GreaterThanOrEqualTo(1024));
+                Assert.That(far.sharedMaterial,Is.SameAs(near.sharedMaterial));
+                Assert.That(levels[1].screenRelativeTransitionHeight,Is.LessThanOrEqualTo(.004f));
+                Assert.That(far.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0),
+                    Is.LessThan(near.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/5));
+                var at=cow.transform.position;
+                Assert.That(near.bounds.min.y,Is.EqualTo(flight.heightfield.Sample(at.x,at.z)).Within(.10f));
+            }
+            var lane=course.transform.Find("Village road").GetComponent<MeshFilter>();
+            var edges=lane.sharedMesh.vertices;
+            foreach (var rail in pasture.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (rail.name!="Fence timber") continue;
+                // The road mesh has alternating edge vertices at 3 m intervals.
+                foreach (var edge in edges)
+                {
+                    var p=lane.transform.TransformPoint(edge);
+                    p.y=rail.bounds.center.y;
+                    Assert.That(Vector3.Distance(rail.bounds.ClosestPoint(p),p),Is.GreaterThan(7f));
+                }
+            }
+            Assert.That(course.transform.Find("Mixed montane woodland/Pass shoulder groves").GetComponentsInChildren<LODGroup>().Length,Is.GreaterThan(200));
+            var views=Object.FindFirstObjectByType<FlightQuestPresentation>();views.ConfigureForPlatform(true);
+            var head=views.questCamera.transform;
+            head.SetLocalPositionAndRotation(new Vector3(.45f,.28f,-.3f),Quaternion.Euler(32,-89,0));
+            var actor=Object.FindFirstObjectByType<GroundRescuePlayer>();actor.FaceConsole(scenario.PilotStation);
+            var screen=scenario.PilotStation.Find("Console screen");
+            Assert.That(Vector3.Angle(head.forward,screen.position-head.position),Is.LessThan(2));
+            Assert.That(Vector3.Dot(head.forward,scenario.PilotStation.Find("Pilot backrest").position-head.position),Is.LessThan(0));
+            Assert.That(head.position.y,Is.EqualTo(screen.position.y).Within(.02f));
+            yield break;
         }
 
         [UnityTest]
@@ -188,6 +391,16 @@ namespace AirBridge.Tests
             }
             Assert.That(fastest,Is.GreaterThan(flight.maximumLandingImpact),"Full descent must reach an unsafe impact speed.");
             Assert.That(flight.Outcome,Does.Contain("Hard landing"));Retry();
+            flight.GetComponent<FlightInput>().enabled=false;
+            MoveTo(new Vector3(-52,71,-72),Vector3.zero);
+            var entry=flight.Body.position;
+            yield return new WaitForSeconds(2);
+            Assert.That(course.GustLoad,Is.GreaterThan(.65f),"Ignored wind builds a real disturbance.");
+            Assert.That(flight.Body.position.x,Is.GreaterThan(entry.x+.25f),"The force must displace the aircraft downwind.");
+            flight.controller.Command=Quaternion.Inverse(Quaternion.Euler(0,flight.transform.eulerAngles.y,0))*Vector3.left*.72f;
+            yield return new WaitForSeconds(.9f);
+            Assert.That(course.GustLoad,Is.LessThan(.25f),"Upwind input must recover control.");
+            flight.controller.Command=Vector3.zero;
             // Above the pass the first metres can form a visible hook even when the world-space line is smooth.
             MoveTo(new Vector3(-49,70,-22), Vector3.zero);
             flight.transform.rotation = flight.Body.rotation = Quaternion.Euler(0,40,0);
@@ -221,6 +434,147 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
+        public IEnumerator TrackedButtonConnectsVideoAndCanRecallHelpDuringHover()
+        {
+            var background=InputSystem.settings.backgroundBehavior;
+            var routing=InputSystem.settings.editorInputBehaviorInPlayMode;
+            const string layout="AirBridgePilotLeft";
+            InputDevice left=null, right=null;
+            try
+            {
+                InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.RegisterLayout(@"{""name"":""AirBridgePilotLeft"",""extend"":""XRController"",""controls"":[
+                    {""name"":""primaryButton"",""layout"":""Button""},{""name"":""secondaryButton"",""layout"":""Button""},
+                    {""name"":""primaryTouched"",""layout"":""Button""},{""name"":""primary2DAxis"",""layout"":""Vector2""},
+                    {""name"":""gripPressed"",""layout"":""Button""}]}");
+                left=InputSystem.AddDevice(layout);
+                InputSystem.SetDeviceUsage(left,CommonUsages.LeftHand);
+                right=InputSystem.AddDevice(layout);
+                InputSystem.SetDeviceUsage(right,CommonUsages.RightHand);
+                var views=Object.FindFirstObjectByType<FlightQuestPresentation>();
+                views.ConfigureForPlatform(true);
+                var hand=Object.FindFirstObjectByType<TrackedRescueControllers>().leftModel;
+                var tooltip=hand.Find("Left button tooltip");
+                void Set(string button,float value)
+                {
+                    using(StateEvent.From(left,out var e))
+                    {
+                        ((ButtonControl)left[button]).WriteValueIntoEvent(value,e);
+                        ((ButtonControl)left["isTracked"]).WriteValueIntoEvent(1f,e);
+                        ((Vector3Control)left["devicePosition"]).WriteValueIntoEvent(new Vector3(-.25f,-.38f,.35f),e);
+                        InputSystem.QueueEvent(e);
+                    }
+                }
+                Set("primaryButton",0);
+                yield return PrepareBriefing();
+                Assert.That(tooltip.gameObject.activeInHierarchy,Is.True,"The start hint follows the tracked left grip");
+                var link=Object.FindFirstObjectByType<PilotStationLink>();
+                Set("primaryTouched",1); yield return null; yield return null;
+                var rig=Object.FindFirstObjectByType<TrackedRescueControllers>();
+                Assert.That(rig.Contact(true),Is.EqualTo(TouchPart.Primary));
+                Assert.That(hand.Find("Thumb contact").gameObject.activeInHierarchy,Is.True);
+                Assert.That(link.Linking,Is.False,"Resting a thumb must not confirm the mission.");
+                var ring=hand.Find("Next action ring").GetComponent<LineRenderer>();
+                Assert.That(ring.enabled,Is.False);
+                Set("primaryTouched",0); yield return null;
+                Set("secondaryButton",1);
+                yield return new WaitForSecondsRealtime(10.3f);
+                Assert.That(ring.enabled,Is.True,"Waiting for arming should highlight X even while Y is held.");
+                var caption=tooltip.GetComponentInChildren<UnityEngine.UI.Text>();
+                Assert.That(caption.text,Does.Contain("ARM ROTORS"));
+                Assert.That(Vector3.Distance(ring.transform.position,hand.TransformPoint(rig.ContactPoint(true,TouchPart.Primary))),
+                    Is.LessThan(.016f));
+                Set("secondaryButton",0); yield return null;
+                Set("primaryButton",1);
+                yield return new WaitUntil(()=>scenario.Phase==RescuePhase.Flying,System.TimeSpan.FromSeconds(4),
+                    ()=>Assert.Fail("Touch X did not connect the cockpit monitor"));
+                Set("primaryButton",0);
+                yield return new WaitForSecondsRealtime(5.5f);
+                Assert.That(link.FeedActive,Is.False);
+                Assert.That(ring.enabled,Is.False,"The next-button cue must clear once flight starts.");
+                Assert.That(tooltip.gameObject.activeInHierarchy,Is.False,"Hovering must not reopen the controls");
+                Assert.That(hand.gameObject.activeSelf,Is.False,"The physical Touch prop should be hidden in flight.");
+                Set("secondaryButton",1);
+                yield return null; yield return null;
+                var flightHelp=views.hud.transform.Find("Context controls/Active control");
+                Assert.That(flightHelp.gameObject.activeInHierarchy,Is.True,"Y recalls help on the flight HUD.");
+                Assert.That(flightHelp.GetComponent<UnityEngine.UI.Text>().text,Does.Contain("R stick"));
+                Set("secondaryButton",0);
+                yield return null; yield return null;
+                Assert.That(flightHelp.gameObject.activeInHierarchy,Is.False);
+                using(StateEvent.From(left,out var e))
+                {
+                    ((Vector2Control)left["primary2DAxis"]).WriteValueIntoEvent(new Vector2(.85f,.14f),e);
+                    InputSystem.QueueEvent(e);
+                }
+                yield return null; yield return null;
+                var radio=Object.FindFirstObjectByType<PilotTransmitter>();
+                Assert.That(radio.Translation.x,Is.GreaterThan(.65f));
+                Canvas.ForceUpdateCanvases();
+                Assert.That(radio.GetComponent<CanvasRenderer>().GetMesh().vertexCount,Is.GreaterThan(180),
+                    "The radio must draw the two gimbals in the actual flight HUD.");
+                var face=radio.transform.parent.GetComponent<PilotRadioFace>();
+                Assert.That(face.texture.width,Is.GreaterThanOrEqualTo(1024));
+                var renderer=face.GetComponent<CanvasRenderer>();
+                var neutral=renderer.GetMesh().vertices;
+                Assert.That(neutral.Length,Is.GreaterThan(4));
+                Vector3[] ReadFace()
+                {
+                    Canvas.ForceUpdateCanvases();
+                    return renderer.GetMesh().vertices;
+                }
+                void SetGrip(InputDevice controller, float pressed)
+                {
+                    using (StateEvent.From(controller,out var e))
+                    {
+                        ((ButtonControl)controller["gripPressed"]).WriteValueIntoEvent(pressed,e);
+                        InputSystem.QueueEvent(e);
+                    }
+                }
+                void CheckGripMotion(bool precision, bool braking)
+                {
+                    var vertices=ReadFace();
+                    bool leftMoved=false, rightMoved=false;
+                    for (int i=0;i<neutral.Length;i++)
+                    {
+                        if (Mathf.Abs(neutral[i].x-face.rectTransform.rect.center.x) < face.rectTransform.rect.width*.3f)
+                            Assert.That(vertices[i],Is.EqualTo(neutral[i]),"The body and gimbal area must stay fixed.");
+                        if (vertices[i].y >= neutral[i].y-1f) continue;
+                        if (neutral[i].x < face.rectTransform.rect.center.x) leftMoved=true;
+                        else rightMoved=true;
+                    }
+                    Assert.That(leftMoved,Is.EqualTo(precision),"Left lever follows the precision grip.");
+                    Assert.That(rightMoved,Is.EqualTo(braking),"Right lever follows the brake grip.");
+                }
+                SetGrip(left,1);
+                yield return new WaitForSecondsRealtime(.2f);
+                CheckGripMotion(true,false);
+                SetGrip(right,1);
+                yield return new WaitForSecondsRealtime(.2f);
+                CheckGripMotion(true,true);
+                SetGrip(left,0);
+                yield return new WaitForSecondsRealtime(.2f);
+                CheckGripMotion(false,true);
+                SetGrip(right,0);
+                yield return new WaitForSecondsRealtime(.2f);
+                CollectionAssert.AreEqual(neutral,ReadFace(),"Released levers return to their original positions.");
+                Assert.That(hand.gameObject.activeInHierarchy,Is.False);
+                Assert.That(scenario.ResetFlight(),Is.True);
+                yield return null; yield return null;
+                Assert.That(hand.gameObject.activeInHierarchy,Is.True,"The pilot briefing restores ground hands on retry.");
+            }
+            finally
+            {
+                if(left!=null) InputSystem.RemoveDevice(left);
+                if(right!=null) InputSystem.RemoveDevice(right);
+                InputSystem.RemoveLayout(layout);
+                InputSystem.settings.backgroundBehavior=background;
+                InputSystem.settings.editorInputBehaviorInPlayMode=routing;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TouchSelectsHandsetWhilstHeadLooksAway()
         {
             var oldBackground=InputSystem.settings.backgroundBehavior;
@@ -241,6 +595,8 @@ namespace AirBridge.Tests
                 var hands=Object.FindFirstObjectByType<TrackedRescueControllers>();
                 var head=views.questCamera.transform;var space=head.parent;
                 var phone=GameObject.Find("Dispatch phone").transform;
+                var audio=phone.GetComponent<AudioSource>();
+                float fullVolume=audio.volume;
                 var origin=phone.position+Vector3.up*.50f+Vector3.forward*.65f;
                 var orientation=Quaternion.LookRotation(phone.position-origin);
                 head.rotation=Quaternion.LookRotation(Vector3.up,Vector3.forward);
@@ -259,6 +615,48 @@ namespace AirBridge.Tests
                 Assert.That(Object.FindFirstObjectByType<GroundRescuePlayer>().TargetPrompt,Is.EqualTo("Answer 119 dispatch"));
                 Set("triggerPressed",1f);yield return null;yield return null;
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ListenToReport));
+                Assert.That(hands.rightModel.gameObject.activeSelf,Is.False);
+                var receiver=scenario.InHand;
+                Assert.That(receiver.activeInHierarchy,Is.True);
+                using (StateEvent.From(device,out var e))
+                {
+                    Vector3 outdoors=course.flight.launch.position+Vector3.up*2;
+                    ((Vector3Control)device["devicePosition"]).WriteValueIntoEvent(new Vector3(.38f,.74f,.25f),e);
+                    ((Vector3Control)device["pointerPosition"]).WriteValueIntoEvent(space.InverseTransformPoint(outdoors),e);
+                    var sky=Quaternion.Inverse(space.rotation)*Quaternion.LookRotation(Vector3.up,Vector3.forward);
+                    ((QuaternionControl)device["pointerRotation"]).WriteValueIntoEvent(sky,e);
+                    InputSystem.QueueEvent(e);
+                }
+                yield return null; yield return null;
+                Assert.That(hands.TryAim(out _),Is.True);Assert.That(hands.beam.enabled,Is.False,"Empty sky has no aim line.");
+                Assert.That(hands.TryRightGrip(out var grip),Is.True);
+                Assert.That(Vector3.Distance(receiver.transform.position,grip.position),Is.LessThan(.003f));
+                Assert.That(hands.rightModel.gameObject.activeSelf,Is.False);
+                void MoveReceiver(Vector3 world)
+                {
+                    using (StateEvent.From(device,out var e))
+                    {
+                        ((Vector3Control)device["devicePosition"]).WriteValueIntoEvent(space.InverseTransformPoint(world),e);
+                        InputSystem.QueueEvent(e);
+                    }
+                }
+                MoveReceiver(head.position + head.forward*.85f);
+                yield return null; yield return null;
+                Assert.That(audio.volume,Is.EqualTo(fullVolume*.35f).Within(.01f));
+                foreach (int side in new[]{-1,1})
+                {
+                    MoveReceiver(head.position + side*head.right*.10f);
+                    yield return null; yield return null;
+                    Assert.That(audio.volume,Is.EqualTo(fullVolume).Within(.01f));
+                }
+                MoveReceiver(head.position+head.forward*.85f);
+                yield return null; yield return null;
+                Assert.That(audio.volume,Is.LessThan(fullVolume*.5f));
+                scenario.StartScenario();
+                yield return null; yield return null;
+                Assert.That(receiver.activeSelf,Is.False);
+                Assert.That(audio.volume,Is.EqualTo(fullVolume).Within(.01f),"Ringing and replay restore nominal volume.");
+                Assert.That(hands.rightModel.gameObject.activeSelf,Is.True);
                 Set("isTracked",0f);yield return null;yield return null;
                 Assert.That(hands.TryAim(out _),Is.False);Assert.That(hands.beam.enabled,Is.False);
             }

@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Rendering;
+using UnityEngine;
 
 namespace AirBridge.Editor
 {
@@ -23,6 +27,16 @@ namespace AirBridge.Editor
         [MenuItem("AirBridge/Rescue Mission/Build Quest APK")]
         public static void BuildRescueAndroid() => BuildAndroid(true);
 
+        [MenuItem("AirBridge/Rescue Mission/Build Linux demo")]
+        public static void BuildRescueLinux()
+        {
+            const string folder="Artifacts/Builds/RescueMission/Linux";
+            Directory.CreateDirectory(folder);
+            var report=BuildPipeline.BuildPlayer(new[]{RescueScenePath},folder+"/AirBridge.x86_64",
+                BuildTarget.StandaloneLinux64,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException("Solgae Linux build failed.");
+        }
+
         private static void BuildAndroid(bool fullMission)
         {
             var scenes=new System.Collections.Generic.List<string>();
@@ -37,6 +51,26 @@ namespace AirBridge.Editor
             Directory.CreateDirectory(folder);
             var report=BuildPipeline.BuildPlayer(scenes.ToArray(),$"{folder}/AirBridge{name}.apk",BuildTarget.Android,BuildOptions.Development);
             if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException($"{name} Android build failed.");
+        }
+    }
+
+    // URP's TextureXR rejects single-pass instancing on OpenGL Core.
+    // Keep its mono copy passes and the full Vulkan/Quest keyword set.
+    internal sealed class LinuxGlCopyVariants : IPreprocessShaders
+    {
+        public int callbackOrder => 0;
+
+        public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> variants)
+        {
+            if (shader.name is not ("Hidden/CoreSRP/CoreCopy" or "Hidden/Universal/CoreBlitColorAndDepth")) return;
+            var stereo=shader.keywordSpace.FindKeyword("STEREO_INSTANCING_ON");
+            if (!stereo.isValid) return;
+            for (int i=variants.Count-1; i>=0; i--)
+            {
+                var variant=variants[i];
+                if (variant.buildTarget==BuildTarget.StandaloneLinux64 && variant.shaderCompilerPlatform==ShaderCompilerPlatform.OpenGLCore &&
+                    variant.shaderKeywordSet.IsEnabled(stereo)) variants.RemoveAt(i);
+            }
         }
     }
 }

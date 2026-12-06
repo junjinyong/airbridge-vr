@@ -125,3 +125,19 @@ glass=glass*(1-shade[:,:,None])+np.array([48,70,66])*shade[:,:,None]
 curtain=np.clip((.21-edge)/.075,0,1)*.66
 glass=glass*(1-curtain[:,:,None])+([160,154,129]+np.cos(x/4)[:,:,None]*12)*curtain[:,:,None]
 Image.fromarray(np.uint8(np.clip(glass,0,255))).save(OUT/'VillageWindow.jpg',quality=89)
+
+# One feathered ground patch for the receiving yard. Alpha reveals the actual meadow at its edges.
+east, north = np.meshgrid(np.linspace(-1,1,512), np.linspace(1,-1,512))
+stones = np.asarray(Image.open(OUT/'gravel_floor.jpg').convert('RGB'), dtype=float)
+stones = np.tile(stones[::2, ::2], (2,2,1))
+grain = stones.mean(axis=2) - stones.mean()
+dist = np.sqrt(((east + .055*np.sin(5*north))/.78)**2 + ((north-.02)/.78)**2)
+track = np.exp(-((east-.10-.10*north)/.18)**2) * np.clip((north+.25)*2,0,1)
+edge = .11*mottling(512,12) + .033*mottling(512,2) + .0025*grain
+opacity = np.clip((1.08-dist+edge+.24*track)/.38, 0, 1)
+opacity *= np.clip((1-np.maximum(abs(east),abs(north)))*12, 0, 1)
+soil = np.array([111.,101.,77.]) + grain[:,:,None]*.35
+stone = .46*stones + .54*np.array([158.,148.,121.])
+cover = np.clip(.32+.71*(1-dist)+.40*track+.1*mottling(512,10),0,1)[:,:,None]
+yard = np.dstack((soil*(1-cover)+stone*cover, opacity*255))
+Image.fromarray(np.uint8(np.clip(yard,0,255))).save(OUT/'ReceivingYard.png')

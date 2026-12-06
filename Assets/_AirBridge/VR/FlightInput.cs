@@ -12,6 +12,11 @@ namespace AirBridge.VR
         public FlightCamera cameraView;
         public RescueScenario rescueScenario;
         private InputAction move,height,yaw,pitch,precision,brake,start,reset,view;
+        public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
+        public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
+        public bool Braking => enabled && brake != null && brake.IsPressed();
+        public bool Precision => enabled && precision != null && precision.IsPressed();
+        public bool ViewHeld => enabled && view != null && view.IsPressed();
         private bool startRequested,resetRequested,viewRequested;
         private void OnEnable()
         {

@@ -1,5 +1,5 @@
 {
   "name": "AirBridge.Runtime",
   "rootNamespace": "AirBridge",
-  "references": ["Unity.InputSystem", "Unity.ugui", "Unity.XR.CoreUtils"]
+  "references": ["Unity.InputSystem", "Unity.ugui", "Unity.XR.CoreUtils", "Unity.RenderPipelines.Universal.Runtime"]
 }

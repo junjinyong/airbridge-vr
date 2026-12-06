@@ -243,10 +243,12 @@ namespace AirBridge.Editor
             EditorUtility.SetDirty(material);
         }
 
-        static void Pasture(Transform root, FlightMission mission, Material hide)
+        static void Pasture(Transform root, FlightMission mission, Material hide) =>
+            PopulatePasture(root, mission, hide, new Vector2(-281, -422));
+
+        internal static void PopulatePasture(Transform root, FlightMission mission, Material hide, Vector2 area)
         {
             var pasture=FreshGroup(root,"Hanwoo pasture");
-            var area=new Vector2(-281,-422);
             for(int i=0;i<4;i++)
             {
                 var cow=Model(Wildfire+"cattle_female_a.dae",pasture,hide);
@@ -259,16 +261,22 @@ namespace AirBridge.Editor
                 var b=BoundsOf(cow);
                 cow.transform.position+=new Vector3(x-b.center.x,mission.heightfield.Sample(x,z)-b.min.y-.04f,z-b.center.z);
             }
+            Fence(pasture,mission,area-new Vector2(6,6),16,1.5f);
+        }
+
+        internal static void Fence(Transform pasture, FlightMission mission, Vector2 corner, float span, float height)
+        {
             var wood=AssetDatabase.LoadAssetAtPath<Material>("Assets/_AirBridge/Environment/Flight/Materials/Forecourt.mat");
             for(int axis=0;axis<2;axis++) for(int side=0;side<2;side++)
             {
                 Vector3 last=Vector3.zero;
                 for(int step=0;step<=4;step++)
                 {
-                    float x=area.x-6+(axis==0?step*4:side*16), z=area.y-6+(axis==0?side*16:step*4);
+                    float x=corner.x+(axis==0?step*.25f:side)*span, z=corner.y+(axis==0?side:step*.25f)*span;
                     Vector3 foot=new Vector3(x,mission.heightfield.Sample(x,z)-.1f,z);
-                    Pole(pasture,foot,foot+Vector3.up*1.5f,.16f,wood);
-                    if(step>0) foreach(float y in new[]{.62f,1.18f}) Pole(pasture,last+Vector3.up*y,foot+Vector3.up*y,.09f,wood);
+                    Pole(pasture,foot,foot+Vector3.up*height,.16f,wood);
+                    if(step>0) foreach(float y in new[]{height*(.62f/1.5f),height*(1.18f/1.5f)})
+                        Pole(pasture,last+Vector3.up*y,foot+Vector3.up*y,.09f,wood);
                     last=foot;
                 }
             }

@@ -30,11 +30,11 @@ namespace AirBridge.UI
                 Triangle(mesh,center,Arc(i),Arc(i+1),new Color(.49f,.91f,.7f,.18f));
                 if (i%3!=0) Segment(mesh,Arc(i),Arc(i+1),1.5f,mint);
             }
-            if (!course.Searching)
+            if (course.Guiding && course.guidance.positionCount > 1)
             {
-                Vector2 last=Project(course.flight.transform.position);
                 var guide = course.guidance;
-                for (int i = 0; i < guide.positionCount; i++)
+                Vector2 last=Project(guide.GetPosition(0));
+                for (int i = 1; i < guide.positionCount; i++)
                 {
                     var next=Project(guide.GetPosition(i));
                     Segment(mesh,last,next,2.4f,new Color(1,.41f,.33f)); last=next;

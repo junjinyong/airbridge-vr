@@ -11,7 +11,11 @@
 
 ## 구조 임무 데모
 
-기본 시연은 `RescueMission.unity` 한 씬입니다. *Mountain delivery*에서 시작해 수화기 → 의약품 선반 → 드론 → 실내 조종석 순으로 상호작용합니다. 조종석 브리핑에서 모터를 시동한 뒤 직접 상승하세요. 마을에 들어가면 화면과 미니맵의 안내선이 꺼집니다. 도로 옆 빨간 지붕과 손짓을 찾아 마당에 천천히 내리고, 주민이 키트를 들고 현관 안으로 들어가는 것까지 지켜보세요. [훈련 시나리오](scenarios/mountain-dispatch.md)
+기본 시연은 `RescueMission.unity`입니다. *Mountain delivery*에서 수화기 → 선반의 밀봉 키트 → 드론 → 실내 조종석 순으로 진행합니다. 모니터의 생중계를 확인하고 연결·시동하면 같은 구도의 드론 화면으로 전환됩니다. 이륙하려면 상승 입력을 주세요. 마을 외곽에서 안내선이 사라지면 도로 옆 빨간 지붕과 주민의 손짓을 찾아 마당에 천천히 착륙합니다. 주민이 키트를 들고 현관 안에 들어가면 완료입니다. [훈련 시나리오](scenarios/mountain-dispatch.md)
+
+- **노트북**에서는 지상 상호작용과 비행 중 흰색 십자 조준선이 보입니다. 첫 클릭은 Game 뷰에 포커스를 주거나 커서를 고정할 수 있습니다. 조준선을 맞춘 뒤 클릭합니다. Unity Editor에서 커서를 돌려받으려면 Esc를 누릅니다.
+- **Quest 3**에서는 오른손으로 대상을 가리킵니다. 통화 중 수화기가 오른손 모델을 대신하고 귀 가까이에서 지령이 더 크게 들립니다. 지상에서는 버튼 접촉과 현재 단계의 도움말이 컨트롤러 옆에 표시됩니다. 시작·시동·선택에 필요한 동작이 약 10초간 진행되지 않으면 해당 조건이 맞을 때 버튼에 고리가 뜹니다.
+- **비행 중**에는 화면 하단의 드론 조종기가 실제 입력에 맞춰 두 스틱과 은색 레버를 움직입니다. 정밀 비행은 왼쪽, 제동은 오른쪽입니다. HUD는 순항 속도·지상고·횡풍 방향을 표시하고, 마을 저고도에서는 하강률과 착륙 안정도를 보여줍니다. 조작을 확인하려면 노트북 H 또는 Quest 왼쪽 Y를 누른 채 보세요.
 
 | 동작 | 노트북 | Quest 3 |
 | --- | --- | --- |
@@ -21,7 +25,11 @@
 | 비행 이동·회전·높이 | WASD 이동, ←/→ 회전, E/Q 상승·하강 | 왼쪽 스틱 이동, 오른쪽 스틱 좌우 회전·상하 높이 |
 | 시야·시점 | ↑/↓ 상하 시야, C 1·3인칭 전환 | 고개를 돌려 보기, 오른쪽 B 1·3인칭 전환 |
 | 정밀 착륙 / 제동 | Shift + Q / Space | 왼쪽 그립 + 오른쪽 스틱 아래 / 오른쪽 그립 |
-| 비행 재시도 / 임무 완료 후 다시 시작 | R | 오른쪽 A |
+| 조작 도움말 다시 보기 | H 누르고 있기 | 왼쪽 Y 누르고 있기. 지상에서는 컨트롤러를 얼굴 앞으로 들어도 표시 |
+| 비행 실패 후 재시도 | R | 오른쪽 A |
+| 완료 후 지령부터 다시 시작 / 시작 화면으로 돌아가기 | R / Enter | 오른쪽 A / 왼쪽 X |
+
+재시도는 실은 키트를 유지한 채 조종석으로 돌아옵니다. 완료 뒤 두 가지 다시 시작은 눈높이, 화물, 기체와 마을 수색 상태를 초기화합니다.
 
 ### 조합형 연습
 
@@ -31,7 +39,7 @@ Project 창에서 `Assets/_AirBridge/Scenes/RescuePractice.unity`를 열어 Play
 
 ## Part 2 비행 데모
 
-**AirBridge → Part 2 → Open Flight Demo**로 비행만 연습합니다. 병원 지상 패드에서 AED 적재 상태로 시작하고, 브리핑에서 **Enter / 왼쪽 X**를 눌러 직접 이륙합니다. 비행 조작은 위 표와 같습니다. 824 m 기본 농가 코스의 나침반과 농로 단서를 따르세요. 120 m 안에 들면 방향과 거리가 표시됩니다.
+**AirBridge → Part 2 → Open Flight Demo**로 비행만 연습합니다. 병원 지상 패드에서 AED 적재 상태로 시작합니다. 브리핑에서 **Enter / 왼쪽 X**로 시동한 뒤 **E / 오른쪽 스틱 위**로 이륙합니다. 이동·회전·고도·카메라·정밀 비행·제동은 위 표의 비행 입력을 사용합니다. 824 m 기본 농가 코스의 나침반과 농로 단서를 따르세요. 120 m 안에 들면 방향과 거리가 표시됩니다.
 
 420초 안에 3.5 m 링에서 실제 접촉을 유지해야 합니다. 속도 0.8 m/s 이하, 기울기 15° 이하로 1.5초를 유지하면 성공합니다. 중간에 부드럽게 착지하면 **E / 오른쪽 스틱 위**로 이륙을 이어갈 수 있습니다. `R` 또는 오른쪽 A로 같은 Play 안에서 초기화합니다. 강한 지면 충돌, 150 m 높이 초과, 범위 이탈은 비행 실패 조건입니다. [씬별 착륙 기준](part2-plan.md#acceptance-checks)
 
@@ -55,7 +63,7 @@ Project 창에서 `Assets/_AirBridge/Scenes/RescuePractice.unity`를 열어 Play
 
 사람은 Codex CLI에서 원하는 동작을 설명하고 Unity에서 결과를 판단합니다. 에이전트는 공식 Unity CLI를 호출하고 프로젝트의 `com.unity.pipeline` 패키지가 CLI와 열린 Editor를 연결합니다. 같은 저장소를 Unity에서 직접 열어 편집할 수도 있습니다. 게임은 에이전트 연결 없이 실행됩니다. [Unity Pipeline](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package)
 
-설치와 연결은 각자 관리합니다. 아래는 저장소 루트에서 쓰는 macOS/Linux 예시입니다. Editor가 닫혀 있을 때만 `unity open .`을 호출합니다. 처음 실행하거나 도구 버전이 바뀌면 설치된 CLI의 도움말과 연결된 프로젝트의 명령 목록을 확인합니다.
+CLI는 각자 설치합니다. `unity --version`이 실패하면 운영체제에 맞는 설치 안내를 따릅니다. Pipeline 패키지는 프로젝트의 manifest에 포함되어 Editor가 복원합니다. 아래는 저장소 루트에서 쓰는 macOS/Linux 예시입니다. Editor가 닫혀 있을 때만 `unity open .`을 호출합니다. 처음 실행하거나 도구 버전이 바뀌면 설치된 CLI 도움말과 연결된 프로젝트의 명령 목록을 확인합니다. [공식 Unity CLI 설치 안내](https://docs.unity.com/en-us/unity-cli/use-unity-cli#install-the-unity-cli)
 
 ```bash
 unity --version
@@ -87,7 +95,7 @@ codex plugin list
 
 변경에 맞춰 컴파일 → 관련 테스트 → 실제 Play 또는 화면 확인 순으로 진행합니다. 임포트나 도메인 재로드가 끝난 뒤 같은 프로젝트에 다시 연결합니다. 시각·음향·착용감은 해당 환경에서 직접 확인합니다. 상당한 Unity 작업은 [시간 측정 절차](workflow-profiling.md)를 따릅니다.
 
-열린 Editor에서 Play를 자동 확인하는 예시입니다. 저장과 조작 차례를 먼저 확인합니다. 배경 ticking을 임시로 켤 때는 원래 값을 기록합니다. 아래 예시는 시작할 때 꺼져 있던 경우입니다.
+열린 Editor에서 Play를 자동 확인하는 예시입니다. `scene list_open`으로 현재 씬의 저장 상태를 확인하고, 다른 씬이면 저장과 조작 차례를 맞춘 뒤 전환합니다. 배경 ticking을 임시로 켤 때는 원래 값을 기록합니다. 아래 예시는 시작할 때 꺼져 있던 경우입니다.
 
 ```bash
 unity command 'scene open' --project-path "$PWD" -- --path Assets/_AirBridge/Scenes/RescueMission.unity
@@ -117,12 +125,15 @@ unity command 'test status' --project-path "$PWD"
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | `Artifacts/Builds/` 아래 출력 |
 | --- | --- | --- | --- |
+| 솔개마을 Linux PC | `AirBridge/Rescue Mission/Build Linux demo` | `AirBridge.Editor.FlightBuild.BuildRescueLinux` | `RescueMission/Linux/AirBridge.x86_64` |
 | 솔개마을 Quest | `AirBridge/Rescue Mission/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildRescueAndroid` | `RescueMission/Android/AirBridgeRescueMission.apk` |
 | 독립 비행 Quest | `AirBridge/Part 2/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildAndroid` | `Part2/Android/AirBridgePart2.apk` |
 | 관측 지도 Quest | `AirBridge/Build/Gangwon Map Quest APK` | `AirBridge.Editor.GangwonMapSetup.BuildAndroid` | `Gangwon/Android/AirBridgeGangwon.apk` |
 | 기본 도형 Android / Linux | `AirBridge/Build/Android Quest APK` / `AirBridge/Build/Linux Desktop` | `AirBridge.Editor.WorkflowDemoSetup.BuildAndroid` / `BuildLinux` | `Android/AirBridgeDemo.apk` / `Linux/AirBridgeDemo.x86_64` |
 
-솔개마을 빌드는 `RescueMission` 한 씬을 포함합니다. 독립 비행과 관측 지도는 각 루트와 인제 타일 16개, 기본 도형은 `WorkflowDemo`만 포함합니다. Editor 메뉴에서는 필요한 플랫폼과 모듈을 먼저 선택합니다. 플랫폼 전환은 재임포트를 유발할 수 있습니다.
+솔개마을 빌드는 `RescueMission` 한 씬을 포함합니다. 독립 비행과 관측 지도는 각 루트와 인제 타일 16개, 기본 도형은 `WorkflowDemo`만 포함합니다. 저장된 씬의 Play를 끄고 기존 Editor 메뉴에서 빌드합니다. 플랫폼 전환이 필요하면 재임포트를 기다립니다. 에이전트는 열린 Editor에서 같은 빌드 메서드를 실행하고, 빌드 성공과 APK 해시를 확인한 뒤 설치합니다.
+
+Linux 빌드 후 저장소 루트에서 `./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64`를 실행합니다. **AirBridge Workflow Demo**는 독립적으로 플레이하는 PC 창입니다. 같은 빌드가 이미 열려 있으면 그 창을 사용하고, 새 빌드를 실행할 때는 이전 검증 창을 닫습니다. 다른 Linux 노트북에 전달할 때는 실행 파일, `AirBridge_Data/`와 같은 폴더의 `.so` 라이브러리를 함께 복사합니다. 이름이 `_DoNotShip`으로 끝나는 폴더는 로컬 진단 자료입니다.
 
 다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. `--allow-dirty-build`는 미커밋 변경을 시험할 때만 추가합니다.
 
@@ -136,7 +147,7 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 일상 개발은 노트북에서 진행합니다. 주요 XR·입력·그래픽·임무 통합 변경, 최종 시연 전에는 실제 Quest로 검증합니다. 팀원이 기기를 연결·승인하고, 에이전트가 설치·실행과 로그 확인을 맡을 수 있습니다. 현재 VR 실행 경로는 Quest 자체의 Android/OpenXR APK입니다.
 
 1. Meta Horizon 휴대폰 앱에서 대상 헤드셋의 개발자 모드를 확인합니다. 데이터 USB 케이블로 노트북과 연결하고 **헤드셋 안에서 USB 디버깅**을 허용합니다. 휴대폰 페어링이나 파일 접근 승인은 별도입니다.
-2. SDK의 `adb devices -l`에서 `device`인지 확인합니다. `unauthorized`이면 헤드셋을 착용해 승인을 완료합니다. 헤드셋이 깨어 있는 상태에서 아래 예시로 설치·실행합니다.
+2. SDK의 `adb devices -l`에서 `device`인지 확인합니다. `unauthorized`이면 헤드셋을 착용해 승인을 완료합니다. 터미널에서 `adb`를 찾을 수 없으면 Unity Preferences의 **External Tools → Android SDK** 경로 아래 `platform-tools/adb`를 사용합니다. Windows 실행 파일은 `adb.exe`입니다.
 3. 솔개마을의 첫 화면은 **Mountain delivery**입니다. 왼쪽 X로 시작합니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**에서도 열 수 있습니다. Android 데모들은 같은 앱 ID와 표시 이름을 공유하므로 다른 APK를 설치하면 실행 콘텐츠가 바뀝니다.
 
 ```bash
@@ -152,7 +163,45 @@ AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
 "$AIRBRIDGE_ADB" -d shell am force-stop edu.snu.airbridge.workflowdemo
 ```
 
-검토자는 솔개마을에서 오른손 조준과 음성, 산길 안내선과 마을 진입 시 소멸, 저속 착륙, 주민의 정면 수령과 귀가를 확인합니다. 독립 비행은 병원 출발·양 스틱·정밀 제동·링 접촉, 관측 지도는 고개 추적·타일 교체가 주 대상입니다. 사용한 커밋이나 APK 해시, 기기 모델, **자동 확인과 직접 플레이한 항목**을 나누어 남깁니다. 프레임 시간과 메모리는 실제로 측정한 경우에만 보고합니다. [검증 기록](status.md#validation)
+연결 상태가 `device`이면 절전 중에도 ADB가 응답할 수 있습니다. 팀 기기에서는 이 상태에서 APK를 설치하고 앱을 실행해 OpenXR 포커스까지 확인했습니다. 화면이 계속 꺼져 있으면 착용하거나 전원 버튼을 짧게 누르고, 경계·잠금·USB 승인 메시지가 뜨면 헤드셋에서 처리합니다. 오래 벗어 두어야 하는 시연에서는 **설정 → 전원 → 자동 절전** 시간을 조정할 수 있습니다. [Meta의 앱 일시정지·복귀 설명](https://developers.meta.com/vr/documentation/unity/unity-lifecycle/)
+
+검토자는 바뀐 동작부터 확인하고 지령·적재·조종석·비행·수령이 이어지는지 확인합니다. 조작을 바꿨다면 PC와 Quest의 대응 입력, 1·3인칭, 실패 후 재시도와 완료 후 재시작을 비교합니다. 독립 비행은 병원 출발·양 스틱·정밀 비행과 제동·링 접촉, 관측 지도는 고개 추적·타일 교체를 확인합니다. 사용한 커밋이나 APK 해시와 기기 모델을 기록하고 **자동 시작 확인과 직접 플레이한 범위**를 구분합니다. 프레임 시간과 메모리는 측정값으로 남깁니다. [검증 기록](status.md#validation)
+
+### Quest 시연 화면과 녹화
+
+#### 노트북에서 무선으로 관람하기
+
+착용자에게도 실제 방이 보이면 그때의 임무 단계와 경계 확인 창 유무를 기록합니다. Quest 시스템의 경계 확인이나 켜 둔 헤드셋 두 번 탭도 시야를 전환할 수 있습니다. 경계 안내가 뜨면 착용자가 안내를 마친 뒤 임무로 돌아갑니다. [Meta 패스스루 안내](https://www.meta.com/help/quest/617966963105359/) · [경계 설정](https://www.meta.com/help/quest/463504908043519/)
+
+공식 브라우저 캐스트는 별도 프로그램 설치 없이 쓸 수 있습니다. 팀의 Linux 노트북에서는 Quest가 **1280 × 720, 30fps**로 송신했고 팀원이 브라우저에서 영상을 확인했습니다. 이 값은 한 세션의 실측값입니다. Meta의 웹 캐스트 안내에는 1080p 고정 설정이 명시되어 있지 않습니다. [팀 검증 기록](status.md#validation) · [Meta 웹 캐스트 안내](https://www.meta.com/help/quest/192719842695017/)
+
+1. **노트북 담당자**는 Quest와 같은 Wi‑Fi에 연결하고 헤드셋과 같은 Meta 계정으로 로그인합니다. [공식 캐스트 페이지](https://horizon.meta.com/casting)
+2. **헤드셋 착용자**는 오른쪽 Meta 버튼 → 상단 상태 표시줄 → **Cast → Web → Next → Computer → Next**로 연결한 뒤 AirBridge로 돌아갑니다. 노트북에 게임 화면이 보이면 시연을 시작합니다. 관람을 끝낼 때는 헤드셋의 빠른 설정에서 **Stop casting**을 선택합니다. [Meta 연결 안내](https://www.meta.com/help/quest/192719842695017/)
+
+발표 전에는 실제 강의실 Wi‑Fi에서 뒷자리 관람자가 고도와 남은 비행 시간을 읽을 수 있는지, 고개를 돌릴 때 화면이 끊기거나 늦는지 확인합니다. 영상 영역이 검으면 헤드셋이 깨어 있는지와 전송 대상을 먼저 확인하고, 다른 화면 캡처나 녹화가 실행 중이면 종료한 뒤 다시 연결합니다. [Meta 캐스트 문제 해결](https://www.meta.com/help/quest/214966974548157/)
+
+#### Windows·macOS에서 무선 시연 화질 조정하기
+
+큰 발표 화면에서 HUD가 흐리면 **Meta VR Developer Hub(MVDH, 구 MQDH)**로 1080p 무선 시연을 리허설할 수 있습니다. 공식 데스크톱 앱은 Windows와 macOS를 지원합니다. 이 방법은 AirBridge에서 아직 실측하지 않았습니다. [MVDH 설치와 지원 환경](https://developers.meta.com/vr/documentation/unity/ts-mqdh-getting-started/)
+
+1. 발표 컴퓨터에 MVDH를 설치합니다. 개발자 모드인 Quest를 USB로 처음 등록하고, 착용자가 헤드셋에서 USB 디버깅을 허용합니다.
+2. 컴퓨터와 Quest를 같은 Wi‑Fi에 연결합니다. **Device Manager → Device Actions → ADB over Wi-Fi**를 켜고 무선 연결을 확인합니다. 케이블을 분리한 뒤 **Cast**를 선택합니다.
+3. 캐스트 창의 톱니바퀴에서 **Maximum Resolution** 상한과 **Target Bitrate**를 조정합니다. 비트레이트를 높이면 압축 흔적이 줄지만 지연이 커질 수 있습니다. **Cropped (16:9)**는 화면 위아래를 잘라내므로, 실제 발표 화면에서 비행 HUD가 모두 보이는지 확인합니다. [Meta 무선 캐스트와 화질 설정](https://developers.meta.com/vr/documentation/native/android/ts-mqdh-media/)
+
+#### 다른 관람 장비
+
+아래 두 방법은 Meta가 지원하며, 팀의 AirBridge 시연 기록은 아직 없습니다.
+
+| 발표 환경 | 연결 방법과 제약 |
+| --- | --- |
+| 영상 입력이 있는 모니터·프로젝터 | Quest 3를 DisplayPort 지원 USB‑C 케이블로 직접 연결합니다. HDMI 입력에는 액티브 DisplayPort→HDMI 어댑터나 케이블이 필요합니다. 왼쪽 눈의 평면 영상을 최대 1920 × 1080, 60fps로 출력하며 소리는 헤드셋에서 재생됩니다. [Meta 유선 디스플레이 사양](https://www.meta.com/en-gb/help/quest/1561768654489777/) |
+| 휴대폰으로 소규모 검토 | 같은 Wi‑Fi와 Meta 계정으로 접속하고 휴대폰의 Bluetooth를 켭니다. Meta Horizon 앱 기기 목록에서 Quest를 선택한 뒤 **Cast**를 누릅니다. [Meta 모바일 캐스트 안내](https://www.meta.com/help/quest/192719842695017/) |
+
+#### 제출용 영상 녹화하기
+
+제출용 권장값은 **가로 1920 × 1080, 20 Mbps**입니다. 헤드셋의 **Camera → 카메라 설정 → 동영상 화면 비율 → 가로(16:9)**를 선택합니다. **설정 더 보기 → 동영상 압축 품질**에서 **20 Mbps**를 고른 뒤 **Camera → Record video**로 녹화합니다. 파일을 옮길 때는 USB로 연결해 헤드셋에서 파일 접근을 승인하고, 노트북의 파일 탐색기에서 `Oculus/Videoshots/`를 엽니다. macOS에서는 MVDH의 File Manager를 사용할 수 있습니다. [Quest 카메라 설정](https://www.meta.com/ko-kr/help/quest/2514032915451395/) · [Meta 녹화·전송 가이드](https://developers.meta.com/vr/resources/video-capture-mr-vr/)
+
+20 Mbps는 저장 파일에 쓰는 초당 데이터량입니다. 숲이나 빗속을 빠르게 비행할 때 압축으로 뭉개지는 부분이 줄고 파일 크기는 커집니다. 이 값을 올려도 웹 캐스트가 FHD나 20 Mbps로 바뀐다고 볼 수 없습니다. 제출 전에는 짧은 비행 구간을 녹화하고 파일을 노트북에서 재생해 HUD와 움직임을 확인합니다.
 
 ## GitHub 협업
 
@@ -177,7 +226,7 @@ AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
 
 | 증상 | 확인할 지점 |
 | --- | --- |
-| Editor 연결 없음·시간 초과 | 올바른 프로젝트·Editor인지, Safe Mode·컴파일·재로드 중인지 확인합니다. 일시적인 Pipeline 연결 단절은 재연결 뒤 판정합니다. 샌드박스에서만 실패하면 캐시·로컬 IPC 접근을 확인합니다. |
+| Editor 연결 없음·시간 초과 | 프로젝트 경로, Safe Mode·컴파일·재로드, 실제 잠금 소유자를 확인합니다. 루프백 서버가 열려도 CLI 연결에 실패하면 로컬 프록시·샌드박스 적용을 확인합니다. 프록시가 원인이면 해당 로컬 CLI 호출에 `--proxy-disable`을 붙입니다. |
 | Play는 켜졌는데 화면·입력이 멈춤 | 같은 씬 인스턴스에서 두 번 frame 진행을 확인한 다음 Game 뷰 포커스와 대상 거리·조준을 봅니다. 임시 입력 라우팅은 복구합니다. 음성이 안 들리면 헤드셋의 미디어 볼륨도 확인합니다. |
 | 같은 프로젝트가 이미 열렸다는 경고 | 기존 Editor를 사용합니다. `fuser -v Temp/UnityLockfile` 또는 `lsof Temp/UnityLockfile`로 소유자를 확인하고, 저장 여부를 확인한 뒤 필요한 Editor만 정상 종료합니다. |
 | 첫 임포트·배치 빌드가 느리거나 종료 | SDK 모듈과 첫 오류, 디스크·메모리를 확인합니다. RAM 디스크 위의 새 Android 캐시는 수 GiB가 될 수 있습니다. worktree는 별도 디스크 캐시를 쓰고 다른 프로젝트의 `Library/`를 공유하지 않습니다. 그래픽·오디오를 끈 배치 성공은 렌더·음향 검증과 구분합니다. |

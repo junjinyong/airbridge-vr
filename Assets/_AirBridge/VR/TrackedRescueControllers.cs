@@ -10,6 +10,12 @@ namespace AirBridge.VR
         public Transform leftModel, rightModel;
         public LineRenderer beam;
         private Hand left, right;
+        private TouchControlMotion leftControls, rightControls;
+        private Material contactMaterial;
+        private bool handsetHeld;
+        private bool onFoot = true;
+        public TouchPart Contact(bool leftHand) => (leftHand ? leftControls : rightControls).Contact;
+        public Vector3 ContactPoint(bool leftHand, TouchPart part) => (leftHand ? leftControls : rightControls).Point(part);
 
         private sealed class Hand
         {
@@ -30,7 +36,14 @@ namespace AirBridge.VR
             public void Dispose() { foreach (var action in actions) action.Dispose(); }
         }
 
-        private void Awake() { left = new Hand("LeftHand"); right = new Hand("RightHand"); }
+        private void Awake()
+        {
+            left = new Hand("LeftHand"); right = new Hand("RightHand");
+            contactMaterial = new Material(beam.sharedMaterial);
+            contactMaterial.color = new Color(.45f,.96f,.85f,.52f);
+            leftControls = new TouchControlMotion(leftModel,true,contactMaterial);
+            rightControls = new TouchControlMotion(rightModel,false,contactMaterial);
+        }
 
         public bool TryAim(out Ray ray)
         {
@@ -46,18 +59,45 @@ namespace AirBridge.VR
 
         private void LateUpdate()
         {
-            Pose(left, leftModel);
-            Pose(right, rightModel);
+            PoseModel(left, leftModel, onFoot);
+            PoseModel(right, rightModel, onFoot && !handsetHeld);
+            leftControls.Sample(leftModel.gameObject.activeSelf);
+            rightControls.Sample(rightModel.gameObject.activeSelf);
         }
 
-        private void Pose(Hand hand, Transform model)
+        public void SetHandsetHeld(bool held)
         {
-            bool visible = presentation.IsQuest && hand.tracked.IsPressed();
-            model.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (handsetHeld == held) return;
+            handsetHeld = held;
+            PoseModel(right, rightModel, onFoot && !held);
+        }
+
+        public void SetOnFoot(bool visible)
+        {
+            onFoot = visible;
+            handsetHeld = false;
+            PoseModel(left, leftModel, visible);
+            PoseModel(right, rightModel, visible);
+            HideRay();
+        }
+
+        public bool TryRightGrip(out Pose pose) => TryGrip(right, out pose);
+
+        private bool TryGrip(Hand hand, out Pose pose)
+        {
+            pose = default;
+            if (!presentation.IsQuest || !hand.tracked.IsPressed()) return false;
             var space = presentation.questCamera.transform.parent;
-            model.SetPositionAndRotation(space.TransformPoint(hand.position.ReadValue<Vector3>()),
+            pose = new Pose(space.TransformPoint(hand.position.ReadValue<Vector3>()),
                 space.rotation * hand.rotation.ReadValue<Quaternion>());
+            return true;
+        }
+
+        private void PoseModel(Hand hand, Transform model, bool show)
+        {
+            bool tracked = TryGrip(hand, out var pose);
+            model.gameObject.SetActive(tracked && show);
+            if (tracked) model.SetPositionAndRotation(pose.position, pose.rotation);
         }
 
         public void DrawRay(Ray ray, float range, bool selectable)
@@ -68,6 +108,6 @@ namespace AirBridge.VR
             beam.startColor = beam.endColor = selectable ? new Color(.32f, 1f, .73f) : new Color(.7f,.85f,.9f);
         }
         public void HideRay() => beam.enabled = false;
-        private void OnDestroy() { left?.Dispose(); right?.Dispose(); }
+        private void OnDestroy() { left?.Dispose(); right?.Dispose(); if (contactMaterial) Destroy(contactMaterial); }
     }
 }
