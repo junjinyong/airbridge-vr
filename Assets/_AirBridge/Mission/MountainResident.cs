@@ -16,6 +16,7 @@ namespace AirBridge.Mission
         private PlantedFoot leftFoot, rightFoot;
         private bool walking, carrying;
         private float reach, steps;
+        private float crouchDrop = .50f;
 
         public Vector3 Facing => transform.rotation * rigHeading * Vector3.forward;
         private Vector3 BodyRight => transform.rotation * rigHeading * Vector3.right;
@@ -35,10 +36,12 @@ namespace AirBridge.Mission
             rightFoot = new PlantedFoot(transform, rightThigh, "r");
         }
 
-        public void ResetPose()
+        public void ResetPose() => ResetPose(waitingPosition, waitingRotation);
+
+        public void ResetPose(Vector3 position, Quaternion rotation)
         {
             gameObject.SetActive(true);
-            transform.SetPositionAndRotation(waitingPosition, waitingRotation * Quaternion.Inverse(rigHeading));
+            transform.SetPositionAndRotation(position, rotation * Quaternion.Inverse(rigHeading));
             upper.localRotation=armRest; elbow.localRotation=elbowRest;
             RestoreStandingPose();
             walking=carrying=false; reach=steps=0;
@@ -77,7 +80,7 @@ namespace AirBridge.Mission
         private void Crouch(float amount)
         {
             RestoreStandingPose();
-            pelvis.position += Vector3.down * (.50f * amount);
+            pelvis.position += Vector3.down * (crouchDrop * amount);
             spine.rotation = Quaternion.AngleAxis(54f * amount, BodyRight) * spine.rotation;
             leftFoot.Plant(transform, leftThigh, Facing);
             rightFoot.Plant(transform, rightThigh, Facing);
@@ -117,9 +120,10 @@ namespace AirBridge.Mission
             }
         }
 
-        public bool ReachFor(Vector3 parcel)
+        public bool ReachFor(Vector3 parcel, float drop = .50f)
         {
             if (!TurnTo(parcel)) return false;
+            crouchDrop = drop;
             reach = Mathf.Min(1f, reach + Time.deltaTime / .75f);
             float t = Mathf.SmoothStep(0f, 1f, reach);
             Crouch(t);

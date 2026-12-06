@@ -11,26 +11,41 @@ namespace AirBridge.VR
         public bool IsThirdPerson { get; private set; }
         public float Pitch { get; private set; }
         public Pose TakeoffView(bool tracked) => ViewPose(tracked, IsThirdPerson ? 18f : 0f);
-        public void ResetMissionView() { IsThirdPerson=false; Pitch=0; lastChase=null; }
+        public void ResetMissionView() { IsThirdPerson=false; Pitch=0; lastAircraftVisible=null; }
         public void ToggleView() { IsThirdPerson=!IsThirdPerson;Pitch=IsThirdPerson?18:0;Apply(); }
         public void ResetLook() { Pitch=IsThirdPerson?18:0;Apply(); }
         public void AdjustPitch(float degrees) { Pitch=Mathf.Clamp(Pitch+degrees,IsThirdPerson?-15:-75,75); }
+        private readonly RaycastHit[] cameraHits = new RaycastHit[12];
         private Renderer[] droneRenderers;
-        private bool? lastChase;
-        private void OnEnable() { lastChase = null; }
+        private bool? lastAircraftVisible;
+        private void OnEnable() { lastAircraftVisible = null; }
         private void LateUpdate() { Apply(); }
+
         private Pose ViewPose(bool tracked, float pitch)
         {
             float yaw=aircraft.eulerAngles.y;
             Quaternion heading=Quaternion.Euler(0,yaw,0);
             Quaternion rotation=tracked ? heading : Quaternion.Euler(pitch,yaw,0);
             if(!IsThirdPerson)
-                return new Pose(aircraft.position+heading*new Vector3(0,.15f,.75f),rotation);
+                return new Pose(ClearCameraOffset(aircraft.position+Vector3.up*.30f,heading*Vector3.forward*.75f,.14f),rotation);
             Vector3 target=aircraft.position+Vector3.up*.4f;
             Vector3 offset=tracked ? heading*new Vector3(0,3,-8) : -(rotation*Vector3.forward)*8f;
-            if(Physics.SphereCast(target,.25f,offset.normalized,out var hit,offset.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                offset=offset.normalized*Mathf.Max(.6f,hit.distance-.2f);
-            return new Pose(target+offset,rotation);
+            return new Pose(ClearCameraOffset(target,offset,.25f),rotation);
+        }
+
+        private Vector3 ClearCameraOffset(Vector3 anchor, Vector3 offset, float radius)
+        {
+            float distance = offset.magnitude;
+            Vector3 direction = offset / distance;
+            int hits = Physics.SphereCastNonAlloc(anchor,radius,direction,cameraHits,distance,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = cameraHits[i];
+                if (hit.collider.transform.IsChildOf(aircraft)) continue;
+                distance = Mathf.Min(distance,Mathf.Max(0f,hit.distance-.06f));
+            }
+            return anchor + direction * distance;
         }
 
         private void Apply()
@@ -43,14 +58,15 @@ namespace AirBridge.VR
                 var tracked=ViewPose(true,Pitch);
                 questOrigin.SetPositionAndRotation(tracked.position,tracked.rotation);
             }
-            if (visual != null && lastChase != IsThirdPerson)
+            bool aircraftVisible=IsThirdPerson;
+            if (visual != null && lastAircraftVisible != aircraftVisible)
             {
                 visual.SetActive(true);
                 droneRenderers ??= visual.GetComponentsInChildren<Renderer>(true);
                 foreach (var renderer in droneRenderers)
-                    renderer.shadowCastingMode = IsThirdPerson ? UnityEngine.Rendering.ShadowCastingMode.On :
+                    renderer.shadowCastingMode = aircraftVisible ? UnityEngine.Rendering.ShadowCastingMode.On :
                         UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
-                lastChase = IsThirdPerson;
+                lastAircraftVisible = aircraftVisible;
             }
         }
     }

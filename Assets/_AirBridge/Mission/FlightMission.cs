@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
-    public enum FlightState { Ready, Flying, Succeeded, Failed }
+    public enum FlightState { Ready, Flying, Succeeded, Failed, ParkedForDelivery }
 
     /// <summary>Physical flight and safe-arrival rules shared by both mission entry points.</summary>
     [DefaultExecutionOrder(-20)]
@@ -45,6 +45,25 @@ namespace AirBridge.Mission
         }
 
         private RigidbodyInterpolation flightInterpolation;
+        private bool intermediateDestination, awaitingDeparture;
+
+        public void Target(Transform point, Collider surface, bool intermediate)
+        {
+            destination = point;
+            destinationSurface = surface;
+            intermediateDestination = intermediate;
+            DestinationContact = false;
+            LandingProgress = 0;
+        }
+
+        public void ContinueSortie(Transform point, Collider surface)
+        {
+            if (State != FlightState.ParkedForDelivery) return;
+            Target(point, surface, false);
+            State = FlightState.Flying;
+            awaitingDeparture = true;
+            Outcome = "First delivery logged. Climb to depart.";
+        }
 
         private void Awake()
         {
@@ -70,6 +89,7 @@ namespace AirBridge.Mission
             Physics.SyncTransforms();
             controller.ResetController();
             State=FlightState.Ready;Elapsed=0;LandingProgress=0;DestinationContact=false;
+            awaitingDeparture = false;
             Outcome="Ready at hospital";
         }
 
@@ -83,7 +103,7 @@ namespace AirBridge.Mission
 
         private void Update()
         {
-            if(State!=FlightState.Flying)return;
+            if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             Elapsed+=Time.deltaTime;
             if (TimeLeft <= 0) Fail("Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
@@ -98,14 +118,15 @@ namespace AirBridge.Mission
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
-                State=FlightState.Succeeded;Outcome="Delivery recorded. Climb to take off again.";
+                State=intermediateDestination ? FlightState.ParkedForDelivery : FlightState.Succeeded;
+                Outcome=intermediateDestination ? "Safe landing. Release the first kit." : "Delivery recorded. Climb to take off again.";
                 controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
             }
         }
 
         public void Fail(string reason)
         {
-            if(State!=FlightState.Flying)return;
+            if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             State=FlightState.Failed;Outcome=reason;LandingProgress=0;
             controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
         }
@@ -155,7 +176,9 @@ namespace AirBridge.Mission
 
         public void ResumeAfterDelivery(float climb)
         {
-            if (State != FlightState.Succeeded || controller.Running || climb <= 0) return;
+            if ((!awaitingDeparture && State != FlightState.Succeeded) || State == FlightState.Failed ||
+                controller.Running || climb <= 0) return;
+            awaitingDeparture = false;
             controller.ResetController();
             Body.WakeUp();
             controller.Running = true;

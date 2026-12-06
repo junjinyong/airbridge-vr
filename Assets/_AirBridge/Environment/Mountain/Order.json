@@ -1,5 +1,27 @@
 {
-  "dispatch": {"id":"mountain","title":"119 dispatch","cargo":"medicine","quantity":1,"opening":"AirBridge, this is 119 dispatch. Severe abdominal pain reported in Solgae village. Deliver one sealed medicine kit authorized by the center."},
-  "route": {"id":"pass","title":"Solgae pass","opening":"Follow the pass to the village. Look for the red roof beside the road.","clue":"Red roof beside the road"},
-  "handover": {"id":"resident","title":"Resident collection","interaction":"Resident","opening":"A resident will wave and collect the package after landing.","clue":"Look for the waving resident."}
+  "dispatch": {
+    "id": "mountain", "title": "119 dispatch", "cargo": "blanket", "quantity": 2,
+    "opening": "AirBridge, 119 dispatch. Two deliveries in Solgae. Load the blue blanket kit first, then the sealed medicine kit. An ambulance is on its way."
+  },
+  "secondCargo": "medicine",
+  "route": {
+    "id": "pass", "title": "Solgae pass",
+    "opening": "Follow the mountain pass to the village. The first stop is the open yard just southeast of the red-roof equipment shed.",
+    "clue": "Open yard southeast of the red-roof equipment shed"
+  },
+  "handover": {
+    "id": "resident", "title": "Resident collection", "interaction": "Resident",
+    "opening": "Then take the medicine kit to the red roof beside the upper road. A resident will wave and collect it.",
+    "clue": "Upper road, red roof, waving resident"
+  },
+  "briefing": {"clip": "solgae-briefing", "text": "This is the Emergency Drone Center. Get supplies to Solgae while the ambulance is on its way. Start at the dispatch phone."},
+  "firstOrder": {"clip": "solgae-order-first", "text": "First delivery: take the blue blanket kit to the open yard just southeast of the red-roof equipment shed."},
+  "secondOrder": {"clip": "solgae-order-second", "text": "Second delivery: the sealed medicine kit goes to the red roof on the upper road. Look for the waving resident."},
+  "request": {"clip": "solgae-radio-request", "text": "119, please confirm."},
+  "passHint": {"clip": "solgae-hint-pass", "text": "Follow the pass. Cross low, then climb. Keep left of the flock, right of the wires."},
+  "firstHint": {"clip": "solgae-hint-first", "text": "Look for the low wooden shed with the red roof and wide metal door. The open yard is just southeast of the shed."},
+  "approachHint": {"clip": "solgae-hint-approach", "text": "Brake to steady. Hold precision, then descend gently. Give the aircraft time to settle."},
+  "secondHint": {"clip": "solgae-hint-second", "text": "Follow the road uphill. Look for the waving resident beside the red-roof house."},
+  "firstReceipt": {"clip": "solgae-first-receipt", "text": "119 dispatch. Blanket received. Take off for the medicine delivery."},
+  "delivered": {"clip": "solgae-delivered", "text": "AirBridge, 119 dispatch. Both deliveries confirmed. The resident has the medicine kit. Good work."}
 }

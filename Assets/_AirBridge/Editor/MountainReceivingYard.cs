@@ -48,7 +48,7 @@ namespace AirBridge.Editor
             EditorUtility.SetDirty(course);
         }
 
-        private static void DressReceivingYard(Transform pad,MapHeightfield heights)
+        private static void DressReceivingYard(Transform pad,MapHeightfield heights,string meshName="Receiving yard surface")
         {
             var material=Surface("Receiving yard",Color.white,"ReceivingYard.png",.16f);
             material.SetFloat("_Surface",1);
@@ -83,7 +83,7 @@ namespace AirBridge.Editor
                 }
             var mesh=new Mesh { vertices=vertices, uv=uv, triangles=tris };
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
-            pad.GetComponent<MeshFilter>().sharedMesh=SaveMesh("Receiving yard surface",mesh);
+            pad.GetComponent<MeshFilter>().sharedMesh=SaveMesh(meshName,mesh);
             var renderer=pad.GetComponent<MeshRenderer>();
             renderer.sharedMaterial=material;
             renderer.shadowCastingMode=ShadowCastingMode.Off;

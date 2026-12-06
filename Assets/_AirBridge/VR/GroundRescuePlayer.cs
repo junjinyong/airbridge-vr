@@ -205,7 +205,8 @@ namespace AirBridge.VR
             }
 
             Vector2 axes = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);
-            bool observing = scenario.mountain && scenario.Phase is (RescuePhase.WitnessCollection or RescuePhase.Complete);
+            bool observing = scenario.mountain && scenario.Phase is
+                (RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection or RescuePhase.Complete);
             Vector3 local = observing ? Vector3.zero : new Vector3(axes.x, 0, axes.y);
             float yaw = presentation.IsQuest ? Eyes.transform.eulerAngles.y : heading;
             Vector3 motion = Quaternion.Euler(0, yaw, 0) * local * 3f;

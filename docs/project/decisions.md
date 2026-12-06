@@ -6,8 +6,8 @@ AirBridge trains emergency-supply delivery in playable increments. The course PD
 
 ## Fixed exhibition mission
 
-- Keep the player in the role of the drone operator. A 119 dispatcher gives a predefined order, the operator delivers one sealed kit and watches the resident collect it. The console interaction marks the handoff to piloting.
-- Use the same mountain pass, weather zones, flock and transmission crossing on each sortie so peers can repeat the exercise. Both the world guide and chart lead only to the village. The pilot must use the road, red roof and waving resident to identify the yard.
+- Keep the player in the role of the drone operator. The start input plays the center briefing before the phone rings. A 119 dispatcher assigns two ordered deliveries with short instructions available during the work. At the first stop, the pilot watches the resident collect the kit and head into the shed. Flight controls return after the resident starts walking away. The last landing hands off to the medicine pickup as the sortie ends.
+- Use the same mountain pass, weather zones, flock and transmission crossing on each sortie so peers can repeat the exercise. Both the world guide and chart lead only to the village. The first yard is southeast of the red-roof equipment shed. The second yard is by the upper road and the waving resident.
 - On foot, show the tracked Quest controllers and attach hints to the relevant hand. The receiver replaces the right model during dispatch. In flight, show the drone transmitter and recall its controls with left Y. Desktop displays the corresponding key. Use one immediate objective on the HUD. On Quest the right controller points at ground objects independently of head direction. Direct first/chase flight preserves HMD local tracking with a yaw-stabilized origin. [Exhibition scenario](scenarios/mountain-dispatch.md)
 - Print permanent room lettering on world surfaces so it reads as part of the operations center and obeys occlusion. Keep live instructions on the monitor, the controller cues and the HUD.
 
@@ -15,7 +15,7 @@ AirBridge trains emergency-supply delivery in playable increments. The course PD
 
 Keep the three dispatch, route and handover choices independent in `RescuePractice` so one stage can change without rewriting the other two. The practice operator retrieves supplies on foot. The independent `Part2Flight` entry keeps the hospital-to-farmhouse sortie runnable while other stages change. Its compass and final 120 m range assist apply to these Inje exercises. [Stage boundaries](part2-plan.md) · [Practice content](scenarios/README.md)
 
-Reuse the accepted Innerscene aircraft and adapted Kontrola3 controller. Separate input, mission state, visual model and physics to support the same flight logic on laptop and Quest. The fixed course carries a visible kit. A mixed-item inventory with mass and energy effects remains planned. The primitive drone and candidate models remain available in the development samples. [Asset review](asset-review.md) · [Controller provenance](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md)
+Reuse the accepted Innerscene aircraft and adapted Kontrola3 controller. Separate input, mission state, visual model and physics to support the same flight logic on laptop and Quest. The fixed course carries two ordered kits and approximates battery drain with flight time and climb. A freely selected inventory and payload-dependent handling remain planned. The primitive drone and candidate models remain available in the development samples. [Asset review](asset-review.md) · [Controller provenance](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md)
 
 ## Geographic environment
 

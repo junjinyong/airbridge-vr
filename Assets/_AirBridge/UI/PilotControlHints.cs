@@ -10,7 +10,7 @@ namespace AirBridge.UI
     internal sealed class PilotControlHints : MonoBehaviour
     {
         private enum Binding { None, Start, Select, Move, Lift, Precision, Brake, Retry }
-        private enum Step { Start, Ground, Listen, Seat, Arm, Fly, Land, Failed, Receipt, Complete }
+        private enum Step { Start, Ground, Listen, Seat, Arm, Fly, Land, Unload, Depart, Failed, Receipt, Complete }
         private FlightQuestPresentation platform;
         private MountainCourse course;
         private GroundRescuePlayer ground;
@@ -54,11 +54,14 @@ namespace AirBridge.UI
             if (!initialized) return;
             var phase=course.scenario.Phase;
             Step step=phase switch {
-                RescuePhase.ChooseExercise=>Step.Start, RescuePhase.ListenToReport=>Step.Listen,
+                RescuePhase.ChooseExercise=>Step.Start,
+                RescuePhase.OperatorBriefing or RescuePhase.ListenToReport=>Step.Listen,
                 RescuePhase.ReadyToFly=>Step.Seat, RescuePhase.PilotBriefing=>Step.Arm,
                 RescuePhase.Flying when course.flight.State==FlightState.Failed=>Step.Failed,
+                RescuePhase.Flying when course.flight.State==FlightState.ParkedForDelivery=>Step.Unload,
+                RescuePhase.Flying when !course.flight.controller.Running=>Step.Depart,
                 RescuePhase.Flying when course.Searching && course.flight.HeightAboveGround<14=>Step.Land,
-                RescuePhase.Flying=>Step.Fly, RescuePhase.WitnessCollection=>Step.Receipt,
+                RescuePhase.Flying=>Step.Fly, RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection=>Step.Receipt,
                 RescuePhase.Complete=>Step.Complete, _=>Step.Ground
             };
             float now=Time.unscaledTime;
@@ -80,8 +83,8 @@ namespace AirBridge.UI
             if (!inspecting) inspectStarted=-1;
             else if (inspectStarted<0) inspectStarted=now;
             bool manual=help.IsPressed() || (inspectStarted>=0 && now-inspectStarted>.3f);
-            bool show = step is not (Step.Listen or Step.Receipt) &&
-                (manual || age<5 || (waiting && age>10 && age<15));
+            bool show = step is not (Step.Listen or Step.Unload or Step.Depart or Step.Receipt) &&
+                (step==Step.Start || manual || age<5 || (waiting && age>10 && age<15));
             (Binding l,Binding r,string pc)=step switch {
                 Step.Start=>(Binding.Start,Binding.None,"ENTER   Start mission     •     H   Help"),
                 Step.Ground or Step.Seat=>(Binding.Move,Binding.Select,"WASD   Walk     •     Click   Select"),
@@ -119,8 +122,11 @@ namespace AirBridge.UI
                     Step.Failed => "Right A   Retry flight",
                     Step.Land => "Left grip   Precision     •     Right stick down   Descend",
                     _ => "L stick   Move      R stick   Turn / lift\nL grip   Precision      R grip   Brake      B   View"
-                } : fallback ? (step is Step.Seat or Step.Ground ? "Right trigger   Select" :
-                    "Left X   Confirm") : pc;
+                } : fallback ? step switch {
+                    Step.Start => "Left X   Start mission",
+                    Step.Seat or Step.Ground => "Right trigger   Select",
+                    _ => "Left X   Confirm"
+                } : pc;
         }
 
         private static string ContactCaption(TouchPart part,bool left,Step step)

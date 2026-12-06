@@ -15,6 +15,7 @@ namespace AirBridge.UI
         private Camera feed;
         private RawImage picture;
         private Text callsign, prompt;
+        private Text introductoryMessage;
         private RenderTexture video;
         private Image shutter;
         private AudioSource speaker;
@@ -47,6 +48,8 @@ namespace AirBridge.UI
             var header = PilotUi.Panel(rect,"Link header",PilotUi.TopLeft,0,0,704,53,PilotUi.Dark);
             callsign = PilotUi.Text(header,"Call sign",20,-4,665,47,28,PilotUi.Mint,true);
             callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
+            introductoryMessage = PilotUi.Text(rect,"Centre briefing",23,-83,658,202,33,PilotUi.White);
+            introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae while the ambulance is on its way.\nStart at the dispatch phone.";
             var footer = PilotUi.Panel(rect,"Link prompt",PilotUi.TopLeft,0,-330,704,66,PilotUi.Dark);
             prompt = PilotUi.Text(footer,"Arm control",20,-3,667,58,29,PilotUi.White,true);
             prompt.text = "PILOT STATION";
@@ -99,6 +102,13 @@ namespace AirBridge.UI
             if (!mission) return;
             bool preview = mission.Phase == RescuePhase.PilotBriefing || mission.Phase == RescuePhase.ReadyToFly;
             if (feed.enabled != preview) SetPreview(preview);
+            bool briefing = mission.Phase == RescuePhase.ChooseExercise;
+            introductoryMessage.gameObject.SetActive(briefing);
+            if (!preview)
+            {
+                callsign.text=briefing ? "AIRBRIDGE 119    /    SHIFT BRIEFING" : "AIRBRIDGE    /    CAMERA STANDBY";
+                prompt.text=briefing ? "SOLGAE    /    TWO DELIVERIES" : "PILOT STATION";
+            }
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);

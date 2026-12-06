@@ -53,7 +53,9 @@ The authored scene contains the operations interior, terrain and collision meshe
 
 On foot, the right aim pose selects nearby interactables. The right controller is hidden while the receiver is held. `GroundRescuePlayer` measures the distance to the nearer ear and `RescueScenario` applies the volume curve to the dispatch clip. The text and voice assets are separate. The console and replay align the current tracked eye once, then preserve physical head motion. Flight hides the physical Touch models and uses the transmitter. The loaded kit renderer is hidden in the first-person view and returns in chase and receipt.
 
-Village entry latches visual search until retry or replay. Low-speed contact at the receiving yard starts the resident’s approach. A procedural pose drives the character’s skinned clothing, arm and gait, and the kit moves to the hand at pickup. Retry preserves the loaded kit and resets the sortie. Full replay resets the dispatch, cargo, ground view, flight and sortie.
+Village entry latches visual search until retry or replay. `FlightMission` validates contact and parks the aircraft at the first yard while retaining the sortie clock. `MountainCourse` places the blanket kit on the shed side of the aircraft and runs the pickup. `RescueScenario` restores flight controls after the resident starts walking away. The camera returns directly to the aircraft before the next takeoff prompt. The resident continues through the doorway. The final resident uses the same procedural approach and pickup with a return to the house. Retry restores both kits and the first stop. Full replay resets dispatch, cargo, ground view, flight and sortie.
+
+`MountainRadio` plays prebuilt dialogue from the exhibition order and stores one answered clue per stage. The radio and keyboard actions enter the same state machine. `MountainTelemetry` samples simulated sky and station visibility at 2 Hz and supplies the chart with either a sampled fix, an estimate or an unavailable state. Neither component requires a service or head tracking in the desktop path.
 
 ## Part 2 physical flight
 
