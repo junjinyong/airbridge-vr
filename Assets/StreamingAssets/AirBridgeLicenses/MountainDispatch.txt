@@ -1,5 +1,7 @@
 AirBridge / Solgae mountain course
 Fictional terrain, road, residences and training events. Local elevation relief and the chart incorporate a reshaped Copernicus sample.
+Solgae dialogue: Kokoro-82M (Apache License 2.0), voices af_heart and am_michael. The player ships generated recordings.
+https://huggingface.co/hexgrad/Kokoro-82M
 Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
 

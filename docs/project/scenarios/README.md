@@ -1,6 +1,6 @@
 # 구조 임무 시나리오
 
-**기본 시연**은 [119 상황실의 솔개마을 배송 지령](mountain-dispatch.md)입니다. `RescueMission`에서 고정 산길과 주민 수령까지 플레이합니다.
+**기본 시연**은 [119 상황실의 솔개마을 배송 지령](mountain-dispatch.md)입니다. `RescueMission`에서 산길을 비행해 담요와 밀봉 의약품을 두 곳에 배송합니다.
 
 ## 별도 조합형 연습
 
@@ -19,7 +19,7 @@
 
 ## 조합형 연습 변경
 
-이 폴더에는 팀에서 검토하는 내용과 훈련 의도를 둡니다. 게임이 읽는 선택지·대사·추천 임무는 [별도의 Unity 데이터 폴더](../../../Assets/_AirBridge/Mission/Resources/RescueScenarios)에 있습니다. 대사와 해당 영어 음성 파일을 함께 바꾸세요. 음성은 FFmpeg의 Flite `slt` 음성으로 오프라인 생성한 임시 녹음입니다. 팀 녹음으로 교체할 때 같은 파일 이름과 Unity `.meta`를 유지하면 됩니다. 임시 영어 음성을 다시 생성할 때는 대사만 담은 `line.txt`를 준비하고, Flite가 포함된 FFmpeg에서 아래처럼 생성합니다.
+조합형 연습의 선택지·대사·추천 임무는 [Unity 데이터 폴더](../../../Assets/_AirBridge/Mission/Resources/RescueScenarios)에 있습니다. 대사와 음성을 함께 바꾸고 기존 파일 이름과 `.meta`를 유지하세요. 조합형 연습은 FFmpeg의 Flite `slt`로, 솔개마을 시연은 Kokoro로 합성합니다. 조합형 연습의 음성을 다시 만들려면 `line.txt`에 대사를 담고 아래 명령을 사용합니다. [솔개마을 대사와 음성 교체](mountain-dispatch.md#구현과-교체)
 
 ```bash
 ffmpeg -f lavfi -i flite=textfile=line.txt:voice=slt \

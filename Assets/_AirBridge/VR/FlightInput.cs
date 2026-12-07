@@ -17,7 +17,11 @@ namespace AirBridge.VR
         public bool Braking => enabled && brake != null && brake.IsPressed();
         public bool Precision => enabled && precision != null && precision.IsPressed();
         public bool ViewHeld => enabled && view != null && view.IsPressed();
+        private InputAction radioTrigger, repeatOrder, requestHint;
+        private float triggerDownAt = -1f;
+        private bool hintSent;
         private bool startRequested,resetRequested,viewRequested;
+        public float RadioHold => triggerDownAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime-triggerDownAt)/.7f);
         private void OnEnable()
         {
             move=new InputAction("FlightMove",InputActionType.Value,expectedControlType:"Vector2");
@@ -31,10 +35,18 @@ namespace AirBridge.VR
             precision=Button("FlightPrecision","<Keyboard>/leftShift","<XRController>{LeftHand}/gripPressed");
             brake=Button("FlightBrake","<Keyboard>/space","<XRController>{RightHand}/gripPressed");
             start=Button("FlightStart","<Keyboard>/enter","<XRController>{LeftHand}/primaryButton");
-            reset=Button("FlightReset","<Keyboard>/r","<XRController>{RightHand}/primaryButton");
+            if (!rescueScenario || !rescueScenario.mountain)
+            {
+                reset=Button("FlightReset","<Keyboard>/r","<XRController>{RightHand}/primaryButton");
+                reset.performed+=_=>resetRequested=true;
+                reset.Enable();
+            }
             view=Button("FlightView","<Keyboard>/c","<XRController>{RightHand}/secondaryButton");
-            start.performed+=_=>startRequested=true;reset.performed+=_=>resetRequested=true;view.performed+=_=>viewRequested=true;
-            foreach(var action in new[]{move,height,yaw,pitch,precision,brake,start,reset,view})action.Enable();
+            radioTrigger = new InputAction("Flight radio", InputActionType.Button, "<XRController>{RightHand}/triggerPressed");
+            repeatOrder = new InputAction("Replay flight order", InputActionType.Button, "<Keyboard>/t");
+            requestHint = new InputAction("Request flight hint", InputActionType.Button, "<Keyboard>/g");
+            start.performed+=_=>startRequested=true;view.performed+=_=>viewRequested=true;
+            foreach(var action in new[]{move,height,yaw,pitch,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
         }
         private static InputAction Axis(string name,string negative,string positive)
         {
@@ -56,17 +68,56 @@ namespace AirBridge.VR
                 }
                 return;
             }
-            if(startRequested){startRequested=false;mission.BeginFlight();}
-            cameraView.AdjustPitch(pitch.ReadValue<float>()*60*Time.deltaTime);
+            if(startRequested)
+            {
+                startRequested=false;
+                if (rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
+                mission.BeginFlight();
+            }
+            ReadRadio();
+            float tilt=pitch.ReadValue<float>();
+            float turn=yaw.ReadValue<float>();
+            bool braking=brake.IsPressed();
+            float lift=braking ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
+            cameraView.AdjustPitch(tilt*60*Time.deltaTime);
             float scale=precision.IsPressed()?0.2f:1f;
-            mission.ResumeAfterDelivery(brake.IsPressed() ? 0 : height.ReadValue<float>());
-            mission.controller.Command=mission.CanPilot && !brake.IsPressed()?new Vector3(horizontal.x,height.ReadValue<float>(),horizontal.y)*scale:Vector3.zero;
-            mission.controller.YawCommand=mission.CanPilot?yaw.ReadValue<float>()*scale:0;
+            mission.ResumeAfterDelivery(lift);
+            mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
+            mission.controller.YawCommand=mission.CanPilot?turn*scale:0;
+        }
+        private void ReadRadio()
+        {
+            var radio = rescueScenario ? rescueScenario.mountain?.Radio : null;
+            if (!radio || mission.State != FlightState.Flying || !mission.controller.Running)
+            {
+                triggerDownAt = -1f;
+                return;
+            }
+            if (repeatOrder.WasPressedThisFrame()) radio.ReplayOrder();
+            if (requestHint.WasPressedThisFrame()) radio.RequestHint();
+            if (radioTrigger.WasPressedThisFrame())
+            {
+                triggerDownAt = Time.unscaledTime;
+                hintSent = false;
+            }
+            if (triggerDownAt < 0f) return;
+            if (RadioHold >= 1f && !hintSent)
+            {
+                radio.RequestHint();
+                hintSent = true;
+            }
+            if (radioTrigger.WasReleasedThisFrame())
+            {
+                if (!hintSent) radio.ReplayOrder();
+                triggerDownAt = -1f;
+            }
         }
         private void OnDisable()
         {
-            foreach(var a in new[]{move,height,yaw,pitch,precision,brake,start,reset,view})a?.Dispose();
+            foreach(var a in new[]{move,height,yaw,pitch,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
+            reset=null;
+            triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;
             if(mission!=null && mission.controller!=null){mission.controller.Command=Vector3.zero;mission.controller.YawCommand=0;}
         }

@@ -86,5 +86,18 @@ namespace AirBridge.Mission
             line.positionCount = visible.Length;
             line.SetPositions(visible);
         }
+
+        public void DrawReturn(Vector3 aircraft, Vector3 checkpoint)
+        {
+            Vector3 approach = checkpoint - Vector3.forward*22f;
+            Vector3 start = aircraft + Vector3.ClampMagnitude(approach-aircraft, 8f);
+            // Lead back to the south face before drawing the outbound segment through the gate.
+            const int bend = 64;
+            for (int i = 0; i < bend; i++) visible[i] = Vector3.Lerp(start, approach, i/(float)bend);
+            for (int i = bend; i < visible.Length; i++)
+                visible[i] = Vector3.Lerp(approach, checkpoint+Vector3.forward*8f, (i-bend)/(float)(visible.Length-1-bend));
+            line.positionCount = visible.Length;
+            line.SetPositions(visible);
+        }
     }
 }

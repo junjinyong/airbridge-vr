@@ -8,7 +8,8 @@ namespace AirBridge.Mission
     public enum RescuePhase
     {
         FlightOnly, ChooseExercise, AnswerPhone, ListenToReport, ConfirmReport, CollectSupply,
-        LoadSupply, ReadyToFly, Flying, UnloadSupply, HandoverSupply, Complete, PilotBriefing, WitnessCollection
+        LoadSupply, ReadyToFly, Flying, UnloadSupply, HandoverSupply, Complete, PilotBriefing, WitnessCollection,
+        WitnessFirstCollection, OperatorBriefing
     }
 
     /// <summary>Owns the selected exercise, dispatch, cargo custody and transfer between ground and flight.</summary>
@@ -17,6 +18,7 @@ namespace AirBridge.Mission
         [SerializeField] private FlightMission flight;
         [SerializeField] private GroundRescuePlayer player;
         [SerializeField] private Transform hospitalSpawn, phone, station;
+        [SerializeField] private Transform startViewTarget;
         [SerializeField] private GameObject dockedHandset, carriedHandset;
         [SerializeField] private AudioSource callAudio;
         private float phoneVolume;
@@ -41,12 +43,13 @@ namespace AirBridge.Mission
         public RescuePhase Phase { get; private set; }
         public bool IsGroundPhase => Phase != RescuePhase.FlightOnly && Phase != RescuePhase.Flying;
         public bool HasCargo => (Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
-            RescuePhase.ReadyToFly or RescuePhase.PilotBriefing or RescuePhase.Flying or RescuePhase.UnloadSupply or RescuePhase.WitnessCollection) && loaded > 0;
+            RescuePhase.ReadyToFly or RescuePhase.PilotBriefing or RescuePhase.Flying or RescuePhase.UnloadSupply or
+            RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection) && loaded > 0;
         public int LoadedCount => loaded;
         public int ExerciseCount => mountain ? 1 : catalog.Dispatches.Length * catalog.Routes.Length * catalog.Handovers.Length;
         public bool AtDestination => Phase is RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
         public string SupplyLabel => supply?.label;
-        public int RequestedQuantity => Dispatch.quantity;
+        public int RequestedQuantity => mountain && mountain.HasFirstDelivery ? 2 : Dispatch.quantity;
         public string RouteClue => Route.clue;
         public string HandoverClue => Handover.clue;
         public string ReportSubtitle { get; private set; }
@@ -72,6 +75,7 @@ namespace AirBridge.Mission
         {
             if (!mountain) return;
             order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
+            mountain.InitializeRadio(order);
             StartScenario();
         }
 
@@ -94,7 +98,7 @@ namespace AirBridge.Mission
             else flight.ResetFlight();
             Phase = RescuePhase.ChooseExercise;
             MenuRow = 0;
-            LookAtHospital(phone);
+            LookAtHospital(mountain && startViewTarget ? startViewTarget : phone);
         }
 
         public string MenuValue(int row) => row switch
@@ -144,6 +148,7 @@ namespace AirBridge.Mission
 
         public void BeginExercise()
         {
+            bool fromStartScreen = Phase == RescuePhase.ChooseExercise;
             ResetDeliveryFeedback();
             receiverConfirmed = false;
             if (mountain) { mountain.ResetCourse(); player.ResetMissionView(); }
@@ -159,8 +164,15 @@ namespace AirBridge.Mission
             foreach (var item in supplies) item.shelfItem.SetActive(practice < 2);
             flight.destination = arrival.destination;
             flight.destinationSurface = arrival.surface;
-            flight.loadedItems = new[] { $"{supply.label} ×{Dispatch.quantity}" };
-            if (mountain) flight.ResetMission(); else flight.ResetFlight();
+            flight.loadedItems = mountain && mountain.HasFirstDelivery
+                ? new[] { supply.label, Array.Find(supplies, item => item.id == order.secondCargo).label }
+                : new[] { $"{supply.label} ×{Dispatch.quantity}" };
+            if (mountain)
+            {
+                mountain.SelectDepartureTarget();
+                flight.ResetMission();
+            }
+            else flight.ResetFlight();
             dockedHandset.SetActive(true);
 
             if (practice == 2)
@@ -175,14 +187,30 @@ namespace AirBridge.Mission
                 flight.transform.position = touchdown;
                 EnterArrival(RescuePhase.UnloadSupply);
             }
-            else
+            else if (mountain)
             {
-                Phase = RescuePhase.AnswerPhone;
-                LookAtHospital(phone);
-                callAudio.clip = RescueCatalog.Audio("ring");
-                callAudio.loop = true;
-                callAudio.Play();
+                Phase = RescuePhase.OperatorBriefing;
+                if (!fromStartScreen) LookAtHospital(startViewTarget ? startViewTarget : phone);
+                audioSequence = StartCoroutine(BriefThenRing());
             }
+            else RingPhone();
+        }
+
+        private IEnumerator BriefThenRing()
+        {
+            mountain.Radio.Brief();
+            yield return new WaitUntil(() => !mountain.Radio.IsTransmitting);
+            audioSequence = null;
+            RingPhone();
+        }
+
+        private void RingPhone()
+        {
+            Phase = RescuePhase.AnswerPhone;
+            if (!mountain) LookAtHospital(phone);
+            callAudio.clip = RescueCatalog.Audio("ring");
+            callAudio.loop = true;
+            callAudio.Play();
         }
 
         private void LookAtHospital(Transform target)
@@ -206,7 +234,7 @@ namespace AirBridge.Mission
                 return true;
             }
             Phase = RescuePhase.Flying;
-            player.Exit();
+            player.Exit(centerFlightView: mountain);
             flight.BeginFlight();
             return true;
         }
@@ -215,7 +243,12 @@ namespace AirBridge.Mission
         {
             if (Phase != RescuePhase.Flying) return false;
             flight.ResetFlight();
-            if (mountain) mountain.ResetSortie();
+            if (mountain)
+            {
+                mountain.ResetSortie();
+                loaded = RequestedQuantity;
+                mountain.ShowLoadedKits(loaded);
+            }
             Phase = mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly;
             if (practice == 2) return BeginFlight();
             if (mountain) player.FaceConsole(station);
@@ -228,13 +261,12 @@ namespace AirBridge.Mission
             if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
             if (mountain)
             {
+                mountain.Radio.Stop();
                 Phase = RescuePhase.WitnessCollection;
                 mountain.BeginCollection();
-                Vector3 position = flight.transform.position - new Vector3(2.6f, 0, 3.7f);
-                position.y = flight.heightfield.Sample(position.x, position.z) + .05f;
                 Vector3 subject = flight.transform.position + Vector3.up * .8f;
-                Vector3 direction = subject - position;
-                player.Enter(position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, subject);
+                Vector3 position = mountain.FindWitnessEye(subject,new Vector3(-2.6f,0,-3.7f),1.64f,flight.destination);
+                EnterWitnessView(position, subject);
                 return;
             }
             EnterArrival(practice == 2 ? RescuePhase.Complete : RescuePhase.UnloadSupply);
@@ -244,9 +276,37 @@ namespace AirBridge.Mission
         {
             if (!mountain || Phase != RescuePhase.WitnessCollection) return;
             loaded = 0;
-            callAudio.spatialBlend = 0;
-            callAudio.PlayOneShot(RescueCatalog.Audio("receipt"));
+            mountain.Radio.ConfirmDelivery();
             Phase = RescuePhase.Complete;
+        }
+
+        public bool TryReleaseFirstKit() => mountain && Phase == RescuePhase.Flying && loaded == 2 &&
+            mountain.BeginFirstRelease();
+
+        internal void BeginFirstWitness(Vector3 position, Vector3 subject)
+        {
+            Phase = RescuePhase.WitnessFirstCollection;
+            EnterWitnessView(position, subject);
+        }
+
+        private void EnterWitnessView(Vector3 position, Vector3 subject)
+        {
+            position.y = flight.heightfield.Sample(position.x, position.z) + .05f;
+            Vector3 direction = subject - position;
+            player.Enter(position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, subject);
+        }
+
+        internal void EndFirstWitness()
+        {
+            if (Phase != RescuePhase.WitnessFirstCollection) return;
+            Phase = RescuePhase.Flying;
+            player.Exit(centerFlightView: true);
+        }
+
+        public void ConfirmFirstRelease()
+        {
+            loaded = 1;
+            EndFirstWitness();
         }
 
         private void EnterArrival(RescuePhase nextPhase)
@@ -287,9 +347,8 @@ namespace AirBridge.Mission
             return null;
         }
 
-        public bool IsRequestedSupply(Transform hit) => hit && hit.IsChildOf(supply.shelfItem.transform);
 
-        public string ResultSummary => mountain ? $"Sealed kit received  /  Flight {flight.Elapsed:0} s" : practice switch
+        public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  /  {flight.Elapsed:0} s" : practice switch
         {
             1 => $"Dispatch complete\n{RequestedQuantity} × {SupplyLabel} loaded and pilot station reached.",
             2 => $"Safe landing confirmed in {flight.Elapsed:0.0} s.",
@@ -315,15 +374,20 @@ namespace AirBridge.Mission
                         audioSequence = StartCoroutine(PlayReport(opening: true, replay: true));
                     else if (hit.IsChildOf(supply.shelfItem.transform))
                     {
-                        if (loaded + 1 == Dispatch.quantity) supply.shelfItem.SetActive(false);
+                        if (mountain || loaded + 1 == Dispatch.quantity) supply.shelfItem.SetActive(false);
                         Phase = RescuePhase.LoadSupply;
                     }
-                    else Feedback = $"Dispatch requested {Dispatch.quantity} × {SupplyLabel}.";
+                    else Feedback = mountain ? $"Load the {SupplyLabel} next." : $"Dispatch requested {Dispatch.quantity} × {SupplyLabel}.";
                     break;
                 case RescuePhase.LoadSupply:
                     loaded++;
-                    if (mountain) mountain.loadedParcel.SetActive(true);
-                    Phase = loaded < Dispatch.quantity ? RescuePhase.CollectSupply : RescuePhase.ReadyToFly;
+                    if (mountain)
+                    {
+                        mountain.ShowLoadedKits(loaded);
+                        if (loaded == 1 && mountain.HasFirstDelivery)
+                            supply = Array.Find(supplies, item => item.id == order.secondCargo);
+                    }
+                    Phase = loaded < RequestedQuantity ? RescuePhase.CollectSupply : RescuePhase.ReadyToFly;
                     break;
                 case RescuePhase.ReadyToFly:
                     BeginFlight();

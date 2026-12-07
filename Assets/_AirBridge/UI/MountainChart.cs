@@ -30,6 +30,8 @@ namespace AirBridge.UI
                 Triangle(mesh,center,Arc(i),Arc(i+1),new Color(.49f,.91f,.7f,.18f));
                 if (i%3!=0) Segment(mesh,Arc(i),Arc(i+1),1.5f,mint);
             }
+            var signal = course.Telemetry;
+            if (signal.MapFix == MountainMapFix.Unavailable) return;
             if (course.Guiding && course.guidance.positionCount > 1)
             {
                 var guide = course.guidance;
@@ -40,8 +42,22 @@ namespace AirBridge.UI
                     Segment(mesh,last,next,2.4f,new Color(1,.41f,.33f)); last=next;
                 }
             }
-            Vector2 pilot=Project(course.flight.transform.position);
-            float yaw=course.flight.transform.eulerAngles.y*Mathf.Deg2Rad;
+            Vector2 pilot=Project(signal.MapPosition);
+            if (signal.MapFix == MountainMapFix.Estimated)
+            {
+                float uncertainty = rect.width*signal.EstimateRadius/564f;
+                Color fill = new Color(1f,.70f,.34f,.3f);
+                for (int i=0;i<28;i++)
+                {
+                    float a=i*Mathf.PI/14f, b=(i+1)*Mathf.PI/14f;
+                    var u=pilot+uncertainty*new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                    var v=pilot+uncertainty*new Vector2(Mathf.Cos(b),Mathf.Sin(b));
+                    Triangle(mesh,pilot,u,v,fill);
+                    if (i%3!=0) Segment(mesh,u,v,1.2f,new Color(1f,.74f,.4f,.9f));
+                }
+                return;
+            }
+            float yaw=signal.MapHeading*Mathf.Deg2Rad;
             var nose=new Vector2(Mathf.Sin(yaw),Mathf.Cos(yaw));
             var wing=new Vector2(nose.y,-nose.x);
             Triangle(mesh,pilot+nose*7,pilot-nose*4-wing*4.7f,pilot-nose*4+wing*4.7f,Color.white);

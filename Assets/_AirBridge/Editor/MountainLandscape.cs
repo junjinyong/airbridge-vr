@@ -5,15 +5,162 @@ using System.Linq;
 using AirBridge.Environment.Geography;
 using AirBridge.Mission;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using Object=UnityEngine.Object;
 
 namespace AirBridge.Editor
 {
     public static partial class MountainDispatchSetup
     {
+        [MenuItem("AirBridge/Rescue Mission/Refresh valley pass")]
+        public static void RefreshValleyPass()
+        {
+            var course = SavedValleyCourse(out var scene);
+            if (!File.Exists("Artifacts/Diagnostics/mountain-dispatch/valley-height.f32"))
+                throw new InvalidOperationException("Bake the revised Solgae terrain first.");
+
+            var root = course.transform;
+            var trees = root.Find("Mixed montane woodland").Cast<Transform>().ToArray();
+            var offsets = trees.Select(tree => tree.position.y - course.flight.heightfield.Sample(tree.position.x, tree.position.z)).ToArray();
+            terrain = LoadSolgaeHeightfield();
+            var relief = root.Find("Pass relief");
+            var mesh = BuildRelief(terrain);
+            relief.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var groundCollider = relief.GetComponent<MeshCollider>();
+            groundCollider.sharedMesh = null;
+            groundCollider.sharedMesh = mesh;
+            root.Find("Village road").GetComponent<MeshFilter>().sharedMesh = BuildVillageRoad();
+            for (int i = 0; i < trees.Length; i++)
+            {
+                Vector3 old = trees[i].position;
+                trees[i].position = G(old.x, old.z, offsets[i]);
+            }
+
+            RefreshPassObjects(scene,course);
+        }
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh valley obstacles")]
+        public static void RefreshValleyObstacles()
+        {
+            var course = SavedValleyCourse(out var scene);
+            terrain = course.flight.heightfield;
+            RefreshPassObjects(scene,course);
+        }
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh valley guidance")]
+        public static void RefreshValleyGuidance()
+        {
+            var course = SavedValleyCourse(out var scene);
+            terrain = course.flight.heightfield;
+            ConfigureValley(course);
+            SavePassScene(scene,course);
+        }
+
+        private static MountainCourse SavedValleyCourse(out Scene scene)
+        {
+            scene = SceneManager.GetActiveScene();
+            if (Application.isBatchMode && scene.path != FlightBuild.RescueScenePath)
+                scene = EditorSceneManager.OpenScene(FlightBuild.RescueScenePath);
+            var course = Object.FindFirstObjectByType<MountainCourse>();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty || scene.path != FlightBuild.RescueScenePath || !course)
+                throw new InvalidOperationException("Open the saved Solgae scene in Edit mode.");
+            return course;
+        }
+
+        private static void RefreshPassObjects(Scene scene, MountainCourse course)
+        {
+            var root = course.transform;
+            foreach (string name in new[]{"Transmission crossing", "Crossing flock", "Valley checkpoint", "Transmission bypass", "Obstacle woodland"})
+                if (root.Find(name) is Transform existing) Object.DestroyImmediate(existing.gameObject);
+            steel = Asset<Material>("Galvanized frame.mat");
+            slate = Asset<Material>("Roof steel.mat");
+            BuildTransmission(root);
+            BuildFlock(root, course);
+            ConfigureValley(course);
+            BuildPassScreening(root);
+            SavePassScene(scene,course);
+        }
+
+        private static void SavePassScene(Scene scene, MountainCourse course)
+        {
+            EditorUtility.SetDirty(course);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the Solgae mountain pass.");
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildPassScreening(Transform world)
+        {
+            var woodland = Group(world, "Obstacle woodland");
+            var shoulders = Group(woodland, "Wooded valley shoulders");
+            var crossing = Group(woodland, "Trees below the transmission crossing");
+            var pine = Asset<GameObject>("pine1.prefab");
+            var elm = Asset<GameObject>("tree_elm_01.prefab");
+            var occupied = world.Find("Mixed montane woodland").GetComponentsInChildren<LODGroup>()
+                .Select(tree => MountainCourse.Plan(tree.transform.position)).ToList();
+            var random = new System.Random(11971);
+            float Between(float min, float max) => Mathf.Lerp(min,max,(float)random.NextDouble());
+
+            foreach (int side in new[]{-1,1})
+            {
+                for (int grove = 0; grove < 4; grove++)
+                {
+                    float centerZ = -52+grove*21+Between(-7,7);
+                    float offset = Between(23,33);
+                    for (int candidate = 0; candidate < 10; candidate++)
+                    {
+                        float z = centerZ+Between(-11,11);
+                        float x = RoadX(z)+side*(offset+Between(-5,10));
+                        Place(shoulders,x,z,Between(17,23), candidate%5 != 0);
+                    }
+                }
+            }
+
+            float westY=Ground(WestPylon.x,WestPylon.y), eastY=Ground(EastPylon.x,EastPylon.y);
+            for (int candidate = 0; candidate < 56; candidate++)
+            {
+                float t = Between(.11f,.88f);
+                Vector2 at = Vector2.Lerp(WestPylon,EastPylon,t);
+                at.y += Between(-9,10);
+                if (Mathf.Abs(at.x-RoadX(at.y)) < 7f) continue;
+                float wireHeight = Mathf.Lerp(westY,eastY,t)+26f-4f*Mathf.Sin(Mathf.PI*t);
+                float height = Mathf.Min(Between(15,23),wireHeight-Ground(at.x,at.y)-2.5f);
+                if (height >= 13f) Place(crossing,at.x,at.y,height,candidate%4 != 0);
+            }
+
+            void Place(Transform parent, float x, float z, float height, bool conifer)
+            {
+                var position = new Vector2(x,z);
+                if (occupied.Any(other => (position-other).sqrMagnitude < 22f)) return;
+                occupied.Add(position);
+                var tree = (GameObject)PrefabUtility.InstantiatePrefab(conifer ? pine : elm,parent);
+                tree.transform.SetPositionAndRotation(G(x,z,-.16f),Quaternion.Euler(0,Between(0,360),0));
+                float nativeHeight = conifer ? 15.1f : 12.5f;
+                tree.transform.localScale = Vector3.one*(height/nativeHeight);
+                // Collide with the trunk and the dense inner crown. Open gaps remain between groves.
+                var crown = Group(tree.transform,"Inner crown").gameObject.AddComponent<CapsuleCollider>();
+                crown.center = Vector3.up*(nativeHeight*.58f);
+                crown.height = nativeHeight*.56f;
+                crown.radius = conifer ? 1.05f : 1.25f;
+            }
+        }
+
         private static MapHeightfield MakeTerrain(Transform world)
+        {
+            var map = LoadSolgaeHeightfield();
+            var ground=Surface("Mountain floor",Color.white,"ValleyAlbedo.jpg");
+            // A neutral detail map preserves the large-scale forest/rock colours beneath it.
+            ground.SetTexture("_DetailAlbedoMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Rural+"Wildfire/MeadowDetail.png"));
+            ground.SetTextureScale("_DetailAlbedoMap",new Vector2(160,160));ground.SetFloat("_DetailAlbedoMapScale",.7f);
+            ground.EnableKeyword("_DETAIL_SCALED");
+            MeshObject(world,"Pass relief",BuildRelief(map),ground,true);
+            return map;
+        }
+
+        private static MapHeightfield LoadSolgaeHeightfield()
         {
             var map=Asset<MapHeightfield>("Solgae elevation.asset");
             if(!map){map=ScriptableObject.CreateInstance<MapHeightfield>();AssetDatabase.CreateAsset(map,Art+"Solgae elevation.asset");}
@@ -27,6 +174,12 @@ namespace AirBridge.Editor
             }
             if(map.heights==null || map.heights.Length!=n*n)throw new InvalidOperationException("Run tools/mountain/bake_landscape.py first.");
             map.resolution=n;map.size=1200;EditorUtility.SetDirty(map);
+            return map;
+        }
+
+        private static Mesh BuildRelief(MapHeightfield map)
+        {
+            int n = map.resolution;
             var verts=new Vector3[n*n];var uv=new Vector2[n*n];var tris=new int[(n-1)*(n-1)*6];int k=0;
             for(int z=0;z<n;z++)for(int x=0;x<n;x++)
             {
@@ -36,13 +189,7 @@ namespace AirBridge.Editor
                 tris[k++]=i;tris[k++]=i+n;tris[k++]=i+1;tris[k++]=i+1;tris[k++]=i+n;tris[k++]=i+n+1;
             }
             var mesh=new Mesh{vertices=verts,uv=uv,triangles=tris};mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.RecalculateTangents();
-            var ground=Surface("Mountain floor",Color.white,"ValleyAlbedo.jpg");
-            // A neutral detail map preserves the large-scale forest/rock colours beneath it.
-            ground.SetTexture("_DetailAlbedoMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Rural+"Wildfire/MeadowDetail.png"));
-            ground.SetTextureScale("_DetailAlbedoMap",new Vector2(160,160));ground.SetFloat("_DetailAlbedoMapScale",.7f);
-            ground.EnableKeyword("_DETAIL_SCALED");
-            MeshObject(world,"Pass relief",SaveMesh("Mountain relief",mesh),ground,true);
-            return map;
+            return SaveMesh("Mountain relief",mesh);
         }
         private static readonly Vector2[] RoadPath={new(48,-600),new(20,-260),new(-24,-140),new(-45,-52),new(-19,35),
             new(25,118),new(5,168),new(40,195),new(120,230),new(140,340),new(164,600)};
@@ -52,7 +199,7 @@ namespace AirBridge.Editor
                 return Mathf.Lerp(RoadPath[i-1].x,RoadPath[i].x,Mathf.InverseLerp(RoadPath[i-1].y,RoadPath[i].y,z));
             return RoadPath[^1].x;
         }
-        private static void BuildLandscape(Transform world)
+        private static Mesh BuildVillageRoad()
         {
             var verts=new List<Vector3>();var tex=new List<Vector2>();var tris=new List<int>();
             float length=0;
@@ -67,7 +214,12 @@ namespace AirBridge.Editor
                 if(i>0)tris.AddRange(new[]{i-2,i,i-1,i-1,i,i+1});
             }
             var mesh=new Mesh();mesh.SetVertices(verts);mesh.SetUVs(0,tex);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();
-            MeshObject(world,"Village road",SaveMesh("Village road",mesh),asphalt);
+            return SaveMesh("Village road",mesh);
+        }
+
+        private static void BuildLandscape(Transform world)
+        {
+            MeshObject(world,"Village road",BuildVillageRoad(),asphalt);
             var trees=new[]{"pine1","tree_elm_01","tree_elm_02"}.Select((name,i)=>TreePrefab(name,i)).ToArray();
             var forest=Group(world,"Mixed montane woodland");var rand=new System.Random(11903);
             for(int i=0;i<710;i++)

@@ -32,7 +32,6 @@
 python3 -m venv Artifacts/Tools/geo-venv
 Artifacts/Tools/geo-venv/bin/python -m pip install -r tools/geodata/requirements.txt
 Artifacts/Tools/geo-venv/bin/python tools/geodata/prepare_map.py
-Artifacts/Tools/geo-venv/bin/python tools/geodata/prepare_map.py --offline
 Artifacts/Tools/geo-venv/bin/python -m unittest discover -s tools/geodata -p 'test_*.py' -v
 ```
 

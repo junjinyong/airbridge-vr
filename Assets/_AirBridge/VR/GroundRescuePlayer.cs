@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using AirBridge.Mission;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
+using UnityEngine.XR;
 using Unity.XR.CoreUtils;
 
 namespace AirBridge.VR
@@ -10,6 +13,7 @@ namespace AirBridge.VR
     public sealed class GroundRescuePlayer : MonoBehaviour
     {
         private const float DesktopEyeHeight = 1.64f;
+        private const float FullResetHoldSeconds = 1.2f;
         [SerializeField] private RescueScenario scenario;
         [SerializeField] private CharacterController body;
         [SerializeField] private FlightCamera flightView;
@@ -25,17 +29,26 @@ namespace AirBridge.VR
         private float originalEyeOffset;
         private float eyeHeight = DesktopEyeHeight;
         private Vector3 trackingOffset;
-        private bool awaitingHead, faceScreen;
-        private Quaternion seatedAlignment = Quaternion.identity;
+        private bool awaitingHead;
+        private int alignAfterFrame;
+        private readonly List<XRInputSubsystem> trackingSubsystems = new();
         private float entryYaw;
         private bool menuAxisHeld;
         private GameObject visibleCarry;
+        private Pose lastHandsetPose;
+        private float handsetTrackedAt = -1f;
+        private float handsetRecoveryUntil;
+        private bool handsetTrackingLost;
+        private float resetPressedAt = -1f;
+        private RescuePhase resetPressPhase;
 
         public TrackedRescueControllers hands;
         public AirBridge.UI.PilotStationLink StationLink { private get; set; }
         public string TargetPrompt { get; private set; }
-        public bool CanAdvanceSelection { get; private set; }
         public bool Connecting => StationLink && StationLink.Linking;
+        internal bool ResetHeld => resetPressedAt >= 0f;
+        internal float ResetHoldProgress => !ResetHeld ? 0f :
+            Mathf.Clamp01((Time.unscaledTime-resetPressedAt)/FullResetHoldSeconds);
         private Camera Eyes => presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
 
         private void Awake()
@@ -63,7 +76,7 @@ namespace AirBridge.VR
             return action;
         }
 
-        public void Enter(Vector3 position, float yaw, Vector3? lookAt = null, float height = DesktopEyeHeight, bool centerScreen = false)
+        public void Enter(Vector3 position, float yaw, Vector3? lookAt = null, float height = DesktopEyeHeight)
         {
             if (!presentation.IsQuest && !ownsDesktopCursor)
             {
@@ -71,7 +84,7 @@ namespace AirBridge.VR
                 originalCursor = Cursor.visible;
                 ownsDesktopCursor = true;
             }
-            if (!walking && presentation.IsQuest)
+            if (!walking && presentation.IsQuest && !scenario.mountain)
                 originalEyeOffset = presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset;
             walking = true;
             flightInput.enabled = flightView.enabled = false;
@@ -80,11 +93,9 @@ namespace AirBridge.VR
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action.Enable();
             heading = entryYaw = yaw;
             eyeHeight = height;
-            faceScreen = centerScreen;
-            seatedAlignment = Quaternion.identity;
             trackingOffset = Vector3.zero;
+            awaitingHead = false;
             TargetPrompt = null;
-            CanAdvanceSelection = false;
             if (hands) hands.SetOnFoot(true);
             pitch = 0;
             if (lookAt is Vector3 target && !presentation.IsQuest)
@@ -101,9 +112,18 @@ namespace AirBridge.VR
             menuAxisHeld = true;
             if (presentation.IsQuest)
             {
-                presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
-                if (scenario.mountain) AlignTrackedEye();
-                awaitingHead = scenario.mountain && !HeadTracked();
+                if (scenario.mountain)
+                {
+                    AlignTrackedEye();
+                    if (!HeadTracked() || AtOpening) QueueEyeAlignment();
+                    if (trackingSubsystems.Count == 0)
+                    {
+                        SubsystemManager.GetSubsystems(trackingSubsystems);
+                        foreach (var subsystem in trackingSubsystems)
+                            subsystem.trackingOriginUpdated += OnTrackingOriginUpdated;
+                    }
+                }
+                else presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
             }
             else if (Application.isFocused) LockCursor();
             UpdateCamera();
@@ -111,24 +131,43 @@ namespace AirBridge.VR
 
         private static bool HeadTracked()
         {
-            var head = InputSystem.GetDevice<UnityEngine.InputSystem.XR.XRHMD>();
-            return head != null && head.isTracked.isPressed;
+            var head = InputSystem.GetDevice<XRHMD>();
+            const InputTrackingState completePose = InputTrackingState.Position | InputTrackingState.Rotation;
+            return head != null && head.isTracked.isPressed &&
+                ((InputTrackingState)head.trackingState.ReadValue() & completePose) == completePose;
+        }
+
+        private bool AtOpening => scenario.Phase is RescuePhase.ChooseExercise or RescuePhase.OperatorBriefing;
+
+        private void QueueEyeAlignment()
+        {
+            awaitingHead = true;
+            // OpenXR may deliver the new pose on the next input update after changing the reference space.
+            alignAfterFrame = Time.frameCount + 1;
+        }
+
+        private void OnTrackingOriginUpdated(XRInputSubsystem subsystem)
+        {
+            if (walking && presentation.IsQuest && AtOpening) QueueEyeAlignment();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) resetPressedAt = -1f;
+            if (!paused && walking && presentation.IsQuest && scenario.mountain && AtOpening) QueueEyeAlignment();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) resetPressedAt = -1f;
         }
 
         private void AlignTrackedEye()
         {
-            Transform origin = presentation.questOrigin.transform;
-            Vector3 relative = origin.InverseTransformPoint(Eyes.transform.position);
-            Vector3 forward = origin.InverseTransformDirection(Eyes.transform.forward);
-            float headYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
-            heading = entryYaw - headYaw;
-            if (faceScreen)
-            {
-                // The operator often looks down at the chair to select it. Align once during the handoff.
-                float headPitch = -Mathf.Asin(Mathf.Clamp(forward.normalized.y,-1,1))*Mathf.Rad2Deg;
-                seatedAlignment = Quaternion.Euler(0,headYaw,0) * Quaternion.Inverse(Quaternion.Euler(headPitch,headYaw,0));
-            }
-            trackingOffset = Vector3.up * eyeHeight - seatedAlignment * relative;
+            Transform eye = Eyes.transform;
+            // The camera offset may be applied later by XROrigin. Sample only the tracked pose here.
+            heading = entryYaw - FlightCamera.HorizontalYaw(eye.localRotation);
+            trackingOffset = Vector3.up * eyeHeight - eye.localPosition;
         }
 
         public void ResetMissionView() => flightView.ResetMissionView();
@@ -139,32 +178,38 @@ namespace AirBridge.VR
             var cushion = station.Find("Pilot seat");
             Vector3 seat = station.InverseTransformPoint(cushion.position);
             Vector3 floor = station.TransformPoint(new Vector3(seat.x, .04f, seat.z + .06f));
-            Enter(floor, station.eulerAngles.y, screen.position, screen.position.y - floor.y, true);
+            Enter(floor, station.eulerAngles.y, screen.position, screen.position.y - floor.y);
             body.enabled = false;
         }
 
-        public void Exit()
+        public void Exit(bool centerFlightView = false)
         {
             walking = false;
             if (hands) hands.SetOnFoot(false);
             body.enabled = false;
-            foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action.Disable();
+            foreach (var action in new[] { move, look, turn, interact, confirm, menuDirection }) action.Disable();
+            if (!scenario.mountain) replay.Disable();
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
             TargetPrompt = null;
-            CanAdvanceSelection = false;
-            if (presentation.IsQuest) presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
+            if (presentation.IsQuest && !scenario.mountain)
+                presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
-            flightView.ResetLook();
+            flightView.ResetLook(centerFlightView && presentation.IsQuest ? presentation.questCamera.transform : null);
         }
 
         private void Update()
         {
+            if (scenario.mountain && UpdateMissionReset()) return;
             if (!walking) return;
-            if (presentation.IsQuest && awaitingHead && HeadTracked())
+            if (presentation.IsQuest && scenario.mountain)
             {
-                AlignTrackedEye();
-                awaitingHead = false;
+                if (AtOpening && !HeadTracked()) QueueEyeAlignment();
+                if (awaitingHead && Time.frameCount >= alignAfterFrame && HeadTracked())
+                {
+                    AlignTrackedEye();
+                    awaitingHead = false;
+                }
                 UpdateCamera();
             }
             bool locked = presentation.IsQuest || Cursor.lockState == CursorLockMode.Locked;
@@ -205,7 +250,8 @@ namespace AirBridge.VR
             }
 
             Vector2 axes = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);
-            bool observing = scenario.mountain && scenario.Phase is (RescuePhase.WitnessCollection or RescuePhase.Complete);
+            bool observing = scenario.mountain && scenario.Phase is
+                (RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection or RescuePhase.Complete);
             Vector3 local = observing ? Vector3.zero : new Vector3(axes.x, 0, axes.y);
             float yaw = presentation.IsQuest ? Eyes.transform.eulerAngles.y : heading;
             Vector3 motion = Quaternion.Euler(0, yaw, 0) * local * 3f;
@@ -221,16 +267,39 @@ namespace AirBridge.VR
             bool touched = hasRay && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide);
             Transform target = touched ? hit.transform : null;
             TargetPrompt = scenario.PromptFor(target);
-            CanAdvanceSelection = TargetPrompt != null &&
-                (scenario.Phase != RescuePhase.CollectSupply || scenario.IsRequestedSupply(target));
             if (useHand && touched && !observing && TargetPrompt != null) hands.DrawRay(ray, hit.distance, true);
             else if (hands) hands.HideRay();
             if (locked && hasRay && interact.WasPressedThisFrame()) scenario.Interact(target);
             if (scenario.Phase == RescuePhase.Complete)
             {
-                if (replay.WasPressedThisFrame()) scenario.BeginExercise();
+                if (!scenario.mountain && replay.WasPressedThisFrame()) scenario.BeginExercise();
                 else if (confirm.WasPressedThisFrame()) scenario.StartScenario();
             }
+        }
+
+        private bool UpdateMissionReset()
+        {
+            var phase = scenario.Phase;
+            if (replay.WasPressedThisFrame() && phase != RescuePhase.ChooseExercise)
+            {
+                resetPressedAt = Time.unscaledTime;
+                resetPressPhase = phase;
+            }
+            if (resetPressedAt < 0f) return false;
+            if (ResetHoldProgress >= 1f && (replay.IsPressed() || replay.WasReleasedThisFrame()))
+            {
+                resetPressedAt = -1f;
+                StationLink?.CancelTransfer();
+                scenario.StartScenario();
+                return true;
+            }
+            if (!replay.WasReleasedThisFrame()) return false;
+            resetPressedAt = -1f;
+            if (phase != resetPressPhase) return false;
+            if (phase == RescuePhase.Flying) return scenario.ResetFlight();
+            if (phase != RescuePhase.Complete) return false;
+            scenario.BeginExercise();
+            return true;
         }
 
         private void UpdateMenu(bool canSelect)
@@ -251,7 +320,11 @@ namespace AirBridge.VR
         {
             var yaw = Quaternion.Euler(0, heading, 0);
             if (presentation.IsQuest)
-                presentation.questOrigin.transform.SetPositionAndRotation(transform.position + yaw * trackingOffset, yaw * seatedAlignment);
+            {
+                Transform origin = presentation.questOrigin.transform;
+                Vector3 offset = scenario.mountain ? origin.InverseTransformPoint(Eyes.transform.parent.position) : Vector3.zero;
+                origin.SetPositionAndRotation(transform.position + yaw * (trackingOffset-offset), yaw);
+            }
             else
                 Eyes.transform.SetPositionAndRotation(transform.position + Vector3.up * eyeHeight, Quaternion.Euler(pitch, heading, 0));
         }
@@ -266,26 +339,58 @@ namespace AirBridge.VR
                 if (visibleCarry) visibleCarry.SetActive(false);
                 visibleCarry = carry;
                 if (visibleCarry) visibleCarry.SetActive(true);
+                handsetTrackedAt = -1f;
+                handsetRecoveryUntil = 0f;
+                handsetTrackingLost = false;
             }
-            if (visibleCarry && hands && hands.TryRightGrip(out var grip))
-            {
+            if (!visibleCarry) return;
+            if (presentation.IsQuest && scenario.HoldingHandset && hands)
+                UpdateHandsetPose();
+            else if (hands && hands.TryRightGrip(out var grip))
                 visibleCarry.transform.SetPositionAndRotation(grip.position, grip.rotation);
-                if (scenario.HoldingHandset)
-                {
-                    Transform head = Eyes.transform;
-                    Vector3 earOffset = head.right * .085f;
-                    float distance = Mathf.Min(Vector3.Distance(grip.position, head.position + earOffset),
-                        Vector3.Distance(grip.position, head.position - earOffset));
-                    scenario.SetHandsetDistance(distance);
-                }
-            }
-            else if (visibleCarry)
+            else
             {
                 visibleCarry.transform.SetPositionAndRotation(
                     Eyes.transform.TransformPoint(new Vector3(.34f, -.29f, .7f)), Eyes.transform.rotation);
                 if (scenario.HoldingHandset) scenario.SetHandsetDistance(0);
             }
         }
+
+        private void UpdateHandsetPose()
+        {
+            Transform head = Eyes.transform;
+            var resting = new Pose(new Vector3(.27f,-.27f,.46f),Quaternion.identity);
+            float now = Time.unscaledTime;
+            Pose local = resting;
+            if (hands.TryRightGrip(out var grip))
+            {
+                local = new Pose(head.InverseTransformPoint(grip.position),Quaternion.Inverse(head.rotation)*grip.rotation);
+                if (handsetTrackingLost) handsetRecoveryUntil = now + .22f;
+                if (now < handsetRecoveryUntil)
+                {
+                    var displayed = visibleCarry.transform;
+                    float blend = 1f-Mathf.Exp(-25f*Time.unscaledDeltaTime);
+                    local = BlendPose(new Pose(head.InverseTransformPoint(displayed.position),
+                        Quaternion.Inverse(head.rotation)*displayed.rotation),local,blend);
+                }
+                lastHandsetPose = local;
+                handsetTrackedAt = now;
+                handsetTrackingLost = false;
+            }
+            else if (handsetTrackedAt >= 0f)
+            {
+                handsetTrackingLost = true;
+                // Keep the last ear-relative pose during a brief loss of tracking.
+                float blend = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.35f,.95f,now-handsetTrackedAt));
+                local = BlendPose(lastHandsetPose,resting,blend);
+            }
+            visibleCarry.transform.SetPositionAndRotation(head.TransformPoint(local.position),head.rotation*local.rotation);
+            Vector3 ear = Vector3.right * Mathf.Sign(local.position.x) * .085f;
+            scenario.SetHandsetDistance(Vector3.Distance(local.position,ear));
+        }
+
+        private static Pose BlendPose(Pose from, Pose to, float weight) => new(
+            Vector3.Lerp(from.position,to.position,weight),Quaternion.Slerp(from.rotation,to.rotation,weight));
 
         private static void LockCursor() { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         private void RestoreCursor()
@@ -296,6 +401,7 @@ namespace AirBridge.VR
 
         private void OnDestroy()
         {
+            foreach (var subsystem in trackingSubsystems) subsystem.trackingOriginUpdated -= OnTrackingOriginUpdated;
             if (ownsDesktopCursor) RestoreCursor();
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action?.Dispose();
         }

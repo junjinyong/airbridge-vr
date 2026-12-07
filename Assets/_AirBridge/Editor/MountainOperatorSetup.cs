@@ -34,16 +34,217 @@ namespace AirBridge.Editor
             DressOperationsSigns(course.scenario, room);
             if (refreshGrips) DressFlightControls(Object.FindFirstObjectByType<TrackedRescueControllers>(FindObjectsInactive.Include));
             course.searchRadius = 108;
-            course.corridor[4] = G(-49, 1, 24);
-            for (int i = 0; i < course.birds.Length; i++)
-            {
-                float x = -24 + (i-4)*2.2f, z = 9 + Mathf.Abs(i-4)*2.1f;
-                course.birds[i].position = G(x,z,24 + i%3*.45f);
-                course.birds[i].localScale = Vector3.one * 1.22f;
-            }
             AddOutlyingFarms(village, course.flight);
             AddPassWoodland(course.transform.Find("Mixed montane woodland"));
+            DressDeliveryStops(course, room, village);
             EditorUtility.SetDirty(course);
+        }
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh exhibition deliveries")]
+        public static void RefreshExhibitionDeliveries()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (Application.isBatchMode && scene.path != FlightBuild.RescueScenePath)
+                scene = EditorSceneManager.OpenScene(FlightBuild.RescueScenePath);
+            var course = Object.FindFirstObjectByType<MountainCourse>();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty || scene.path != FlightBuild.RescueScenePath || !course)
+                throw new System.InvalidOperationException("Open the saved Solgae scene in Edit mode.");
+            terrain = course.flight.heightfield;
+            DressDeliveryStops(course, course.transform.Find("119 drone operations center"), course.village.parent);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException("Could not save the delivery sites.");
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void DressDeliveryStops(MountainCourse course, Transform room, Transform village)
+        {
+            var ivory = Asset<Material>("Limewash.mat");
+            var metal = Asset<Material>("Galvanized frame.mat");
+            var cedar = Asset<Material>("Cedar.mat");
+            var gravel = Asset<Material>("Gravel.mat");
+            var blueCase = Surface("Sealed blanket case", new Color(.19f,.34f,.41f));
+            var amberBottle = Surface("Stock amber glass", new Color(.38f,.21f,.095f), null, .62f);
+            var rescue = new SerializedObject(course.scenario);
+            var supplies = rescue.FindProperty("supplies");
+            for (int i = 0; i < supplies.arraySize; i++)
+            {
+                var item = supplies.GetArrayElementAtIndex(i);
+                if (item.FindPropertyRelative("id").stringValue != "blanket") continue;
+                item.FindPropertyRelative("label").stringValue = "blue blanket kit";
+                foreach (var property in new[]{ "shelfItem", "carriedItem" })
+                {
+                    var kit = (GameObject)item.FindPropertyRelative(property).objectReferenceValue;
+                    var folded = kit.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "Folded blanket");
+                    if (folded) folded.sharedMaterial = blueCase;
+                }
+                break;
+            }
+            rescue.ApplyModifiedPropertiesWithoutUndo();
+            DressShelfStock(room, ivory, metal, cedar, amberBottle);
+            var banner = room.Find("Operations board lettering");
+            var spawn = (Transform)rescue.FindProperty("hospitalSpawn").objectReferenceValue;
+            var start = spawn.localPosition;
+            start.x = banner.localPosition.x;
+            spawn.localPosition = start;
+            rescue.FindProperty("startViewTarget").objectReferenceValue = banner;
+            rescue.ApplyModifiedPropertiesWithoutUndo();
+
+            var farm = village.Find("First delivery farmyard") ?? Group(village,"First delivery farmyard");
+            var pad = farm.Find("Farmyard touchdown surface");
+            if (!pad) pad = Box(farm,"Farmyard touchdown surface",Vector3.zero,Vector3.one,gravel,true);
+            if (!course.firstDestination) course.firstDestination = Group(farm,"Farmyard touchdown");
+            course.firstSurface = pad.GetComponent<BoxCollider>();
+            FitFirstDeliveryYard(course);
+            FitSolgaeYard(course.flight.destinationSurface.transform,course.flight.destination,100f,197.7f,6.65f);
+            course.flight.landingRadius = 6.65f;
+            foreach (var name in new[] {"Farmyard marker post","Farmyard marker plate","Farmyard marker band"})
+            {
+                var mark = farm.Find(name);
+                if (mark) Object.DestroyImmediate(mark.gameObject);
+            }
+
+            var shed = farm.Find("Red roof farm equipment shed");
+            if (!shed)
+            {
+                shed = Group(farm,"Red roof farm equipment shed",G(33,176,-.08f));
+                var oxide = Asset<Material>("Oxide roof.mat");
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var roof = Box(shed,"Oxide sheet roof",new Vector3(0,2.75f,side*.98f),new Vector3(5.7f,.10f,2.24f),oxide,true);
+                    roof.transform.localRotation = Quaternion.Euler(side*17f,0,0);
+                }
+                BuildFirstDeliveryShedInterior(course, shed, cedar, metal);
+            }
+            DressFirstReceiver(course, farm);
+
+            var old = course.flight.transform.Find("First delivery cargo rail");
+            if (old) Object.DestroyImmediate(old.gameObject);
+            if (!course.firstParcel) course.firstParcel = Parcel(course.flight.transform,false);
+            course.firstParcel.name = "Loaded blue blanket kit";
+            const float kitSize = .70f;
+            // Sit across the two existing battery straps and keep the rear GPS mast clear.
+            Quaternion acrossDeck = Quaternion.Euler(0,90,0);
+            course.firstParcel.transform.SetLocalPositionAndRotation(new Vector3(-.089f,.255f,.093f),acrossDeck);
+            course.loadedParcel.transform.SetLocalPositionAndRotation(new Vector3(.089f,.255f,.093f),acrossDeck);
+            course.firstParcel.transform.localScale = course.loadedParcel.transform.localScale = Vector3.one * kitSize;
+            course.collectedParcel.transform.localScale = Vector3.one * (kitSize / course.resident.hand.lossyScale.x);
+            course.firstParcel.transform.Find("Soft case").GetComponent<Renderer>().sharedMaterial = blueCase;
+            course.firstParcel.transform.Find("Zip seam").GetComponent<Renderer>().sharedMaterial = metal;
+            course.firstParcel.transform.Find("119 seal").GetComponent<Renderer>().sharedMaterial = ivory;
+            course.firstParcel.transform.Find("Seal stripe").GetComponent<Renderer>().sharedMaterial = blueCase;
+            course.firstParcel.SetActive(false);
+            course.flight.timeLimitSeconds = 240;
+            ConfigureValley(course);
+            EditorUtility.SetDirty(course);
+            EditorUtility.SetDirty(course.flight);
+        }
+
+        private static void FitFirstDeliveryYard(MountainCourse course)
+        {
+            course.firstLandingRadius = 9.75f;
+            FitSolgaeYard(course.firstSurface.transform,course.firstDestination,43.75f,166f,course.firstLandingRadius);
+            EditorUtility.SetDirty(course);
+        }
+
+        private static void FitSolgaeYard(Transform surface, Transform touchdown, float x, float z, float radius)
+        {
+            // Both receiving yards sit on the flat village terrain with thin, invisible contact surfaces.
+            Vector3 top = G(x,z,.025f);
+            surface.position = top - Vector3.up * .04f;
+            surface.localScale = new Vector3(radius * 2f,.08f,radius * 2f);
+            surface.GetComponent<MeshRenderer>().enabled = false;
+            touchdown.position = top;
+        }
+
+        private static void DressShelfStock(Transform room, Material ivory, Material metal, Material cedar, Material amber)
+        {
+            var stock = ReplaceGroup(room,"Medical shelf stock");
+            var casing = Asset<Material>("Roof steel.mat");
+            const float lower = .47f;
+            const float upper = 1.041f;
+
+            void Carton(string name, Vector3 at, Vector3 size, float yaw, Material paper)
+            {
+                var item = Group(stock,name,at);
+                item.localRotation = Quaternion.Euler(0,yaw,0);
+                Box(item,"Carton",Vector3.up * (size.y*.5f),size,paper);
+                Box(item,"Paper label",new Vector3(-size.x*.12f,size.y*.60f,-size.z*.50f-.003f),
+                    new Vector3(size.x*.47f,size.y*.29f,.006f),ivory);
+            }
+
+            Carton("Gauze carton",new Vector3(-5.16f,lower,2.82f),new Vector3(.39f,.21f,.29f),-13f,cedar);
+            Carton("Reserve bandages",new Vector3(-4.92f,lower,3.21f),new Vector3(.27f,.16f,.22f),8f,ivory);
+            Carton("Sterile dressings",new Vector3(-2.85f,lower,2.81f),new Vector3(.33f,.13f,.24f),17f,ivory);
+            StockBottle(stock,new Vector3(-4.50f,lower,2.89f),amber,metal);
+            StockBottle(stock,new Vector3(-4.34f,lower,3.06f),ivory,metal);
+            StockBottle(stock,new Vector3(-2.38f,lower,3.12f),amber,metal);
+            StockBottle(stock,new Vector3(-4.22f,upper,3.19f),amber,metal);
+            StockBottle(stock,new Vector3(-2.26f,upper,3.14f),ivory,metal);
+
+            var monitor = Group(stock,"Portable vital signs monitor",new Vector3(-3.75f,lower,3.09f));
+            monitor.localRotation = Quaternion.Euler(0,-11f,0);
+            Box(monitor,"Monitor body",new Vector3(0,.135f,0),new Vector3(.50f,.27f,.30f),casing);
+            Box(monitor,"Monitor screen",new Vector3(-.064f,.158f,-.153f),new Vector3(.30f,.145f,.012f),Asset<Material>("Glazing.mat"));
+            Box(monitor,"Power key",new Vector3(.171f,.116f,-.155f),new Vector3(.047f,.037f,.015f),ivory);
+            Box(monitor,"Handle support",new Vector3(-.083f,.293f,.067f),new Vector3(.028f,.058f,.035f),casing);
+            Box(monitor,"Handle support",new Vector3(.083f,.293f,.067f),new Vector3(.028f,.058f,.035f),casing);
+            Box(monitor,"Carry handle",new Vector3(0,.329f,.067f),new Vector3(.22f,.035f,.035f),casing);
+            MergeSurfaces(stock,"Medical shelf stock");
+        }
+
+        private static void BuildFirstDeliveryShedInterior(MountainCourse course, Transform shed, Material cedar, Material metal)
+        {
+            // Local -Z faces the yard and the approach line runs through the open sliding doorway.
+            shed.rotation = Quaternion.Euler(0,-49,0);
+            var shell = ReplaceGroup(shed, "Open equipment shed");
+            Box(shell,"Floor",new Vector3(0,.055f,0),new Vector3(5.2f,.10f,3.8f),cedar,true);
+            Box(shell,"Back wall",new Vector3(0,1.28f,1.84f),new Vector3(5.2f,2.45f,.14f),cedar,true);
+            foreach (int side in new[] {-1,1})
+            {
+                Box(shell,"Side wall",new Vector3(side*2.53f,1.28f,0),new Vector3(.14f,2.45f,3.8f),cedar,true);
+                Box(shell,"Entrance jamb",new Vector3(side*1.76f,1.28f,-1.84f),new Vector3(1.68f,2.45f,.14f),cedar,true);
+            }
+            Box(shell,"Entrance header",new Vector3(0,2.30f,-1.84f),new Vector3(1.84f,.41f,.14f),cedar,true);
+            Box(shell,"Sliding door track",new Vector3(.24f,2.10f,-1.97f),new Vector3(4.4f,.09f,.12f),metal);
+            Box(shell,"Open sliding door",new Vector3(1.76f,1.08f,-1.98f),new Vector3(1.66f,1.92f,.12f),metal,true);
+            course.firstDoorway = Group(shell,"Outside the doorway",new Vector3(0,0,-2.65f));
+            course.firstInterior = Group(shell,"Inside the shed",new Vector3(0,0,1.10f));
+        }
+
+        private static void DressFirstReceiver(MountainCourse course, Transform farm)
+        {
+            var receiver = course.firstResident;
+            if (!receiver)
+            {
+                receiver = Object.Instantiate(course.resident, farm, false);
+                receiver.name = "Farmyard resident";
+                var oldKit = receiver.hand.Find(course.collectedParcel.name);
+                if (oldKit) Object.DestroyImmediate(oldKit.gameObject);
+            }
+            Vector3 yard = course.firstDestination.position;
+            Vector3 towardShed = Vector3.ProjectOnPlane(course.firstDoorway.position - yard, Vector3.up).normalized;
+            Vector3 waiting = yard + towardShed * 8f;
+            Vector3 position = G(waiting.x, waiting.z);
+            Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(yard - position, Vector3.up));
+            receiver.transform.SetPositionAndRotation(position, facing);
+            receiver.waitingPosition = position;
+            receiver.waitingRotation = facing;
+            receiver.gameObject.SetActive(false);
+            course.firstResident = receiver;
+            EditorUtility.SetDirty(course);
+        }
+
+        private static void StockBottle(Transform parent, Vector3 foot, Material bottle, Material cap)
+        {
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            body.name = "Stock bottle";
+            body.transform.SetParent(parent,false);
+            body.transform.localPosition=foot+Vector3.up*.108f;
+            body.transform.localScale=new Vector3(.105f,.108f,.105f);
+            body.GetComponent<Renderer>().sharedMaterial=bottle;
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            Box(parent,"Bottle cap",foot+Vector3.up*.219f,new Vector3(.088f,.023f,.088f),cap);
+            Box(parent,"Bottle label",foot+new Vector3(0,.113f,-.054f),new Vector3(.077f,.077f,.008f),cap);
         }
 
         private static Transform ReplaceGroup(Transform parent, string name)

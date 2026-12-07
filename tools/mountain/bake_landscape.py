@@ -1,6 +1,7 @@
 """Bake the fictional valley's relief, ground colour and north-up training chart.
 Run from the repository root with NumPy, SciPy and Pillow, then run the Editor authoring command.
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 
 OUT = Path('Assets/_AirBridge/Environment/Mountain')
 CACHE = Path('Artifacts/Diagnostics/mountain-dispatch')
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--terrain-only', action='store_true', help='Bake relief, ground color and chart only.')
+args = parser.parse_args()
 CACHE.mkdir(parents=True, exist_ok=True)
 OUT.mkdir(parents=True, exist_ok=True)
 SIZE = 1200
@@ -27,6 +31,13 @@ for crest, spread, rise in [(-215,115,165),(228,108,148),(-450,160,238),(487,130
     h += rise*np.exp(-((side-crest-bend)/spread)**2)*(.72+.28*np.sin(z/160+crest)**2)
 h += np.clip((abs(side)-57)/150,0,1)*(rough*.34 + 10*np.sin(x/22)*np.cos(z/37))
 h += 90*np.exp(-((z-450)/85)**2) + 80*np.exp(-((z+460)/85)**2)
+# Two broad spurs cross the pass. Taper them before the departure and village
+# flats, and leave the original DEM-derived relief on the outer slopes.
+for crest_z, half_length, rise, bend in [(-164, 67, 15, .20), (73, 61, 23, -.23)]:
+    ridge = np.clip(1-((z-crest_z-bend*side)/half_length)**2, 0, 1)**2
+    shoulders = np.clip(1-(side/150)**2, 0, 1)**2
+    corridor = np.clip((z+228)/32,0,1)*np.clip((131-z)/27,0,1)
+    h += rise*ridge*shoulders*corridor**2*(3-2*corridor)
 for cx,cz,rx,rz,level in [(0,-264,32,30,11),(56,210,89,63,20)]:
     extent = np.sqrt(((x-cx)/rx)**2+((z-cz)/rz)**2)
     blend = np.clip((extent-1)/.65,0,1)
@@ -89,6 +100,9 @@ for i in range(60,720,90):
     draw.line((i,0,i,719),fill=(61,83,80))
     draw.line((0,i,719,i),fill=(61,83,80))
 im.save(OUT/'ValleyChart.png')
+
+if args.terrain_only:
+    raise SystemExit(0)
 
 # Sealed aggregate panels for the interior floor, with fine grain, expansion joints and cleaned wear.
 y,x=np.mgrid[:512,:512]

@@ -7,6 +7,7 @@ using static AirBridge.UI.PilotUi;
 namespace AirBridge.UI
 {
     /// <summary>Solgae's field display uses the same flight data on desktop and both Quest eyes.</summary>
+    [DefaultExecutionOrder(20)]
     public sealed class MountainHud : MonoBehaviour
     {
         public MountainCourse course;
@@ -17,15 +18,19 @@ namespace AirBridge.UI
         private Text phaseName, objective, message, keyPrompt, heading, weatherText;
         private Text modeLabel, firstCaption, firstValue, heightValue, timeValue;
         private RectTransform dispatch, map, instruments, weather, rateTape, windArrow, context;
+        private RectTransform flightClock, success;
+        private RectTransform hazardCanvas;
+        private MountainHazardFrame flockFrame, wireFrame;
+        private Text successDetail, telemetry;
+        private Image radioHold;
         private Image ratePointer, settle;
         private RectTransform reticle;
         private MountainChart chart;
         private CameraRain droplets;
-        private RectTransform radioDeck;
         private FlightCamera cameraView;
+        private FlightInput pilot;
+        private CanvasGroup radioOpacity;
         private float nextPaint;
-        private bool wasSearching;
-        private float searchBeganAt;
         public bool LandingMode { get; private set; }
         public PilotStationLink StationLink { get; private set; }
 
@@ -33,30 +38,70 @@ namespace AirBridge.UI
         {
             var canvas=presentation.hud.transform;
             cameraView=presentation.desktopCamera.GetComponent<FlightCamera>();
+            pilot=FindFirstObjectByType<FlightInput>(FindObjectsInactive.Include);
+            var topCenter = new Vector2(.5f,1f);
+            var bottomCenter = new Vector2(.5f,0f);
             var lens=Rect(canvas,"FPV lens rain",TopLeft,0,0,0,0);
             lens.anchorMin=Vector2.zero; lens.anchorMax=Vector2.one;
             lens.offsetMin=lens.offsetMax=Vector2.zero;
             droplets=lens.gameObject.AddComponent<CameraRain>();
             droplets.raycastTarget=false;
+            hazardCanvas = (RectTransform)canvas;
+            var screenCenter = new Vector2(.5f,.5f);
+            flockFrame = HazardFrame("Flock warning frame", "! FLOCK");
+            wireFrame = HazardFrame("Wire warning frame", "! WIRES");
+
+            MountainHazardFrame HazardFrame(string name, string caption)
+            {
+                var rect = Rect(canvas,name,screenCenter,0,0,0,0);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.pivot = screenCenter;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                var frame = rect.gameObject.AddComponent<MountainHazardFrame>();
+                frame.raycastTarget = false;
+                frame.SetBadge(caption);
+                rect.gameObject.SetActive(false);
+                return frame;
+            }
             const float radioWidth=268f;
             float radioHeight=radioWidth*radioFace.height/radioFace.width;
-            radioDeck=Rect(canvas,"Pilot radio",new Vector2(.5f,0),-radioWidth/2,radioHeight+5,radioWidth,radioHeight);
+            var radioDeck=Rect(canvas,"Pilot radio",bottomCenter,-radioWidth/2,radioHeight+36,radioWidth,radioHeight);
+            radioOpacity=radioDeck.gameObject.AddComponent<CanvasGroup>();
             var face=radioDeck.gameObject.AddComponent<PilotRadioFace>();
             face.texture=radioFace;
             face.raycastTarget=false;
             var gimbals=Rect(radioDeck,"Transmitter controls",TopLeft,0,0,radioWidth,radioHeight);
             var transmitter=gimbals.gameObject.AddComponent<PilotTransmitter>();
-            transmitter.Bind(FindFirstObjectByType<FlightInput>(FindObjectsInactive.Include), face);
-            var title=Panel(canvas,"Mission",TopLeft,23,-21,312,65,Glass);
-            Line(title,"Status edge",0,-3,3,54,Mint);
-            phaseName=Text(title,"Call sign",13,-4,288,21,14,Mint,true);
-            objective=Text(title,"Objective",13,-25,288,32,24,White,true);
+            transmitter.Bind(pilot, face);
+            radioHold=Line(radioDeck,"Radio hold",0,1,0,3,Mint);
+            var title=Panel(canvas,"Mission",topCenter,-175,-96,350,55,Glass);
+            phaseName=Text(title,"Call sign",4,-2,342,20,14,Mint,true);
+            objective=Text(title,"Objective",5,-22,340,29,22,White,true);
+            phaseName.alignment=objective.alignment=TextAnchor.MiddleCenter;
 
-            dispatch=Panel(canvas,"Dispatch caption",TopLeft,23,-93,409,89,Dark);
-            Line(dispatch,"Radio signal",0,-2,3,77,Mint);
-            message=Text(dispatch,"Radio message",13,-5,383,76,18,White);
+            flightClock=Panel(canvas,"Flight clock",topCenter,-65,-53,130,37,Glass);
+            timeValue=Text(flightClock,"Time left",0,-1,130,34,24,White,true);
+            timeValue.alignment=TextAnchor.MiddleCenter;
 
-            map=Panel(canvas,"Navigation",TopRight,-201,-21,179,170,Glass);
+            dispatch=Rect(canvas,"Dispatch caption",bottomCenter,-243,267,486,74);
+            message=Text(dispatch,"Radio message",13,-3,460,67,18,White);
+            var captionOutline=message.gameObject.AddComponent<Outline>();
+            captionOutline.effectColor=new Color32(10,20,25,230);
+            captionOutline.effectDistance=new Vector2(1.5f,-1.5f);
+            message.alignment=TextAnchor.MiddleCenter;
+            message.resizeTextForBestFit=true;
+            message.resizeTextMinSize=15;
+            message.resizeTextMaxSize=18;
+
+            success=Panel(canvas,"Delivery result",new Vector2(.5f,.5f),-203,42,406,109,Dark);
+            var succeeded=Text(success,"Delivery result title",5,-8,396,42,31,Mint,true);
+            succeeded.alignment=TextAnchor.MiddleCenter;
+            succeeded.text="DELIVERY SUCCESSFUL";
+            successDetail=Text(success,"Delivery result detail",10,-58,386,33,21,White);
+            successDetail.alignment=TextAnchor.MiddleCenter;
+
+            map=Panel(canvas,"Navigation",new Vector2(1,.5f),-329,94,179,170,Glass);
             heading=Text(map,"Heading",9,-4,164,20,14,Mint,true);
             var terrain=Rect(map,"Contour map",TopLeft,8,-28,163,131);
             var image=terrain.gameObject.AddComponent<RawImage>();
@@ -64,34 +109,34 @@ namespace AirBridge.UI
             chart=Rect(terrain,"Search area and aircraft",TopLeft,0,0,163,131).gameObject.AddComponent<MountainChart>();
             chart.course=course;
             chart.raycastTarget=false;
+            terrain.gameObject.AddComponent<RectMask2D>();
 
-            instruments=Panel(canvas,"Flight instruments",BottomLeft,23,104,353,82,Glass);
-            modeLabel=Text(instruments,"Instrument mode",12,-3,325,17,13,Mint,true);
+            instruments=Panel(canvas,"Flight instruments",new Vector2(0,.5f),151,64,217,106,Glass);
+            modeLabel=Text(instruments,"Instrument mode",8,-3,200,17,13,Mint,true);
             firstCaption=Text(instruments,"Motion units",12,-24,122,16,13,Muted,true);
             firstValue=Text(instruments,"Motion value",12,-38,114,35,28,White,true);
-            Line(instruments,"Divider one",137,-24,1,43,Muted);
-            Text(instruments,"Altitude units",150,-24,96,16,13,Muted,true).text="HEIGHT  /  m";
-            heightValue=Text(instruments,"Height above ground",150,-38,92,35,28,White,true);
-            Line(instruments,"Divider two",247,-24,1,43,Muted);
-            Text(instruments,"Clock units",261,-24,83,16,13,Muted,true).text="TIME LEFT";
-            timeValue=Text(instruments,"Flight clock",261,-38,79,35,25,White,true);
+            Line(instruments,"Divider one",111,-24,1,43,Muted);
+            Text(instruments,"Altitude units",122,-24,91,16,13,Muted,true).text="HEIGHT  /  m";
+            heightValue=Text(instruments,"Height above ground",122,-38,90,35,28,White,true);
             settle=Line(instruments,"Stable ground contact",9,-77,0,3,Mint);
+            telemetry=Text(instruments,"Simulated battery and signal",8,-83,200,19,12,White,true);
 
-            rateTape=Panel(canvas,"Vertical speed scale",BottomLeft,23,140,353,31,Glass);
-            Text(rateTape,"Scale legend",11,-3,109,24,14,Mint,true).text="DESCENT  m/s";
-            Line(rateTape,"Scale",125,-17,207,2,Muted);
+            rateTape=Panel(canvas,"Vertical speed scale",new Vector2(0,.5f),151,-48,217,31,Glass);
+            Text(rateTape,"Scale legend",8,-3,96,24,12,Mint,true).text="DESCENT  m/s";
+            Line(rateTape,"Scale",103,-17,101,2,Muted);
             for (int i=0;i<=8;i++)
-                Line(rateTape,"Tick",125+i*25.875f,-11,1,i%2==0 ? 12 : 7,i<4 ? Mint : Amber);
-            ratePointer=Line(rateTape,"Descent needle",125,-6,3,21,White);
+                Line(rateTape,"Tick",103+i*12.625f,-11,1,i%2==0 ? 12 : 7,i<4 ? Mint : Amber);
+            ratePointer=Line(rateTape,"Descent needle",103,-6,3,21,White);
 
-            weather=Panel(canvas,"Flight advisory",TopLeft,23,-92,257,33,Glass);
+            weather=Panel(canvas,"Flight advisory",topCenter,-128.5f,-159,257,33,Glass);
             var shaft=Rect(weather,"Wind bearing",TopLeft,18,-16,1,1);
             windArrow=shaft;
             Line(shaft,"Shaft",-1,8,2,17,Amber);
             var wing1=Line(shaft,"Tip left",-1,8,2,7,Amber).rectTransform;
             var wing2=Line(shaft,"Tip right",-1,8,2,7,Amber).rectTransform;
             wing1.localRotation=Quaternion.Euler(0,0,-38); wing2.localRotation=Quaternion.Euler(0,0,38);
-            weatherText=Text(weather,"Advisory",33,-3,218,26,15,Amber,true);
+            weatherText=Text(weather,"Advisory",0,-3,257,26,15,Amber,true);
+            weatherText.alignment=TextAnchor.MiddleCenter;
 
             context=Panel(canvas,"Interaction",new Vector2(.5f,.5f),-147,-36,294,32,Dark);
             keyPrompt=Text(context,"Interaction target",4,-2,286,27,17,White,true);
@@ -104,7 +149,7 @@ namespace AirBridge.UI
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
             var hints=gameObject.AddComponent<PilotControlHints>();
-            hints.Initialize(course,player,presentation);
+            hints.Initialize(course,player,presentation,radioDeck.gameObject);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -126,81 +171,131 @@ namespace AirBridge.UI
             var flight=course.flight;
             var phase=mission.Phase;
             bool air=phase==RescuePhase.Flying;
+            bool firstReceipt=phase==RescuePhase.WitnessFirstCollection;
+            bool observing=firstReceipt || phase is RescuePhase.WitnessCollection or RescuePhase.Complete;
             bool failed=air && flight.State==FlightState.Failed;
-            bool searching=air && !failed && course.Searching;
-            if (searching && !wasSearching) searchBeganAt=Time.unscaledTime;
-            wasSearching=searching;
             droplets.Sample(air && !failed ? course.RainIntensity*(cameraView.IsThirdPerson ? .85f : 1) : 0);
-            radioDeck.gameObject.SetActive(air && !failed);
-            LandingMode=air && !failed && course.Searching && flight.HeightAboveGround<14;
+            bool parked=air && flight.State==FlightState.ParkedForDelivery;
+            bool staged=air && flight.AwaitingDeparture;
+            LandingMode=air && !failed && !parked && !staged && course.Searching && flight.HeightAboveGround<14;
+            bool showingControls=pilot && (pilot.Precision || pilot.Braking || pilot.RadioHold > 0f || staged || parked);
+            radioOpacity.alpha=showingControls ? .9f : .59f;
+            radioHold.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,268f*(pilot ? pilot.RadioHold : 0f));
+            flightClock.gameObject.SetActive(air || firstReceipt);
+            int seconds=Mathf.CeilToInt(flight.TimeLeft);
+            timeValue.text=$"{seconds/60}:{seconds%60:00}";
+            timeValue.color=seconds<=30 ? Amber : White;
+            success.gameObject.SetActive(phase==RescuePhase.Complete);
+            if (phase==RescuePhase.Complete) successDetail.text=mission.ResultSummary;
             string caption=null;
             string title=phase switch {
-                RescuePhase.ChooseExercise=>"Mountain delivery",
+                RescuePhase.ChooseExercise=>"Emergency Drone Center",
+                RescuePhase.OperatorBriefing=>"Mission briefing",
                 RescuePhase.AnswerPhone=>"Answer 119 dispatch",
                 RescuePhase.ListenToReport=>"Incoming order",
-                RescuePhase.CollectSupply=>"Select the medicine kit",
+                RescuePhase.CollectSupply=>$"Select the {mission.SupplyLabel}",
                 RescuePhase.LoadSupply=>"Load the aircraft",
                 RescuePhase.ReadyToFly=>"Take the pilot seat",
                 RescuePhase.PilotBriefing=>"Connect to aircraft",
                 RescuePhase.Flying when failed=>"Flight interrupted",
+                RescuePhase.Flying when parked=>course.ReleasingKit ? "Lowering blanket kit" : "Unload the first kit",
+                RescuePhase.Flying when staged=>"Lift off for delivery 02",
+                RescuePhase.Flying when course.ReturningToValley=>"Return to the valley gate",
+                RescuePhase.Flying when course.ApproachingValley=>"Descend to the amber gate",
+                RescuePhase.Flying when course.wireBypassMarker && course.wireBypassMarker.activeSelf=>"Pass right of the power lines",
                 RescuePhase.Flying when LandingMode=>"Land in the yard",
-                RescuePhase.Flying when course.Searching=>"Find the waving resident",
+                RescuePhase.Flying when course.Searching=>course.DeliveredCount==0 ? "Find the farmyard" : "Find the waving resident",
+                RescuePhase.Flying when flight.HeightAboveGround < 1.2f=>"Raise the aircraft",
                 RescuePhase.Flying=>"Fly to Solgae",
+                RescuePhase.WitnessFirstCollection when course.ReleasingKit=>"Unloading blanket kit",
+                RescuePhase.WitnessFirstCollection=>"Resident collecting blanket kit",
                 RescuePhase.WitnessCollection=>"Resident collecting kit",
                 _=>"Delivery confirmed"
             };
             objective.text=title;
-            int step=phase is RescuePhase.WitnessCollection or RescuePhase.Complete ? 4 :
+            int step=observing ? 4 :
                 air && course.Searching ? 3 : air || phase==RescuePhase.PilotBriefing ? 2 : 1;
             string stage=step==1 ? "DISPATCH" : step==3 ? "VISUAL SEARCH" : step==4 ? "RECEIPT" :
                 air ? "FLIGHT" : "PILOT LINK";
-            phaseName.text=$"AIRBRIDGE 119     /     {step:00}   {stage}";
+            phaseName.text=$"AIRBRIDGE 119   /   {stage}   /   {course.DeliveredCount}/2";
             if (failed) caption=flight.Outcome;
             else if (phase==RescuePhase.ListenToReport) caption=mission.ReportSubtitle;
             else if (phase==RescuePhase.CollectSupply) caption=mission.Feedback;
-            else if (phase==RescuePhase.ChooseExercise) caption="One sealed kit for Solgae village. Check the order, fly the pass and identify the receiving yard.";
-            else if (phase==RescuePhase.Complete) caption=mission.ResultSummary;
-            else if (searching && !LandingMode && Time.unscaledTime-searchBeganAt<3)
-                caption="Roadside red roof. Look for the resident.";
+            else if (phase==RescuePhase.ChooseExercise) caption="Dispatch supplies while the ambulance is on its way. Start the mission to take the call.";
+            else if (phase==RescuePhase.OperatorBriefing) caption=course.Radio?.Caption;
+            else if (parked) caption=course.ReleasingKit ? "UNLOADING" : null;
+            else if (staged) caption="1/2 DELIVERED";
+            else if (air || firstReceipt) caption=course.Radio?.Caption;
+            var captionAnchor = new Vector2(.5f, parked || staged ? 1f : 0f);
+            dispatch.anchorMin = dispatch.anchorMax = captionAnchor;
+            dispatch.anchoredPosition = new Vector2(-243, parked || staged ? -164f : 267f);
             dispatch.gameObject.SetActive(!string.IsNullOrEmpty(caption));
             if (caption!=null) message.text=caption;
             var prompt=player.TargetPrompt;
-            context.gameObject.SetActive(!air && phase is not (RescuePhase.PilotBriefing or RescuePhase.Complete or RescuePhase.WitnessCollection) && !string.IsNullOrEmpty(prompt));
+            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
-            reticle.gameObject.SetActive(!presentation.IsQuest && !failed && phase is not
-                (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing or RescuePhase.WitnessCollection or RescuePhase.Complete));
+            reticle.gameObject.SetActive(!presentation.IsQuest && !failed && !observing && phase is not
+                (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));
             map.gameObject.SetActive(air && !failed);
             instruments.gameObject.SetActive(air && !failed);
             rateTape.gameObject.SetActive(LandingMode);
 
-            bool windy=air && course.Crosswind>.2f;
-            string advisory=air && !failed && !course.Searching ? course.Advisory : null;
-            bool showWeather=advisory is "RAIN  /  LOW VISIBILITY" or "CROSSWIND  FROM WEST" or "FLOCK CROSSING" or "POWER LINES";
-            weather.gameObject.SetActive(showWeather);
+            bool showAdvisory=air && !failed;
+            bool flock=showAdvisory && course.FlockWarningActive;
+            bool wires=showAdvisory && course.WireWarningActive;
+            bool hazardClose=flock || wires;
+            string advisory=showAdvisory && !course.Searching ? course.Advisory : null;
+            bool windy=advisory=="CROSSWIND  FROM WEST" && !hazardClose;
+            bool showWeather=windy || advisory=="RAIN  /  LOW VISIBILITY";
+            weather.gameObject.SetActive(showWeather || hazardClose);
             windArrow.gameObject.SetActive(windy);
-            if (showWeather)
+            if (showWeather || hazardClose)
             {
-                weatherText.rectTransform.anchoredPosition=new Vector2(windy ? 33 : 12,-3);
-                weatherText.text=windy ? (course.GustLoad>.65f ? "LIFT LOSS   /   BRAKE" : course.Crosswind>2 ? "CROSSWIND   /   STRONG" : "CROSSWIND   /   LIGHT") : advisory=="FLOCK CROSSING" ? "FLOCK RIGHT   /   KEEP LEFT" : advisory=="POWER LINES" ? "WIRES LEFT   /   PASS RIGHT" : advisory;
+                bool flockFirst=flock && (!wires ||
+                    course.FlockBounds.SqrDistance(flight.transform.position)<=course.WireBounds.SqrDistance(flight.transform.position));
+                weatherText.rectTransform.anchoredPosition=new Vector2(windy ? 27 : 0,-3);
+                weatherText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,windy ? 230 : 257);
+                weatherText.text=hazardClose ? (flockFirst ? "FLOCK NEARBY   /   CROSS BELOW" : "WIRES NEARBY   /   PASS RIGHT") :
+                    windy ? (course.GustLoad>.65f ? "LIFT LOSS   /   BRAKE" : course.Crosswind>2 ? "CROSSWIND   /   STRONG" : "CROSSWIND   /   LIGHT") : advisory;
                 windArrow.localRotation=Quaternion.Euler(0,0,flight.transform.eulerAngles.y-90);
             }
             if (!air || failed) return;
             chart.SetVerticesDirty();
-            heading.text=$"N  ↑     SOLGAE      {Mathf.RoundToInt(flight.transform.eulerAngles.y)%360:000}°";
+            var signal=course.Telemetry;
+            heading.text=signal.MapFix switch
+            {
+                MountainMapFix.Unavailable=>"N ↑  /  NO RELIABLE FIX",
+                MountainMapFix.Estimated=>"N ↑  /  POSITION EST.",
+                _ when signal.LinkWeak=>$"N ↑  /  LINK WEAK  {Mathf.FloorToInt(flight.Elapsed-signal.MapSampleTime)}s",
+                _=>$"N ↑  SOLGAE    {Mathf.RoundToInt(flight.transform.eulerAngles.y)%360:000}°"
+            };
+            telemetry.color=signal.LinkWeak || signal.Battery<=.24f || signal.Satellites<6 ? Amber : White;
+            telemetry.text=$"{(signal.Battery<=.24f ? "LOW" : "BAT")} {Mathf.RoundToInt(signal.Battery*100)}%   GPS {signal.Satellites}   LINK {Mathf.RoundToInt(signal.Strength)}";
             var velocity=flight.Body.linearVelocity;
             modeLabel.text=LandingMode ? "APPROACH    /    PRECISION" : "AIRCRAFT 01    /    TELEMETRY";
             firstCaption.text=LandingMode ? "VERTICAL  /  m/s" : "SPEED  /  m/s";
             firstValue.text=LandingMode ? velocity.y.ToString("+0.0;-0.0;0.0") : new Vector2(velocity.x,velocity.z).magnitude.ToString("0.0");
             firstValue.color=LandingMode && -velocity.y>flight.maximumLandingImpact ? Amber : White;
             heightValue.text=flight.HeightAboveGround.ToString("0.0");
-            int t=Mathf.CeilToInt(flight.TimeLeft);
-            timeValue.text=$"{t/60}:{t%60:00}";
             if (LandingMode)
             {
-                ratePointer.rectTransform.anchoredPosition=new Vector2(125+207*Mathf.Clamp01(-velocity.y/4f),-6);
+                ratePointer.rectTransform.anchoredPosition=new Vector2(103+101*Mathf.Clamp01(-velocity.y/4f),-6);
                 ratePointer.color=firstValue.color;
             }
-            settle.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,334*Mathf.Clamp01(flight.LandingProgress/flight.landingHoldSeconds));
+            settle.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,199*Mathf.Clamp01(flight.LandingProgress/flight.landingHoldSeconds));
+        }
+
+        private void LateUpdate()
+        {
+            if (!hazardCanvas) return;
+            var camera=presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
+            bool flying=course.scenario.Phase==RescuePhase.Flying && course.flight.State==FlightState.Flying;
+            if (flying && course.FlockWarningActive)
+                flockFrame.Track(camera,course.BirdFootprints,hazardCanvas,presentation.IsQuest);
+            else flockFrame.gameObject.SetActive(false);
+            if (flying && course.WireWarningActive)
+                wireFrame.Track(camera,course.WireFootprints,hazardCanvas,presentation.IsQuest);
+            else wireFrame.gameObject.SetActive(false);
         }
     }
 }
