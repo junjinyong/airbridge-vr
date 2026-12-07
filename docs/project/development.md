@@ -15,7 +15,7 @@
 
 - **노트북**에서는 시작할 때까지 `Enter` 안내가 보입니다. 지상 상호작용과 비행 중에는 흰색 십자 조준선이 보입니다. 시작 입력과 전화벨은 현재 시선을 유지합니다. 첫 클릭은 Game 뷰에 포커스를 주거나 커서를 고정할 수 있습니다. 조준선을 맞춘 뒤 클릭합니다. Unity Editor에서 커서를 돌려받으려면 Esc를 누릅니다.
 - **Quest 3**에서는 오른손으로 대상을 가리킵니다. 통화 중 수화기가 오른손 모델을 대신하고, 귀 가까이에서 지령이 더 크게 들립니다. 잠깐 추적을 잃으면 수화기 위치와 음량을 유지합니다. 진행에 필요한 버튼은 손 모델에서 고리로 강조됩니다. 손이 시야 밖에 있으면 화면 상단 목표 옆에 버튼 기호가 보입니다. 브리핑과 무전 자막은 하단에 글자만 표시됩니다.
-- **비행 중**에는 Quest 컨트롤러 모델이 숨겨지고 화면 하단의 드론 조종기가 실제 입력에 맞춰 두 스틱과 은색 레버를 움직입니다. 하역·재이륙 대기, 실패 화면, A를 눌러 재시작할 때는 양쪽 Quest 컨트롤러가 함께 나타나고 필요한 입력만 강조됩니다. 정밀 비행은 왼쪽, 제동은 오른쪽입니다. HUD는 순항 속도·지상고·횡풍 방향을 표시하고, 마을 저고도에서는 하강률과 착륙 안정도를 보여줍니다. 조작 설명은 아래 표에서 확인할 수 있습니다. 별도 튜토리얼 단계는 후속 작업입니다.
+- **비행 중**에는 화면 하단의 드론 조종기가 실제 입력에 맞춰 두 스틱과 은색 레버를 움직입니다. 하역·재이륙 대기, 실패 화면, 재시작을 위해 A를 누르는 동안에는 양쪽 Quest 컨트롤러로 전환하고 필요한 입력만 강조합니다. HUD는 순항 속도·지상고·횡풍 방향을 표시하고, 마을 저고도에서는 하강률과 착륙 안정도를 보여줍니다.
 
 | 동작 | 노트북 | Quest 3 |
 | --- | --- | --- |
@@ -31,6 +31,8 @@
 | 어느 단계에서든 임무 시작 화면으로 돌아가기 | R 1.2초 누르기 | 오른쪽 A 1.2초 누르기 |
 | 완료 후 지령부터 다시 시작 / 시작 화면으로 돌아가기 | R 짧게 / Enter | 오른쪽 A 짧게 / 왼쪽 X |
 
+트리거는 검지로, 그립은 중지로 누릅니다. 솔개마을 데모에서는 오른쪽 트리거를 지상 선택과 비행 무전에 쓰며, 왼쪽 트리거는 비어 있습니다. 왼쪽 그립은 비행 스틱 입력을 평소의 20%로 줄이고, 오른쪽 그립은 제동합니다.
+
 현재 배송지의 반투명 붉은 원은 실제 착륙 접촉면 안에서 기체 중심을 내릴 수 있는 범위입니다. 첫 공터는 지름 19.5m, 두 번째 집 앞은 지름 13.3m입니다. 영역에 닿은 뒤 속도 0.65m/s 이하, 기울기 15° 이하로 1.5초 동안 안정적으로 유지해야 착륙으로 인정됩니다.
 
 짧은 재시도는 두 키트를 복구하고 조종석에서 시계와 배송 상태를 초기화합니다. 촬영을 처음부터 다시 하려면 길게 눌러 시작 화면으로 돌아간 뒤 브리핑부터 진행합니다. Quest에서는 조종석에 앉거나 비행·수령 시점으로 전환할 때 눈의 위치와 방위만 맞추고, 고개를 위아래로 보거나 기울인 각도를 유지합니다. 처음 연결하면 기체가 향한 북쪽을 봅니다. 첫 착륙 후 Quest에서는 왼쪽 X가 강조되고, 주민이 키트를 받아 몇 걸음 걸은 뒤 오른쪽 스틱 위로 재이륙합니다. PC에서는 Enter로 하역하고 E로 재이륙합니다. 교신과 첫 수령 중에도 4분 제한시간이 흐르며, 30초 이하이면 시계 색이 바뀝니다.
@@ -41,7 +43,7 @@
 
 Project 창에서 `Assets/_AirBridge/Scenes/RescuePractice.unity`를 열어 Play합니다. `PRESET`에서 추천 임무를 고르거나 신고·경로·인계를 개별로 조합합니다. `PLAY MODE`에서 전체 임무 또는 한 단계만 연습할 수 있습니다. 노트북에서는 ↑/↓로 행, ←/→로 값을 고르고 **Enter**로 시작합니다. Quest용 연습 버전에서는 오른쪽 스틱으로 선택하고 **왼쪽 X**로 시작합니다. 선택형 연습의 지상 상호작용은 시야 중앙으로 겨냥해 클릭하거나 오른쪽 트리거를 누릅니다.
 
-이 연습에서는 착륙 후 플레이어가 드론에서 물자를 꺼내 지정 수령인이나 탁자에 직접 전달합니다. 현재 **Build Quest APK** 기본 메뉴가 만드는 콘텐츠는 솔개마을 시연입니다. [세 가지 추천 조합](scenarios/README.md)
+이 연습에서는 착륙 후 플레이어가 드론에서 물자를 꺼내 지정 수령인이나 탁자에 직접 전달합니다. 표준 APK 메뉴는 솔개마을과 독립 비행을 각각 빌드합니다. 조합형 연습의 기본 실행 경로는 위의 Editor Play입니다. [세 가지 추천 조합](scenarios/README.md) · [빌드 대상](#자동-테스트와-빌드)
 
 ## Part 2 비행 데모
 
@@ -159,17 +161,21 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 
 터미널에서 `adb`를 찾을 수 없으면 Unity Preferences의 **External Tools → Android SDK** 경로 아래 `platform-tools/adb`를 사용합니다. Windows 실행 파일은 `adb.exe`입니다. 상태가 `unauthorized`이면 팀원이 헤드셋 안에서 USB 디버깅을 승인합니다.
 
+아래 APK 경로는 기본 빌드 출력입니다. 팀에서 특정 빌드를 검토할 때는 받은 APK의 경로를 `AIRBRIDGE_APK`에 넣고, Linux의 `sha256sum` 또는 macOS의 `shasum -a 256`으로 [빌드별 기록](status.md#device-artifact-provenance)의 해시와 비교한 뒤 실행합니다.
+
 ```bash
 AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
-"$AIRBRIDGE_ADB" devices -l
+AIRBRIDGE_APK="Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk"
 AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
 (
   set -e
+  test -f "$AIRBRIDGE_APK"
+  "$AIRBRIDGE_ADB" devices -l
   if "$AIRBRIDGE_ADB" -d shell pm path "$AIRBRIDGE_PACKAGE" | grep -q '^package:'; then
     "$AIRBRIDGE_ADB" -d shell am force-stop "$AIRBRIDGE_PACKAGE"
     "$AIRBRIDGE_ADB" -d uninstall "$AIRBRIDGE_PACKAGE"
   fi
-  "$AIRBRIDGE_ADB" -d install Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk
+  "$AIRBRIDGE_ADB" -d install "$AIRBRIDGE_APK"
   "$AIRBRIDGE_ADB" -d shell am start -W -n "$AIRBRIDGE_PACKAGE/com.unity3d.player.UnityPlayerGameActivity"
 )
 ```

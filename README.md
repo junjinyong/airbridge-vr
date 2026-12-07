@@ -16,16 +16,16 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 
 ## 데모 실행과 조작
 
-- **Quest 3** — 솔개마을 APK 설치가 확인되면 USB 케이블을 뺍니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**를 열고 **Emergency Drone Center**에서 왼쪽 **X**로 시작합니다. [APK 빌드·설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
+- **Quest 3** — 솔개마을 APK 설치가 확인되면 USB 케이블을 뺍니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**를 열고 **Emergency Drone Center**에서 왼쪽 **X**로 시작합니다. [APK 빌드](docs/project/development.md#자동-테스트와-빌드) · [Quest 설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
 - **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면을 클릭하고 **Enter**로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
 
 조작키와 착륙 기준은 개발 가이드에서 확인할 수 있습니다. [PC·Quest 전체 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
 
 ## 함께 개발할 때
 
-**현재 범위** — 기본 시연 `RescueMission`은 지령부터 두 배송과 주민 수령까지 한 판으로 이어집니다. `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md) · [구현과 버전별 검증](docs/project/status.md)
+**개발용 씬** — `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md#씬과-조작) · [디렉터리와 코드 역할](docs/project/architecture.md#runtime-files)
 
-**검증 상태** — 현재 산길은 PC에서 확인했습니다. 최종 시연에 쓸 Quest APK에서 비행·충돌 후 재시도와 경고 가독성을 확인하는 일이 남았습니다. [기기별 검증](docs/project/status.md#validation) · [요구사항과 남은 기능](docs/project/requirements-review.md#남아-있는-일)
+**검증 상태** — PC에서 솔개마을 두 건 배송을 자동으로 완주했고, 팀원이 현재 APK를 Quest 3에서 플레이했습니다. 착용 상태에서 경고 가독성과 의도적 충돌 후 재시도는 별도로 확인할 항목입니다. [기기별 검증](docs/project/status.md#validation) · [요구사항과 남은 기능](docs/project/requirements-review.md#남아-있는-일)
 
 1. 최신 `main`에서 짧은 작업 브랜치를 만들고 저장된 씬에서 시작합니다. 팀원은 Unity Editor에서 직접 작업하거나, Codex에 자연어로 요청해 공식 Unity CLI와 Pipeline으로 같은 Editor를 조작할 수 있습니다. 누군가 플레이 중이면 편집·재실행 전에 조작 순서를 맞춥니다.
 2. 노트북에서 변경을 확인하고, 큰 변경이나 최종 시연 전에는 Quest에서도 확인합니다. 코드·씬·필수 에셋과 `.meta`를 함께 공유합니다. SDK·계정과 `Artifacts/`의 APK·영상·로그는 각자 관리합니다.

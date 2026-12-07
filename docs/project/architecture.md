@@ -29,7 +29,8 @@ Paths are relative to `Assets/_AirBridge/`.
 | `VR/TrackedRescueControllers.cs`, `TouchControlMotion.cs` | Grip-pose models, independent right-hand aim and OpenXR contact and movement for the articulated controller meshes. |
 | `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
 | `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. A connection tone and fade lead to the aircraft camera anchor, then the render texture is released. |
-| `UI/PilotControlHints.cs`, `PilotPanel.cs` | Stage-specific button rings, an input glyph by the objective when a required control is offscreen, and the reset hold meter. The flight HUD leaves detailed controls to the contributor guide and the planned tutorial stage. |
+| `UI/PilotControlHints.cs` | Transmitter and Touch model switching, button rings, offscreen input glyph and reset hold meter |
+| `UI/PilotPanel.cs` | Custom panel mesh and shared HUD layout helpers |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
 | `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
