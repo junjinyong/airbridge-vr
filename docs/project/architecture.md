@@ -19,17 +19,17 @@ Paths are relative to `Assets/_AirBridge/`.
 | `AirBridge.Runtime.asmdef` | Input System, uGUI, XR Core Utils and URP runtime APIs. |
 | `Drone/QuadcopterPid.cs` | Fixed-step physical aircraft control and resettable commands |
 | `Drone/ThirdParty/UnityDroneControl/` | Original source and licence/provenance notice |
-| `Mission/FlightMission.cs` | Aircraft and sortie state, contact and arrival, deadline, intermediate parking and retry |
+| `Mission/FlightMission.cs` | Aircraft and sortie state, landing clearance and contact, deadline, intermediate parking and retry |
 | `Mission/RescueScenario.cs`, `Mission/RescueMissionEntry.cs` | `RescueScenario` owns order playback, custody, stage transitions and retry. `RescueMissionEntry` loads `Part2Flight` for the `RescuePractice` entry. |
 | `Mission/RescueCatalog.cs`, `Mission/Resources/RescueScenarios/` | Independent dispatch, route and handover data, presets and offline audio |
-| `Mission/MountainCourse.cs`, `MountainGuidancePath.cs`, `PowerLineHazard.cs` | Solgae stops, weather and hazards, the sampled village route and its cutoff on entry |
+| `Mission/MountainCourse.cs`, `MountainGuidancePath.cs`, `PowerLineHazard.cs` | Solgae stops and weather, required low gate and advisory bypass, smoothed route and recovery guidance, wire proximity |
 | `Mission/MountainLandingArea.cs`, `MountainResident.cs` | Active landing surface highlight and procedural resident pose and movement |
 | `Mission/MountainRadio.cs`, `MountainTelemetry.cs` | Prerecorded dispatch and progress-based hints, simulated battery, GPS and station link |
 | `Environment/Mountain/`, `Scenes/RescueMission.unity` | Fixed order in `Order.json`, baked terrain and contour chart, controller and scenery assets, and the authored exhibition scene. |
 | `VR/TrackedRescueControllers.cs`, `TouchControlMotion.cs` | Grip-pose models, independent right-hand aim and OpenXR contact and movement for the articulated controller meshes. |
 | `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
 | `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. Connection tone and fade lead to the same flight view, then the render texture is released. |
-| `UI/PilotControlHints.cs`, `PilotPanel.cs` | Contact labels, next-action cues and contextual help. Hand labels follow the tracked grips on foot. During flight the help strip sits above the transmitter. |
+| `UI/PilotControlHints.cs`, `PilotPanel.cs` | Contact labels, next-action cues and contextual help. Hand labels follow the tracked grips on foot and on the required hand for unloading, relaunch or retry. During flight the help strip sits above the transmitter. |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
 | `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
@@ -75,9 +75,11 @@ AGL raycasts to the nearest collidable surface with DSM fallback; the 150 m trai
 
 ## Rendering and XR
 
-PC uses aircraft yaw and independent pitch; first-person default is 0°, chase 18°. It hides the drone in first person and sphere-casts an 8m chase offset. Quest moves the origin by aircraft yaw and first/chase offsets (chase: 8m back, 3m above a target 0.4m above the aircraft), shortening for obstacles. Neither aircraft roll/pitch nor desktop look overwrites HMD local tracking.
+PC uses aircraft yaw and independent pitch; first-person default is 0°, chase 18°. It hides the drone in first person and sphere-casts an 8m chase offset. Quest moves the origin by aircraft yaw and first/chase offsets (chase: 8m back, 3m above a target 0.4m above the aircraft), shortening for obstacles. In Solgae, connecting from the monitor and returning after the first receipt align the sampled tracked eye to the aircraft's view by adjusting the origin. Subsequent head motion and first/chase switching retain that reference; the HMD local transform remains tracked.
 
 `FlightQuestPresentation` enables the Android XR camera/audio and moves the existing HUD to a head-following world-space Canvas at 2 m. Its overlay shader keeps instruments visible. Physical signs use opaque URP materials on the front face so scenery hides them naturally. Desktop uses a screen-space Canvas. `ConfigurePart2Quest.cs` sets the authored HMD local pose to zero after camera copying and wires the saved scene explicitly.
+
+Solgae ground alignment samples the eye in tracking space and applies the authored eye height through the origin, independent of the package camera offset. The opening and briefing wait for a valid position and rotation after startup, tracking loss or a reference-space reset, then allow normal head movement.
 
 The desktop path uses keyboard and mouse. Android uses ARM64/IL2CPP, Vulkan, OpenXR and Touch. Native XR uses the saved `XROrigin`, tracked-pose components and shared XR assets. The build preloads the XR Management and OpenXR package settings from `ProjectSettings.asset`. The Linux build removes stereoscopic variants from the two affected URP copy shaders for OpenGL Core. [Device verification](status.md#validation)
 
@@ -92,7 +94,7 @@ The geographic runtime keeps a small heightfield and sixteen coarse backgrounds 
 | `AirBridge.Editor.asmdef` | Editor-only assembly/dependencies |
 | `WorkflowDemoSetup.cs` | Guarded primitive generation; primitive Android/Linux builds |
 | `GangwonMapSetup.cs` | Guarded map generation/survey migration; observation APK |
-| `MountainDispatchSetup.cs`, `MountainLandscape.cs`, `MountainCourseEquipment.cs` | Full exhibition authoring from the shared flight rig, including terrain, scene equipment and packed surfaces. Normal Play opens the saved scene. |
+| `MountainDispatchSetup.cs`, `MountainLandscape.cs`, `MountainCourseEquipment.cs` | Full exhibition authoring and scoped relief, obstacle and guidance refreshes. The route builder uses the road center and terrain to place the initial guide and aligns the bypass marker to the route tangent. [Authoring menu](geodata.md#solgae-mountain-exhibition-course) |
 | `MountainOperatorSetup.cs`, `MountainReceivingYard.cs` | Scoped refreshes for both delivery stops, shelf stock, signage, controller models, village art and weather. [Authoring menu](geodata.md#solgae-mountain-exhibition-course) |
 | `FlightBuild.cs` | Open and build the fixed exhibition or the independent Inje flight. `RescuePractice` is opened directly in the Editor. |
 | `FlightSitePlacement.cs` | Explicit terrain fitting, grouped site relocation, bounded footprint footings and synchronized pad/launch/arrival placement |
@@ -119,4 +121,4 @@ The Inje converter produces JSON for the Editor to bake into additive tiles. Sol
 
 `Tests/PlayMode/AirBridge.PlayModeTests.asmdef` separates tests from runtime. `MountainMissionTests.cs` exercises the mountain departure, weather, navigation cutoff, obstacle/landing failures, resident receipt and off-axis Touch selection. `RescueMissionTests.cs` exercises selectable practice using simulated desktop movement/aim/click and supplies automated commands to the physical aircraft to exercise the complete mission. `WorkflowDemoInputTests.cs` and `MapStreamingTests.cs` check development samples. `FlightMissionTests.cs` and `FlightQuestTests.cs` check independent flight controls, landing/failure/retry and XR presentation with synthetic input. Execution results belong in status.
 
-`Artifacts/` contains ignored logs, captures, test output, APKs/provenance and timings. Library/Temp/Logs/UserSettings, SDK/tool installations, authentication and USB approval are local; another clone does not inherit them. Runtime scenes depend on shared assets/settings, not these tools or diagnostics.
+`Artifacts/` contains ignored logs, captures, test output, APKs, provenance and timings. Runtime scenes depend on shared assets and settings. [Shared and local files](development.md#git에-공유하는-것과-각자의-환경)

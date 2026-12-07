@@ -28,6 +28,13 @@ namespace AirBridge.Mission
         public void ConfirmFirstReceipt() => Play(order.firstReceipt);
         public void ConfirmDelivery() => Play(order.delivered);
 
+        internal bool AnnounceValley()
+        {
+            if (IsTransmitting) return false;
+            Play(order.valleyClearance);
+            return true;
+        }
+
         public void ReplayOrder()
         {
             if (course.flight.State != FlightState.Flying) return;

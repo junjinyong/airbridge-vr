@@ -3,6 +3,7 @@ using UnityEngine;
 namespace AirBridge.VR
 {
     /// <summary>Yaw-stabilized PC gimbal and Quest origin. Tracked head pose is never overwritten.</summary>
+    [DefaultExecutionOrder(-20)]
     public sealed class FlightCamera : MonoBehaviour
     {
         public Transform aircraft;
@@ -11,10 +12,24 @@ namespace AirBridge.VR
         public bool IsThirdPerson { get; private set; }
         public float Pitch { get; private set; }
         public Pose TakeoffView(bool tracked) => ViewPose(tracked, IsThirdPerson ? 18f : 0f);
-        public void ResetMissionView() { IsThirdPerson=false; Pitch=0; lastAircraftVisible=null; }
+        public void ResetMissionView() { IsThirdPerson=false; Pitch=0; trackingAnchor=defaultTrackingAnchor; lastAircraftVisible=null; }
         public void ToggleView() { IsThirdPerson=!IsThirdPerson;Pitch=IsThirdPerson?18:0;Apply(); }
-        public void ResetLook() { Pitch=IsThirdPerson?18:0;Apply(); }
+        public void ResetLook(Transform trackedEye = null)
+        {
+            Pitch=IsThirdPerson?18:0;
+            trackingAnchor=defaultTrackingAnchor;
+            if (trackedEye && questOrigin)
+            {
+                // Use the current tracked eye as the reference for this handoff. Subsequent poses stay live.
+                Vector3 localEye=questOrigin.InverseTransformPoint(trackedEye.position);
+                Quaternion neutral=Quaternion.Inverse(Quaternion.Inverse(questOrigin.rotation)*trackedEye.rotation);
+                trackingAnchor=new Pose(neutral * -localEye,neutral);
+            }
+            Apply();
+        }
         public void AdjustPitch(float degrees) { Pitch=Mathf.Clamp(Pitch+degrees,IsThirdPerson?-15:-75,75); }
+        private static readonly Pose defaultTrackingAnchor = new Pose(Vector3.zero, Quaternion.identity);
+        private Pose trackingAnchor = defaultTrackingAnchor;
         private readonly RaycastHit[] cameraHits = new RaycastHit[12];
         private Renderer[] droneRenderers;
         private bool? lastAircraftVisible;
@@ -56,7 +71,8 @@ namespace AirBridge.VR
             if(questOrigin!=null)
             {
                 var tracked=ViewPose(true,Pitch);
-                questOrigin.SetPositionAndRotation(tracked.position,tracked.rotation);
+                questOrigin.SetPositionAndRotation(tracked.position + tracked.rotation * trackingAnchor.position,
+                    tracked.rotation * trackingAnchor.rotation);
             }
             bool aircraftVisible=IsThirdPerson;
             if (visual != null && lastAircraftVisible != aircraftVisible)

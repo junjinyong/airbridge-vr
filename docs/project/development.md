@@ -33,7 +33,9 @@
 
 현재 배송지의 반투명 붉은 원은 실제 착륙 접촉면 안에서 기체 중심을 내릴 수 있는 범위입니다. 첫 공터는 지름 19.5m, 두 번째 집 앞은 지름 13.3m입니다. 영역에 닿은 뒤 속도 0.65m/s 이하, 기울기 15° 이하로 1.5초 동안 안정적으로 유지해야 착륙으로 인정됩니다.
 
-재시도는 두 키트를 복구하고 조종석에서 시계와 배송 상태를 초기화합니다. 첫 주민이 키트를 들고 창고 쪽으로 몇 걸음 걸으면 기체 시점으로 돌아오고 재이륙 안내가 표시됩니다. PC에서는 E로 상승합니다. 교신과 첫 수령 중에도 4분 제한시간이 흐르며, 30초 이하이면 시계 색이 바뀝니다. 완료 뒤 두 가지 다시 시작은 눈높이, 화물, 기체와 마을 수색 상태를 초기화합니다.
+재시도는 두 키트를 복구하고 조종석에서 시계와 배송 상태를 초기화합니다. 조종석에서 연결하거나 첫 수령 장면에서 돌아오면 기체 진행 방향을 한 번 기준으로 잡습니다. 그 뒤에는 Quest에서 고개를 움직여 둘러볼 수 있습니다. 첫 착륙 후 Quest에서는 왼쪽 Touch의 X가 강조되고, 주민이 키트를 받아 몇 걸음 걸은 뒤에는 오른쪽 스틱을 위로 올리라는 표시가 오른쪽 Touch에 붙습니다. PC에서는 Enter로 하역하고 E로 재이륙합니다. 실패 시 Quest에서는 오른쪽 A로 재시도합니다. 교신과 첫 수령 중에도 4분 제한시간이 흐르며, 30초 이하이면 시계 색이 바뀝니다. 완료 뒤 두 가지 다시 시작은 눈높이, 화물, 기체와 마을 수색 상태를 초기화합니다.
+
+이륙한 뒤 도로 중심 위의 빨간 선을 따라 능선을 넘으세요. 비가 잦아들 무렵의 횡풍은 바람이 불어오는 쪽으로 움직이거나 **Space / 오른쪽 그립**으로 제동해 대응합니다. 새떼나 전선이 가까우면 위험 안내가 횡풍 문구보다 먼저 표시됩니다. 119 안내에 따라 새떼 아래의 첫 호박색 표식을 통과하세요. 상공으로 지나쳤으면 표식 앞쪽으로 돌아가 낮게 진입합니다. 이후 빨간 선이 넓은 두 번째 표식과 송전 시설 오른쪽으로 이어집니다.
 
 ### 조합형 연습
 
@@ -148,11 +150,14 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 
 ## Quest 검증 시점과 연결
 
-일상 개발은 노트북에서 진행합니다. 주요 XR·입력·그래픽·임무 통합 변경, 최종 시연 전에는 실제 Quest로 검증합니다. 팀원이 기기를 연결·승인하고, 에이전트가 설치·실행과 로그 확인을 맡을 수 있습니다. 현재 VR 실행 경로는 Quest 자체의 Android/OpenXR APK입니다.
+일상 개발은 노트북에서 진행합니다. 주요 XR·입력·그래픽·임무 통합 변경, 최종 시연 전에는 실제 Quest로 검증합니다. AirBridge는 Quest에서 직접 실행되는 Android/OpenXR 앱입니다. **착용자가 자유롭게 고개를 돌릴 수 있도록 플레이 전에 USB 케이블을 분리합니다.**
 
-1. Meta Horizon 휴대폰 앱에서 대상 헤드셋의 개발자 모드를 확인합니다. 데이터 USB 케이블로 노트북과 연결하고 **헤드셋 안에서 USB 디버깅**을 허용합니다. 휴대폰 페어링이나 파일 접근 승인은 별도입니다.
-2. SDK의 `adb devices -l`에서 `device`인지 확인합니다. `unauthorized`이면 헤드셋을 착용해 승인을 완료합니다. 터미널에서 `adb`를 찾을 수 없으면 Unity Preferences의 **External Tools → Android SDK** 경로 아래 `platform-tools/adb`를 사용합니다. Windows 실행 파일은 `adb.exe`입니다.
-3. 현재 소스로 빌드한 솔개마을의 첫 화면은 **Emergency Drone Center**입니다. 왼쪽 X로 시작합니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**에서도 열 수 있습니다. Android 데모들은 같은 앱 ID와 표시 이름을 공유하므로 다른 APK를 설치하면 실행 콘텐츠가 바뀝니다.
+1. **새 빌드를 설치할 때 연결합니다.** 에이전트가 연결을 요청하면 팀원이 데이터 USB 케이블을 꽂고, 헤드셋에 안내가 뜨면 **USB 디버깅**을 허용합니다. 개발자 모드는 휴대폰의 Meta Horizon 앱에서 확인합니다. 휴대폰 페어링이나 파일 접근은 별도 절차입니다. 검토할 버전이 이미 설치되어 있고 점검할 항목이 없다면 헤드셋에서 앱을 바로 열면 됩니다.
+2. **설치와 확인이 끝날 때까지 기다립니다.** 에이전트는 `adb devices -l`이 `device` 상태인지 확인하고, 지정한 APK를 설치해 버전을 검증합니다. Android 데모들은 앱 ID와 표시 이름을 공유하므로 APK 해시를 [빌드별 기록](status.md#device-artifact-provenance)과 대조합니다. 앱 시작을 확인하는 검사가 필요하면 이때 끝냅니다.
+3. **시연 전에 케이블을 뺍니다.** USB를 연결한 경우 에이전트가 “설치 확인이 끝났습니다. 지금 USB 케이블을 빼도 됩니다”라고 안내하면 팀원이 케이블을 분리합니다. Quest에서 **라이브러리 → 알 수 없는 출처 → AirBridge Workflow Demo**를 열고, **Emergency Drone Center** 화면에서 왼쪽 **X**로 시작합니다. 플레이는 오프라인에서도 가능하며 노트북 관람에는 [브라우저 캐스트](#노트북에서-무선으로-관람하기)를 사용합니다.
+4. **시연 뒤에는 헤드셋에서 앱을 종료합니다.** 로그 수집이나 다음 APK 설치가 필요해 에이전트가 다시 요청할 때 케이블을 연결합니다.
+
+터미널에서 `adb`를 찾을 수 없으면 Unity Preferences의 **External Tools → Android SDK** 경로 아래 `platform-tools/adb`를 사용합니다. Windows 실행 파일은 `adb.exe`입니다. 상태가 `unauthorized`이면 팀원이 헤드셋 안에서 USB 디버깅을 승인합니다.
 
 ```bash
 AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
@@ -161,7 +166,9 @@ AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
 "$AIRBRIDGE_ADB" -d shell am start -W -n edu.snu.airbridge.workflowdemo/com.unity3d.player.UnityPlayerGameActivity
 ```
 
-`-d`는 USB 기기 한 대를 선택합니다. 여러 대면 대상 기기의 로컬 식별자로 `-s`를 사용합니다. 시연이 끝나면 아래 명령으로 데모를 종료합니다. 설치나 파일 전송이 끝나면 USB 케이블을 분리할 수 있습니다.
+`-d`는 USB 기기 한 대를 선택합니다. 여러 대면 대상 기기의 로컬 식별자로 `-s`를 사용합니다. 설치도 무선으로 하려면 같은 네트워크에서 Wi‑Fi ADB를 연결할 수 있습니다. [Meta Wi‑Fi ADB 안내](https://developers.meta.com/vr/documentation/native/android/ts-adb/#connect-adb-via-wi-fi)
+
+디버깅 연결이 있는 상태에서 앱을 종료할 때는 다음 명령을 사용합니다.
 
 ```bash
 "$AIRBRIDGE_ADB" -d shell am force-stop edu.snu.airbridge.workflowdemo

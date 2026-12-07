@@ -34,13 +34,6 @@ namespace AirBridge.Editor
             DressOperationsSigns(course.scenario, room);
             if (refreshGrips) DressFlightControls(Object.FindFirstObjectByType<TrackedRescueControllers>(FindObjectsInactive.Include));
             course.searchRadius = 108;
-            course.corridor[4] = G(-49, 1, 24);
-            for (int i = 0; i < course.birds.Length; i++)
-            {
-                float x = -24 + (i-4)*2.2f, z = 9 + Mathf.Abs(i-4)*2.1f;
-                course.birds[i].position = G(x,z,24 + i%3*.45f);
-                course.birds[i].localScale = Vector3.one * 1.22f;
-            }
             AddOutlyingFarms(village, course.flight);
             AddPassWoodland(course.transform.Find("Mixed montane woodland"));
             DressDeliveryStops(course, room, village);
@@ -141,12 +134,7 @@ namespace AirBridge.Editor
             course.firstParcel.transform.Find("Seal stripe").GetComponent<Renderer>().sharedMaterial = blueCase;
             course.firstParcel.SetActive(false);
             course.flight.timeLimitSeconds = 240;
-            course.corridor[1] = G(-22,-185,34);
-            course.corridor[2] = G(-54,-100,25);
-            course.corridor[3] = G(-58,-43,18);
-            course.corridor[4] = G(-49,1,15);
-            course.corridor[5] = G(29,48,24);
-            course.corridor[6] = G(36,84,31);
+            ConfigureValley(course);
             EditorUtility.SetDirty(course);
             EditorUtility.SetDirty(course.flight);
         }

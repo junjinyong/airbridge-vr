@@ -49,11 +49,22 @@ namespace AirBridge.UI
             droplets.raycastTarget=false;
             hazardCanvas = (RectTransform)canvas;
             var screenCenter = new Vector2(.5f,.5f);
-            flockFrame = Rect(canvas,"Flock warning frame",screenCenter,0,0,0,0).gameObject.AddComponent<MountainHazardFrame>();
-            wireFrame = Rect(canvas,"Wire warning frame",screenCenter,0,0,0,0).gameObject.AddComponent<MountainHazardFrame>();
-            flockFrame.raycastTarget = wireFrame.raycastTarget = false;
-            flockFrame.gameObject.SetActive(false);
-            wireFrame.gameObject.SetActive(false);
+            flockFrame = HazardFrame("Flock warning frame", "! FLOCK");
+            wireFrame = HazardFrame("Wire warning frame", "! WIRES");
+
+            MountainHazardFrame HazardFrame(string name, string caption)
+            {
+                var rect = Rect(canvas,name,screenCenter,0,0,0,0);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.pivot = screenCenter;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                var frame = rect.gameObject.AddComponent<MountainHazardFrame>();
+                frame.raycastTarget = false;
+                frame.SetBadge(caption);
+                rect.gameObject.SetActive(false);
+                return frame;
+            }
             const float radioWidth=268f;
             float radioHeight=radioWidth*radioFace.height/radioFace.width;
             radioDeck=Rect(canvas,"Pilot radio",bottomCenter,-radioWidth/2,radioHeight+36,radioWidth,radioHeight);
@@ -192,6 +203,9 @@ namespace AirBridge.UI
                 RescuePhase.Flying when failed=>"Flight interrupted",
                 RescuePhase.Flying when parked=>course.ReleasingKit ? "Lowering blanket kit" : "Unload the first kit",
                 RescuePhase.Flying when staged=>"Lift off for delivery 02",
+                RescuePhase.Flying when course.ReturningToValley=>"Return to the valley gate",
+                RescuePhase.Flying when course.ApproachingValley=>"Descend to the amber gate",
+                RescuePhase.Flying when course.wireBypassMarker && course.wireBypassMarker.activeSelf=>"Pass right of the power lines",
                 RescuePhase.Flying when LandingMode=>"Land in the yard",
                 RescuePhase.Flying when course.Searching=>course.DeliveredCount==0 ? "Find the farmyard" : "Find the waving resident",
                 RescuePhase.Flying when flight.HeightAboveGround < 1.2f=>"Raise the aircraft",
@@ -245,7 +259,7 @@ namespace AirBridge.UI
                     course.FlockBounds.SqrDistance(flight.transform.position)<=course.WireBounds.SqrDistance(flight.transform.position));
                 weatherText.rectTransform.anchoredPosition=new Vector2(windy ? 27 : 0,-3);
                 weatherText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,windy ? 230 : 257);
-                weatherText.text=hazardClose ? (flockFirst ? "FLOCK NEARBY   /   KEEP LEFT" : "WIRES NEARBY   /   PASS RIGHT") :
+                weatherText.text=hazardClose ? (flockFirst ? "FLOCK NEARBY   /   CROSS BELOW" : "WIRES NEARBY   /   PASS RIGHT") :
                     windy ? (course.GustLoad>.65f ? "LIFT LOSS   /   BRAKE" : course.Crosswind>2 ? "CROSSWIND   /   STRONG" : "CROSSWIND   /   LIGHT") : advisory;
                 windArrow.localRotation=Quaternion.Euler(0,0,flight.transform.eulerAngles.y-90);
             }
@@ -281,10 +295,10 @@ namespace AirBridge.UI
             var camera=presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
             bool flying=course.scenario.Phase==RescuePhase.Flying && course.flight.State==FlightState.Flying;
             if (flying && course.FlockWarningActive)
-                flockFrame.Track(camera,course.FlockBounds,hazardCanvas.rect,presentation.IsQuest);
+                flockFrame.Track(camera,course.BirdFootprints,hazardCanvas,presentation.IsQuest);
             else flockFrame.gameObject.SetActive(false);
             if (flying && course.WireWarningActive)
-                wireFrame.Track(camera,course.WireBounds,hazardCanvas.rect,presentation.IsQuest);
+                wireFrame.Track(camera,course.WireFootprints,hazardCanvas,presentation.IsQuest);
             else wireFrame.gameObject.SetActive(false);
         }
     }

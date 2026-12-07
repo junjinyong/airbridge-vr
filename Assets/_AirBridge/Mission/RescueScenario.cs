@@ -234,7 +234,7 @@ namespace AirBridge.Mission
                 return true;
             }
             Phase = RescuePhase.Flying;
-            player.Exit();
+            player.Exit(centerFlightView: mountain);
             flight.BeginFlight();
             return true;
         }
@@ -300,7 +300,7 @@ namespace AirBridge.Mission
         {
             if (Phase != RescuePhase.WitnessFirstCollection) return;
             Phase = RescuePhase.Flying;
-            player.Exit();
+            player.Exit(centerFlightView: true);
         }
 
         public void ConfirmFirstRelease()

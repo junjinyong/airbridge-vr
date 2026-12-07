@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using AirBridge.Mission;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
+using UnityEngine.XR;
 using Unity.XR.CoreUtils;
 
 namespace AirBridge.VR
@@ -26,6 +29,8 @@ namespace AirBridge.VR
         private float eyeHeight = DesktopEyeHeight;
         private Vector3 trackingOffset;
         private bool awaitingHead, faceScreen;
+        private int alignAfterFrame;
+        private readonly List<XRInputSubsystem> trackingSubsystems = new();
         private Quaternion seatedAlignment = Quaternion.identity;
         private float entryYaw;
         private bool menuAxisHeld;
@@ -71,7 +76,7 @@ namespace AirBridge.VR
                 originalCursor = Cursor.visible;
                 ownsDesktopCursor = true;
             }
-            if (!walking && presentation.IsQuest)
+            if (!walking && presentation.IsQuest && !scenario.mountain)
                 originalEyeOffset = presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset;
             walking = true;
             flightInput.enabled = flightView.enabled = false;
@@ -101,9 +106,18 @@ namespace AirBridge.VR
             menuAxisHeld = true;
             if (presentation.IsQuest)
             {
-                presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
-                if (scenario.mountain) AlignTrackedEye();
-                awaitingHead = scenario.mountain && !HeadTracked();
+                if (scenario.mountain)
+                {
+                    AlignTrackedEye();
+                    QueueEyeAlignment();
+                    if (trackingSubsystems.Count == 0)
+                    {
+                        SubsystemManager.GetSubsystems(trackingSubsystems);
+                        foreach (var subsystem in trackingSubsystems)
+                            subsystem.trackingOriginUpdated += OnTrackingOriginUpdated;
+                    }
+                }
+                else presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
             }
             else if (Application.isFocused) LockCursor();
             UpdateCamera();
@@ -111,15 +125,37 @@ namespace AirBridge.VR
 
         private static bool HeadTracked()
         {
-            var head = InputSystem.GetDevice<UnityEngine.InputSystem.XR.XRHMD>();
-            return head != null && head.isTracked.isPressed;
+            var head = InputSystem.GetDevice<XRHMD>();
+            const InputTrackingState completePose = InputTrackingState.Position | InputTrackingState.Rotation;
+            return head != null && head.isTracked.isPressed &&
+                ((InputTrackingState)head.trackingState.ReadValue() & completePose) == completePose;
+        }
+
+        private bool AtOpening => scenario.Phase is RescuePhase.ChooseExercise or RescuePhase.OperatorBriefing;
+
+        private void QueueEyeAlignment()
+        {
+            awaitingHead = true;
+            // OpenXR may deliver the new pose on the next input update after changing the reference space.
+            alignAfterFrame = Time.frameCount + 1;
+        }
+
+        private void OnTrackingOriginUpdated(XRInputSubsystem subsystem)
+        {
+            if (walking && presentation.IsQuest && AtOpening) QueueEyeAlignment();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && walking && presentation.IsQuest && scenario.mountain && AtOpening) QueueEyeAlignment();
         }
 
         private void AlignTrackedEye()
         {
-            Transform origin = presentation.questOrigin.transform;
-            Vector3 relative = origin.InverseTransformPoint(Eyes.transform.position);
-            Vector3 forward = origin.InverseTransformDirection(Eyes.transform.forward);
+            Transform eye = Eyes.transform;
+            // The camera offset may be applied later by XROrigin. Sample only the tracked pose here.
+            Vector3 relative = eye.localPosition;
+            Vector3 forward = eye.localRotation * Vector3.forward;
             float headYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
             heading = entryYaw - headYaw;
             if (faceScreen)
@@ -143,7 +179,7 @@ namespace AirBridge.VR
             body.enabled = false;
         }
 
-        public void Exit()
+        public void Exit(bool centerFlightView = false)
         {
             walking = false;
             if (hands) hands.SetOnFoot(false);
@@ -153,18 +189,23 @@ namespace AirBridge.VR
             visibleCarry = null;
             TargetPrompt = null;
             CanAdvanceSelection = false;
-            if (presentation.IsQuest) presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
+            if (presentation.IsQuest && !scenario.mountain)
+                presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
-            flightView.ResetLook();
+            flightView.ResetLook(centerFlightView && presentation.IsQuest ? presentation.questCamera.transform : null);
         }
 
         private void Update()
         {
             if (!walking) return;
-            if (presentation.IsQuest && awaitingHead && HeadTracked())
+            if (presentation.IsQuest && scenario.mountain)
             {
-                AlignTrackedEye();
-                awaitingHead = false;
+                if (AtOpening && !HeadTracked()) QueueEyeAlignment();
+                if (awaitingHead && Time.frameCount >= alignAfterFrame && HeadTracked())
+                {
+                    AlignTrackedEye();
+                    awaitingHead = false;
+                }
                 UpdateCamera();
             }
             bool locked = presentation.IsQuest || Cursor.lockState == CursorLockMode.Locked;
@@ -252,7 +293,12 @@ namespace AirBridge.VR
         {
             var yaw = Quaternion.Euler(0, heading, 0);
             if (presentation.IsQuest)
-                presentation.questOrigin.transform.SetPositionAndRotation(transform.position + yaw * trackingOffset, yaw * seatedAlignment);
+            {
+                Transform origin = presentation.questOrigin.transform;
+                Quaternion rotation = yaw * seatedAlignment;
+                Vector3 offset = scenario.mountain ? origin.InverseTransformPoint(Eyes.transform.parent.position) : Vector3.zero;
+                origin.SetPositionAndRotation(transform.position + yaw * trackingOffset - rotation * offset, rotation);
+            }
             else
                 Eyes.transform.SetPositionAndRotation(transform.position + Vector3.up * eyeHeight, Quaternion.Euler(pitch, heading, 0));
         }
@@ -297,6 +343,7 @@ namespace AirBridge.VR
 
         private void OnDestroy()
         {
+            foreach (var subsystem in trackingSubsystems) subsystem.trackingOriginUpdated -= OnTrackingOriginUpdated;
             if (ownsDesktopCursor) RestoreCursor();
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action?.Dispose();
         }

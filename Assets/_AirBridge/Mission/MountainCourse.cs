@@ -11,7 +11,7 @@ namespace AirBridge.Mission
         public RescueHandover handover;
         public string secondCargo;
         public MountainTransmission briefing, firstOrder, secondOrder, request, passHint, firstHint, approachHint,
-            secondHint, firstReceipt, delivered;
+            secondHint, firstReceipt, delivered, valleyClearance;
     }
 
     [System.Serializable]
@@ -29,6 +29,15 @@ namespace AirBridge.Mission
         public Transform village, doorway;
         public float searchRadius = 108f;
         public Vector3[] corridor;
+        public Vector3 valleyCheckpoint;
+        public GameObject valleyMarker;
+        public GameObject wireBypassMarker;
+        public const float ValleyHalfWidth = 12f;
+        public const float ValleyHalfHeight = 5.5f;
+        private const float ValleySideTolerance = 2f;
+        private const float ValleyHeightTolerance = 1f;
+        private const float FlockStrikeHorizontal = 16f;
+        private const float FlockStrikeVertical = 6f;
         public LineRenderer guidance;
         public ParticleSystem rain;
         public Material weatherSky;
@@ -49,6 +58,11 @@ namespace AirBridge.Mission
         public Bounds FlockBounds { get; private set; }
         public Bounds WireBounds { get; private set; }
         public bool Searching { get; private set; }
+        public bool ValleyCleared { get; private set; }
+        public bool ReturningToValley { get; private set; }
+        public bool ApproachingValley { get; private set; }
+        private Vector3 previousValleyPosition;
+        private bool valleyAnnounced;
         public bool Guiding => guidance.enabled;
         public float RainIntensity { get; private set; }
         public float Crosswind { get; private set; }
@@ -61,6 +75,9 @@ namespace AirBridge.Mission
         public string Advisory { get; private set; }
         private Vector3[] birdHomes;
         private Transform[] port, starboard;
+        private Renderer[][] birdRenderers;
+        public Bounds[] BirdFootprints { get; private set; }
+        public Bounds[] WireFootprints { get; private set; }
         private MountainGuidancePath route;
         private MountainResident activeReceiver;
         private bool atPickup;
@@ -123,6 +140,8 @@ namespace AirBridge.Mission
             if (wires)
             {
                 wireVolumes = wires.GetComponentsInChildren<Collider>();
+                var wireMeshes = wires.GetComponentsInChildren<MeshRenderer>();
+                WireFootprints = Array.ConvertAll(wireMeshes, mesh => mesh.bounds);
                 if (wireVolumes.Length > 0)
                 {
                     Bounds limits = wireVolumes[0].bounds;
@@ -134,17 +153,20 @@ namespace AirBridge.Mission
             birdHomes = new Vector3[birds.Length];
             port = new Transform[birds.Length];
             starboard = new Transform[birds.Length];
+            birdRenderers = new Renderer[birds.Length][];
+            BirdFootprints = new Bounds[birds.Length];
             for (int i = 0; i < birds.Length; i++)
             {
                 birdHomes[i] = birds[i].position;
                 port[i] = birds[i].Find("Left wing");
                 starboard[i] = birds[i].Find("Right wing");
+                birdRenderers[i] = birds[i].GetComponentsInChildren<Renderer>();
             }
         }
 
         private void LateUpdate()
         {
-            if (flight.State is FlightState.Flying or FlightState.ParkedForDelivery)
+            if ((flight.State is FlightState.Flying or FlightState.ParkedForDelivery) && ValleyCleared)
                 landingArea.Show(flight);
             else
                 landingArea.Hide();
@@ -181,6 +203,12 @@ namespace AirBridge.Mission
             Radio?.Clear();
             Telemetry.Reset(flight.launch.position);
             FlockWarningActive = WireWarningActive = false;
+            ValleyCleared = !valleyMarker;
+            flight.LandingCleared = ValleyCleared;
+            ReturningToValley = ApproachingValley = valleyAnnounced = false;
+            previousValleyPosition = flight.launch.position;
+            if (valleyMarker) valleyMarker.SetActive(false);
+            if (wireBypassMarker) wireBypassMarker.SetActive(false);
             wireSampleAt = 0f;
             arcPlayed = false;
             DeliveredCount = 0;
@@ -324,13 +352,22 @@ namespace AirBridge.Mission
             {
                 FlockWarningActive = WireWarningActive = false;
                 guidance.enabled = false;
+                if (valleyMarker) valleyMarker.SetActive(false);
+                if (wireBypassMarker) wireBypassMarker.SetActive(false);
                 if (rain.isEmitting) rain.Stop();
                 return;
             }
             Vector3 pos = flight.transform.position;
-            if (!Searching && VillageDistance <= searchRadius) Searching = true;
+            UpdateValley(pos);
+            if (!Searching && ValleyCleared && VillageDistance <= searchRadius) Searching = true;
+            if (wireBypassMarker)
+            {
+                float remaining = wireBypassMarker.transform.position.z-pos.z;
+                wireBypassMarker.SetActive(ValleyCleared && !Searching && remaining >= -7f && remaining <= 90f);
+            }
             guidance.enabled = !Searching;
-            if (!Searching) route.Draw(pos);
+            if (ReturningToValley) route.DrawReturn(pos, valleyCheckpoint);
+            else if (!Searching) route.Draw(pos);
             else guidance.positionCount = 0;
             float z = pos.z;
             RainIntensity = Band(z, -232, -199, -118, -82);
@@ -348,14 +385,35 @@ namespace AirBridge.Mission
             Advisory = Searching ? "VISUAL SEARCH" : z < -230 ? "DEPARTURE" :
                 RainIntensity > .12f ? "RAIN  /  LOW VISIBILITY" : Crosswind > .2f ? "CROSSWIND  FROM WEST" :
                 z < 127 ? "EN ROUTE" : "VILLAGE AHEAD";
-            float wireWarningRange = WireWarningActive ? 53f : 43f;
-            WireWarningActive = wireVolumes != null && wireVolumes.Length > 0 &&
-                WireBounds.SqrDistance(pos) < wireWarningRange * wireWarningRange;
             if (wireVolumes != null && wireVolumes.Length > 0 && Time.time >= wireSampleAt)
             {
                 wireSampleAt=Time.time+.10f;
-                CheckWires(pos);
+                float distanceSquared = (ClosestWire(pos)-pos).sqrMagnitude;
+                float warn = WireWarningActive ? 60f : 50f;
+                WireWarningActive = distanceSquared < warn*warn;
+                if (distanceSquared < 2.25f*2.25f)
+                    flight.Fail("Power line proximity. Arc fault; pass right of the crossing.");
             }
+        }
+
+        private void UpdateValley(Vector3 position)
+        {
+            if (ValleyCleared || !valleyMarker) return;
+            float plane = valleyCheckpoint.z;
+            if (previousValleyPosition.z < plane && position.z >= plane)
+            {
+                float t = Mathf.InverseLerp(previousValleyPosition.z, position.z, plane);
+                Vector3 cross = Vector3.Lerp(previousValleyPosition, position, t) - valleyCheckpoint;
+                ValleyCleared = Mathf.Abs(cross.x) <= ValleyHalfWidth + ValleySideTolerance &&
+                    Mathf.Abs(cross.y) <= ValleyHalfHeight + ValleyHeightTolerance;
+                flight.LandingCleared = ValleyCleared;
+            }
+            previousValleyPosition = position;
+            ReturningToValley = !ValleyCleared && position.z >= plane;
+            ApproachingValley = !ValleyCleared && position.z >= plane-112f;
+            valleyMarker.SetActive(ApproachingValley);
+            if (ApproachingValley && !valleyAnnounced && Radio)
+                valleyAnnounced = Radio.AnnounceValley();
         }
 
         private static float Band(float z, float a, float b, float c, float d) =>
@@ -383,43 +441,67 @@ namespace AirBridge.Mission
         {
             if (testContact)
             {
-                float inbound = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-49,15,flight.transform.position.z));
-                flockApproach = Mathf.MoveTowards(flockApproach,inbound,Time.fixedDeltaTime*.42f);
+                float approach = flight.transform.position.z-valleyCheckpoint.z;
+                float inbound = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-98,-40,approach));
+                // The flock comes across the road as the operator clears the first ridge.
+                flockApproach = Mathf.MoveTowards(flockApproach,inbound,Time.fixedDeltaTime*.55f);
             }
             float nearest = float.MaxValue;
-            Bounds limits = default;
+            float nearestStrike = float.MaxValue;
+            // The low pass stays safe through the full height accepted by its checkpoint.
+            bool abovePass = testContact && flight.transform.position.y >
+                valleyCheckpoint.y + ValleyHalfHeight + ValleyHeightTolerance;
             for (int i=0;i<birds.Length;i++)
             {
-                float t = elapsed*.57f+i*.37f;
-                Vector3 offset = new Vector3(13f - flockApproach * 23f + Mathf.Sin(t) * 2.1f, Mathf.Sin(t*2+i)*.7f, Mathf.Cos(t)*2);
+                float t = elapsed*.64f+i*.91f;
+                float crossing = 42f*(1f-flockApproach);
+                Vector3 offset = new Vector3(crossing+Mathf.Sin(t)*3.1f, Mathf.Sin(t*.9f+i)*1.8f, Mathf.Cos(t*.8f)*3.2f);
                 var bird = birds[i];
                 bird.position = birdHomes[i]+offset;
-                bird.rotation = Quaternion.LookRotation(new Vector3(-1f, 0, .22f * Mathf.Sin(t)));
-                float flap = Mathf.Sin(elapsed*7.8f+i)*25;
+                bird.rotation = Quaternion.LookRotation(new Vector3(-1f, Mathf.Cos(t)*.06f, .25f * Mathf.Sin(t))) *
+                    Quaternion.AngleAxis(Mathf.Sin(t*.62f)*11f, Vector3.forward);
+                float stroke = Mathf.SmoothStep(.1f,1f,Mathf.InverseLerp(-.68f,.1f,Mathf.Sin(t*.46f+i)));
+                float flap = Mathf.Sin(elapsed*(9.2f+i%4*.8f)+i*1.7f)*32f*stroke;
                 port[i].localRotation = Quaternion.Euler(0,0,-flap);
                 starboard[i].localRotation = Quaternion.Euler(0,0,flap);
-                if (i == 0) limits = new Bounds(bird.position, Vector3.zero);
-                else limits.Encapsulate(bird.position);
                 if (!testContact) continue;
-                float gap = (aircraftHull.ClosestPoint(bird.position) - bird.position).sqrMagnitude;
-                nearest = Mathf.Min(nearest,gap);
+                Vector3 gap = aircraftHull.ClosestPoint(bird.position) - bird.position;
+                nearest = Mathf.Min(nearest,gap.sqrMagnitude);
+                if (abovePass)
+                {
+                    float horizontal = gap.x * gap.x + gap.z * gap.z;
+                    float distance = horizontal / (FlockStrikeHorizontal * FlockStrikeHorizontal) +
+                        gap.y * gap.y / (FlockStrikeVertical * FlockStrikeVertical);
+                    nearestStrike = Mathf.Min(nearestStrike,distance);
+                }
+            }
+            if (!testContact) { UpdateFlockBounds(); return; }
+            float warningRange = FlockWarningActive ? 59f : 48f;
+            FlockWarningActive = nearest < warningRange * warningRange;
+            if (FlockWarningActive) UpdateFlockBounds();
+            if (nearestStrike <= 1f)
+            {
+                flight.Body.AddRelativeTorque(new Vector3(1.1f,.35f,-1.4f),ForceMode.VelocityChange);
+                flight.Fail("Bird strike. Cross below the flock.");
+            }
+            else if (nearestStrike < 1.25f * 1.25f)
+                flight.Body.AddRelativeTorque(new Vector3(.7f, 0f, Mathf.Sin(elapsed*36f)*2f), ForceMode.Acceleration);
+        }
+
+        private void UpdateFlockBounds()
+        {
+            Bounds limits = default;
+            for (int i = 0; i < birds.Length; i++)
+            {
+                var parts = birdRenderers[i];
+                var footprint = parts[0].bounds;
+                for (int part = 1; part < parts.Length; part++) footprint.Encapsulate(parts[part].bounds);
+                BirdFootprints[i] = footprint;
+                if (i == 0) limits = footprint;
+                else limits.Encapsulate(footprint);
             }
             limits.Expand(3f);
             FlockBounds = limits;
-            if (!testContact) return;
-            float warningRange = FlockWarningActive ? 48f : 38f;
-            FlockWarningActive = nearest < warningRange * warningRange;
-            if (nearest < 3.4f * 3.4f)
-                flight.Body.AddRelativeTorque(new Vector3(.7f, 0f, Mathf.Sin(elapsed*36f)*2f), ForceMode.Acceleration);
-            if (nearest < 1.15f * 1.15f) flight.Fail("Bird strike. Take a wider line around the flock.");
-        }
-
-        private void CheckWires(Vector3 position)
-        {
-            if (position.z < 42f || position.z > 98f) return;
-            Vector3 nearest = ClosestWire(position);
-            if ((nearest-position).sqrMagnitude < 2.25f * 2.25f)
-                flight.Fail("Power line proximity. Arc fault; fly wider around the wires.");
         }
 
         private Vector3 ClosestWire(Vector3 position)

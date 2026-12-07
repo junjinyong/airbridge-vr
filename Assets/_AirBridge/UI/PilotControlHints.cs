@@ -7,6 +7,7 @@ using UnityEngine.UI;
 namespace AirBridge.UI
 {
     // A controller label follows its grip pose; the leader originates on the physical button mesh.
+    [DefaultExecutionOrder(10)]
     internal sealed class PilotControlHints : MonoBehaviour
     {
         private enum Binding { None, Start, Select, Move, Lift, Precision, Brake, Retry }
@@ -78,6 +79,8 @@ namespace AirBridge.UI
             float age=now-changedAt;
             bool waiting=step is Step.Start or Step.Arm or Step.Seat or Step.Failed;
             bool questFlight=platform.IsQuest && phase==RescuePhase.Flying;
+            bool unload=step==Step.Unload && !course.ReleasingKit;
+            if (platform.IsQuest) hands.SetFlightCue(questFlight && unload,questFlight && step is (Step.Depart or Step.Failed));
             bool inspecting=platform.IsQuest && !questFlight && (left.Inspecting(platform.questCamera.transform) ||
                 right.Inspecting(platform.questCamera.transform));
             if (!inspecting) inspectStarted=-1;
@@ -99,9 +102,14 @@ namespace AirBridge.UI
             var lc=platform.IsQuest ? hands.Contact(true) : TouchPart.None;
             var rc=platform.IsQuest ? hands.Contact(false) : TouchPart.None;
             bool stalled=age>=10f && !ground.Connecting;
-            TouchPart nextLeft=stalled && step is (Step.Start or Step.Arm) ? TouchPart.Primary : TouchPart.None;
-            TouchPart nextRight=stalled && step==Step.Failed ? TouchPart.Primary :
-                stalled && step is (Step.Ground or Step.Seat) && ground.CanAdvanceSelection ? TouchPart.Trigger : TouchPart.None;
+            TouchPart nextLeft=unload || step==Step.Complete || (stalled && step is (Step.Start or Step.Arm))
+                ? TouchPart.Primary : TouchPart.None;
+            TouchPart nextRight=step switch {
+                Step.Depart=>TouchPart.Stick,
+                Step.Failed or Step.Complete=>TouchPart.Primary,
+                Step.Ground or Step.Seat when stalled && ground.CanAdvanceSelection=>TouchPart.Trigger,
+                _=>TouchPart.None
+            };
             desktopHint.anchoredPosition=new Vector2(-193,step is Step.Fly or Step.Land ? 174 : 64);
             DrawHand(left,true,l,lc,nextLeft);
             DrawHand(right,false,r,rc,nextRight);
@@ -119,12 +127,15 @@ namespace AirBridge.UI
             desktopHint.gameObject.SetActive((!platform.IsQuest && show) || fallback || (questFlight && show));
             if (desktopHint.gameObject.activeSelf)
                 keys.text=questFlight ? step switch {
+                    Step.Unload => "Left X   Unload kit 01",
+                    Step.Depart => "Right stick up   Lift off for delivery 02",
                     Step.Failed => "Right A   Retry flight",
                     Step.Land => "Left grip   Precision     •     Right stick down   Descend",
                     _ => "L stick   Move      R stick   Turn / lift\nL grip   Precision      R grip   Brake      B   View"
                 } : fallback ? step switch {
                     Step.Start => "Left X   Start mission",
                     Step.Seat or Step.Ground => "Right trigger   Select",
+                    Step.Complete => "Right A   Repeat mission     •     Left X   Start screen",
                     _ => "Left X   Confirm"
                 } : pc;
         }
@@ -136,6 +147,7 @@ namespace AirBridge.UI
             return part switch {
                 TouchPart.Primary when left && step==Step.Start => "X   START MISSION",
                 TouchPart.Primary when left && step==Step.Arm => "X   ARM ROTORS",
+                TouchPart.Primary when left && step==Step.Unload => "X   UNLOAD KIT 01",
                 TouchPart.Primary when left && step==Step.Complete => "X   MISSION START",
                 TouchPart.Primary when !left && step==Step.Complete => "A   REPEAT",
                 TouchPart.Primary when !left && (flight || step==Step.Failed) => "A   RETRY",
@@ -143,6 +155,7 @@ namespace AirBridge.UI
                 TouchPart.Secondary when !left && flight => "B   CAMERA VIEW",
                 TouchPart.Trigger when !left && ground => "TRIGGER   SELECT",
                 TouchPart.Grip when flight => left ? "GRIP   PRECISION" : "GRIP   BRAKE",
+                TouchPart.Stick when !left && step==Step.Depart => "STICK ↑   LIFT OFF",
                 TouchPart.Stick when flight => left ? "STICK   MOVE" : "STICK   TURN / LIFT",
                 TouchPart.Stick when ground => left ? "STICK   WALK" : "STICK   SNAP TURN",
                 _ => null

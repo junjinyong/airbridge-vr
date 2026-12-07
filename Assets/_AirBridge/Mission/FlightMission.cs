@@ -30,6 +30,7 @@ namespace AirBridge.Mission
         public float Elapsed { get; private set; }
         public float LandingProgress { get; private set; }
         public bool DestinationContact { get; private set; }
+        internal bool LandingCleared { get; set; } = true;
         public int RunNumber { get; private set; }
         public Rigidbody Body => controller.rb;
         public float Distance => Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(destination.position.x,destination.position.z));
@@ -113,7 +114,7 @@ namespace AirBridge.Mission
             else if(HeightAboveGround>maximumHeight)
                 Fail("Above the 150 m training ceiling");
             if(State!=FlightState.Flying)return;
-            bool stable=DestinationContact && Distance<=landingRadius && Speed<=landingSpeed
+            bool stable=LandingCleared && DestinationContact && Distance<=landingRadius && Speed<=landingSpeed
                 && Vector3.Angle(transform.up,Vector3.up)<=15f;
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)

@@ -14,6 +14,7 @@ namespace AirBridge.VR
         private Material contactMaterial;
         private bool handsetHeld;
         private bool onFoot = true;
+        private bool cueLeft, cueRight;
         public TouchPart Contact(bool leftHand) => (leftHand ? leftControls : rightControls).Contact;
         public Vector3 ContactPoint(bool leftHand, TouchPart part) => (leftHand ? leftControls : rightControls).Point(part);
 
@@ -59,8 +60,7 @@ namespace AirBridge.VR
 
         private void LateUpdate()
         {
-            PoseModel(left, leftModel, onFoot);
-            PoseModel(right, rightModel, onFoot && !handsetHeld);
+            UpdateModels();
             leftControls.Sample(leftModel.gameObject.activeSelf);
             rightControls.Sample(rightModel.gameObject.activeSelf);
         }
@@ -76,9 +76,23 @@ namespace AirBridge.VR
         {
             onFoot = visible;
             handsetHeld = false;
-            PoseModel(left, leftModel, visible);
-            PoseModel(right, rightModel, visible);
+            cueLeft = cueRight = false;
+            UpdateModels();
             HideRay();
+        }
+
+        internal void SetFlightCue(bool showLeft, bool showRight)
+        {
+            if (cueLeft == showLeft && cueRight == showRight) return;
+            cueLeft = showLeft;
+            cueRight = showRight;
+            UpdateModels();
+        }
+
+        private void UpdateModels()
+        {
+            PoseModel(left, leftModel, onFoot || cueLeft);
+            PoseModel(right, rightModel, (onFoot && !handsetHeld) || cueRight);
         }
 
         public bool TryRightGrip(out Pose pose) => TryGrip(right, out pose);
