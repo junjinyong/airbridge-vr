@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR;
 
 namespace AirBridge.VR
 {
@@ -14,13 +15,13 @@ namespace AirBridge.VR
         private Material contactMaterial;
         private bool handsetHeld;
         private bool onFoot = true;
-        private bool cueLeft, cueRight;
+        private bool flightCue;
         public TouchPart Contact(bool leftHand) => (leftHand ? leftControls : rightControls).Contact;
         public Vector3 ContactPoint(bool leftHand, TouchPart part) => (leftHand ? leftControls : rightControls).Point(part);
 
         private sealed class Hand
         {
-            public readonly InputAction position, rotation, tracked, aimPosition, aimRotation, aimState;
+            public readonly InputAction position, rotation, tracked, gripState, aimPosition, aimRotation, aimState;
             private readonly InputAction[] actions;
             public Hand(string usage)
             {
@@ -28,10 +29,11 @@ namespace AirBridge.VR
                 position = new InputAction(binding: device + "devicePosition");
                 rotation = new InputAction(binding: device + "deviceRotation");
                 tracked = new InputAction(binding: device + "isTracked");
+                gripState = new InputAction(binding: device + "trackingState");
                 aimPosition = new InputAction(binding: device + "pointerPosition");
                 aimRotation = new InputAction(binding: device + "pointerRotation");
                 aimState = new InputAction(binding: device + "pointer/trackingState");
-                actions = new[] {position, rotation, tracked, aimPosition, aimRotation, aimState};
+                actions = new[] {position, rotation, tracked, gripState, aimPosition, aimRotation, aimState};
                 foreach (var action in actions) action.Enable();
             }
             public void Dispose() { foreach (var action in actions) action.Dispose(); }
@@ -69,30 +71,32 @@ namespace AirBridge.VR
         {
             if (handsetHeld == held) return;
             handsetHeld = held;
-            PoseModel(right, rightModel, onFoot && !held);
+            UpdateModels();
         }
 
         public void SetOnFoot(bool visible)
         {
             onFoot = visible;
             handsetHeld = false;
-            cueLeft = cueRight = false;
+            flightCue = false;
             UpdateModels();
             HideRay();
         }
 
-        internal void SetFlightCue(bool showLeft, bool showRight)
+        internal void SetFlightCue(bool visible)
         {
-            if (cueLeft == showLeft && cueRight == showRight) return;
-            cueLeft = showLeft;
-            cueRight = showRight;
+            if (flightCue == visible) return;
+            flightCue = visible;
             UpdateModels();
         }
 
         private void UpdateModels()
         {
-            PoseModel(left, leftModel, onFoot || cueLeft);
-            PoseModel(right, rightModel, (onFoot && !handsetHeld) || cueRight);
+            bool leftTracked = TryGrip(left, out Pose leftPose);
+            bool rightTracked = TryGrip(right, out Pose rightPose);
+            bool showFlightPair = flightCue && leftTracked && rightTracked;
+            PoseModel(leftModel, leftPose, (onFoot && leftTracked) || showFlightPair);
+            PoseModel(rightModel, rightPose, (onFoot && !handsetHeld && rightTracked) || showFlightPair);
         }
 
         public bool TryRightGrip(out Pose pose) => TryGrip(right, out pose);
@@ -101,17 +105,19 @@ namespace AirBridge.VR
         {
             pose = default;
             if (!presentation.IsQuest || !hand.tracked.IsPressed()) return false;
+            const InputTrackingState complete = InputTrackingState.Position | InputTrackingState.Rotation;
+            if (hand.gripState.controls.Count > 0 && ((InputTrackingState)hand.gripState.ReadValue<int>() & complete) != complete)
+                return false;
             var space = presentation.questCamera.transform.parent;
             pose = new Pose(space.TransformPoint(hand.position.ReadValue<Vector3>()),
                 space.rotation * hand.rotation.ReadValue<Quaternion>());
             return true;
         }
 
-        private void PoseModel(Hand hand, Transform model, bool show)
+        private static void PoseModel(Transform model, Pose pose, bool visible)
         {
-            bool tracked = TryGrip(hand, out var pose);
-            model.gameObject.SetActive(tracked && show);
-            if (tracked) model.SetPositionAndRotation(pose.position, pose.rotation);
+            if (visible) model.SetPositionAndRotation(pose.position, pose.rotation);
+            model.gameObject.SetActive(visible);
         }
 
         public void DrawRay(Ray ray, float range, bool selectable)

@@ -57238,15 +57238,15 @@ MonoBehaviour:
   - {x: -30.681818, y: 49.06289, z: -112}
   - {x: -40.227272, y: 45.502075, z: -72}
   - {x: -45, y: 45.33502, z: -52}
-  - {x: -38.425285, y: 43.441483, z: -30}
-  - {x: -30.356321, y: 39.89801, z: -3}
-  - {x: -25.574713, y: 39.974663, z: 13}
+  - {x: -38.425285, y: 42.441483, z: -30}
+  - {x: -30.356321, y: 36.89801, z: -3}
+  - {x: -25.574713, y: 36.974663, z: 13}
   - {x: -15, y: 51.919674, z: 35}
   - {x: 12, y: 62.002605, z: 58}
   - {x: 34, y: 61.394363, z: 80}
   - {x: 44, y: 47.21424, z: 121}
   - {x: 47, y: 44, z: 153}
-  valleyCheckpoint: {x: -30.356321, y: 39.89801, z: -3}
+  valleyCheckpoint: {x: -30.356321, y: 36.89801, z: -3}
   valleyMarker: {fileID: 1799917971}
   wireBypassMarker: {fileID: 2030038634}
   guidance: {fileID: 601989903}
@@ -117016,7 +117016,7 @@ Transform:
   m_GameObject: {fileID: 1799917971}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -30.356321, y: 39.89801, z: -3}
+  m_LocalPosition: {x: -30.356321, y: 36.89801, z: -3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

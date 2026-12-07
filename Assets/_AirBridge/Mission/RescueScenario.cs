@@ -347,7 +347,6 @@ namespace AirBridge.Mission
             return null;
         }
 
-        public bool IsRequestedSupply(Transform hit) => hit && supply != null && hit.IsChildOf(supply.shelfItem.transform);
 
         public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  /  {flight.Elapsed:0} s" : practice switch
         {

@@ -27,9 +27,9 @@ Paths are relative to `Assets/_AirBridge/`.
 | `Mission/MountainRadio.cs`, `MountainTelemetry.cs` | Prerecorded dispatch and progress-based hints, simulated battery, GPS and station link |
 | `Environment/Mountain/`, `Scenes/RescueMission.unity` | Fixed order in `Order.json`, baked terrain and contour chart, controller and scenery assets, and the authored exhibition scene. |
 | `VR/TrackedRescueControllers.cs`, `TouchControlMotion.cs` | Grip-pose models, independent right-hand aim and OpenXR contact and movement for the articulated controller meshes. |
-| `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
-| `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. Connection tone and fade lead to the same flight view, then the render texture is released. |
-| `UI/PilotControlHints.cs`, `PilotPanel.cs` | Contact labels, next-action cues and contextual help. Hand labels follow the tracked grips on foot and on the required hand for unloading, relaunch or retry. During flight the help strip sits above the transmitter. |
+| `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
+| `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. A connection tone and fade lead to the aircraft camera anchor, then the render texture is released. |
+| `UI/PilotControlHints.cs`, `PilotPanel.cs` | Stage-specific button rings, an input glyph by the objective when a required control is offscreen, and the reset hold meter. The flight HUD leaves detailed controls to the contributor guide and the planned tutorial stage. |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
 | `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
@@ -53,7 +53,7 @@ Paths are relative to `Assets/_AirBridge/`.
 
 The authored scene contains the operations interior, terrain and collision meshes, launch and receiving surfaces, the core village and thirteen outlying farms. It shares the physics, camera and input components with practice. Its heightfield, route, hazards, resident and doorway are local to the scene. The course stays resident during flight. Grove and cattle LOD reduce visible detail with distance. [Solgae authoring](geodata.md#solgae-mountain-exhibition-course)
 
-On foot, the right aim pose selects nearby interactables. The right controller is hidden while the receiver is held. `GroundRescuePlayer` measures the distance to the nearer ear and `RescueScenario` applies the volume curve to the dispatch clip. The text and voice assets are separate. The console and replay align the current tracked eye once, then preserve physical head motion. Flight hides the physical Touch models and uses the transmitter. The loaded kit renderer is hidden in the first-person view and returns in chase and receipt.
+On foot, the right aim pose selects nearby interactables. The right controller is hidden while the receiver is held. `GroundRescuePlayer` measures the distance to the nearer ear and `RescueScenario` applies the volume curve to the dispatch clip. The text and voice assets are separate. The console and replay align the current tracked eye once, then preserve physical head motion. `PilotControlHints` reads the mission phase, first-delivery departure state and reset input each frame. It switches the transmitter and Touch pair in the same frame. Active piloting shows the transmitter. Flight prompts show the pair and highlight the required control. If either grip pose is unavailable, the pair yields to the HUD glyph. Input bindings stay active regardless of model visibility. The loaded kit renderer is hidden in the first-person view and returns in chase and receipt.
 
 Village entry latches visual search until retry or replay. `FlightMission` validates contact and parks the aircraft at the first yard while retaining the sortie clock. `MountainCourse` places the blanket kit on the shed side of the aircraft and runs the pickup. `RescueScenario` restores flight controls after the resident starts walking away. The camera returns directly to the aircraft before the next takeoff prompt. The resident continues through the doorway. The final resident uses the same procedural approach and pickup with a return to the house. Retry restores both kits and the first stop. Full replay resets dispatch, cargo, ground view, flight and sortie.
 
@@ -75,11 +75,20 @@ AGL raycasts to the nearest collidable surface with DSM fallback; the 150 m trai
 
 ## Rendering and XR
 
-PC uses aircraft yaw and independent pitch; first-person default is 0°, chase 18°. It hides the drone in first person and sphere-casts an 8m chase offset. Quest moves the origin by aircraft yaw and first/chase offsets (chase: 8m back, 3m above a target 0.4m above the aircraft), shortening for obstacles. In Solgae, connecting from the monitor and returning after the first receipt align the sampled tracked eye to the aircraft's view by adjusting the origin. Subsequent head motion and first/chase switching retain that reference; the HMD local transform remains tracked.
+PC uses aircraft yaw and independent pitch; first-person default is 0°, chase 18°. It hides the drone in first person and sphere-casts an 8m chase offset. Quest moves the origin by aircraft yaw and first/chase offsets (chase: 8m back, 3m above a target 0.4m above the aircraft), shortening for obstacles. Solgae handoffs re-anchor the sampled eye position and adjust yaw around world up. Head elevation, head roll and gravity remain continuous, and the HMD local pose follows the device.
+
+| Solgae transition | Carry forward | Set on entry |
+| --- | --- | --- |
+| Walk to cockpit | Tracked head posture and loaded cargo | Seat eye height and monitor bearing |
+| Connect from cockpit | Tracked head posture, cargo, selected first/chase view | Aircraft camera anchor and aircraft heading, north at launch. Arming starts the sortie clock. |
+| Witness a delivery and return to flight | Tracked head posture, view selection and mission time through the first receipt | Receiver viewpoint while observing, then the current aircraft anchor and heading on return. Custody changes when the receipt is recorded. |
+| Retry or restart | Tracked head posture | A flight retry restores the loaded cockpit and resets the sortie. A full restart restores the opening banner viewpoint, dispatch and initial mission state. |
 
 `FlightQuestPresentation` enables the Android XR camera/audio and moves the existing HUD to a head-following world-space Canvas at 2 m. Its overlay shader keeps instruments visible. Physical signs use opaque URP materials on the front face so scenery hides them naturally. Desktop uses a screen-space Canvas. `ConfigurePart2Quest.cs` sets the authored HMD local pose to zero after camera copying and wires the saved scene explicitly.
 
 Solgae ground alignment samples the eye in tracking space and applies the authored eye height through the origin, independent of the package camera offset. The opening and briefing wait for a valid position and rotation after startup, tracking loss or a reference-space reset, then allow normal head movement.
+
+Solgae routes the A/R reset through one action across ground and flight. A tap dispatches on release in the applicable phase; a 1.2-second hold returns to the opening screen. The Quest handset keeps the last head-relative grip pose during brief position loss, blends back to the tracked grip, and derives volume from its displayed distance to the ears.
 
 The desktop path uses keyboard and mouse. Android uses ARM64/IL2CPP, Vulkan, OpenXR and Touch. Native XR uses the saved `XROrigin`, tracked-pose components and shared XR assets. The build preloads the XR Management and OpenXR package settings from `ProjectSettings.asset`. The Linux build removes stereoscopic variants from the two affected URP copy shaders for OpenGL Core. [Device verification](status.md#validation)
 

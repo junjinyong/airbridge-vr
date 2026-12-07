@@ -14,8 +14,8 @@
 기본 시연 `RescueMission`은 운용센터 브리핑에서 시작해 담요와 밀봉 의약품을 두 곳에 배송합니다. 배송지 단서와 주민 인계 순서는 시나리오에서 확인하세요. [솔개마을 시나리오](scenarios/mountain-dispatch.md)
 
 - **노트북**에서는 시작할 때까지 `Enter` 안내가 보입니다. 지상 상호작용과 비행 중에는 흰색 십자 조준선이 보입니다. 시작 입력과 전화벨은 현재 시선을 유지합니다. 첫 클릭은 Game 뷰에 포커스를 주거나 커서를 고정할 수 있습니다. 조준선을 맞춘 뒤 클릭합니다. Unity Editor에서 커서를 돌려받으려면 Esc를 누릅니다.
-- **Quest 3**에서는 오른손으로 대상을 가리킵니다. 통화 중 수화기가 오른손 모델을 대신하고 귀 가까이에서 지령이 더 크게 들립니다. 지상에서는 버튼 접촉과 현재 단계의 도움말이 컨트롤러 옆에 표시됩니다. 시작·시동·선택에 필요한 동작이 약 10초간 진행되지 않으면 해당 조건이 맞을 때 버튼에 고리가 뜹니다.
-- **비행 중**에는 화면 하단의 드론 조종기가 실제 입력에 맞춰 두 스틱과 은색 레버를 움직입니다. 정밀 비행은 왼쪽, 제동은 오른쪽입니다. HUD는 순항 속도·지상고·횡풍 방향을 표시하고, 마을 저고도에서는 하강률과 착륙 안정도를 보여줍니다. 조작을 확인하려면 노트북 H 또는 Quest 왼쪽 Y를 누른 채 보세요.
+- **Quest 3**에서는 오른손으로 대상을 가리킵니다. 통화 중 수화기가 오른손 모델을 대신하고, 귀 가까이에서 지령이 더 크게 들립니다. 잠깐 추적을 잃으면 수화기 위치와 음량을 유지합니다. 진행에 필요한 버튼은 손 모델에서 고리로 강조됩니다. 손이 시야 밖에 있으면 화면 상단 목표 옆에 버튼 기호가 보입니다. 브리핑과 무전 자막은 하단에 글자만 표시됩니다.
+- **비행 중**에는 Quest 컨트롤러 모델이 숨겨지고 화면 하단의 드론 조종기가 실제 입력에 맞춰 두 스틱과 은색 레버를 움직입니다. 하역·재이륙 대기, 실패 화면, A를 눌러 재시작할 때는 양쪽 Quest 컨트롤러가 함께 나타나고 필요한 입력만 강조됩니다. 정밀 비행은 왼쪽, 제동은 오른쪽입니다. HUD는 순항 속도·지상고·횡풍 방향을 표시하고, 마을 저고도에서는 하강률과 착륙 안정도를 보여줍니다. 조작 설명은 아래 표에서 확인할 수 있습니다. 별도 튜토리얼 단계는 후속 작업입니다.
 
 | 동작 | 노트북 | Quest 3 |
 | --- | --- | --- |
@@ -27,13 +27,13 @@
 | 정밀 착륙 / 제동 | Shift + Q / Space | 왼쪽 그립 + 오른쪽 스틱 아래 / 오른쪽 그립 |
 | 지령 다시 듣기 / 추가 단서 | T / G | 비행 중 오른쪽 트리거 짧게 / 길게 |
 | 첫 마당에 안정 착륙한 뒤 하역 | Enter | 왼쪽 X |
-| 조작 도움말 다시 보기 | H 누르고 있기 | 왼쪽 Y 누르고 있기. 지상에서는 컨트롤러를 얼굴 앞으로 들어도 표시 |
-| 비행 실패 후 재시도 | R | 오른쪽 A |
-| 완료 후 지령부터 다시 시작 / 시작 화면으로 돌아가기 | R / Enter | 오른쪽 A / 왼쪽 X |
+| 비행 중 또는 실패 후 조종석에서 재시도 | R 짧게 눌렀다 떼기 | 오른쪽 A 짧게 눌렀다 떼기 |
+| 어느 단계에서든 임무 시작 화면으로 돌아가기 | R 1.2초 누르기 | 오른쪽 A 1.2초 누르기 |
+| 완료 후 지령부터 다시 시작 / 시작 화면으로 돌아가기 | R 짧게 / Enter | 오른쪽 A 짧게 / 왼쪽 X |
 
 현재 배송지의 반투명 붉은 원은 실제 착륙 접촉면 안에서 기체 중심을 내릴 수 있는 범위입니다. 첫 공터는 지름 19.5m, 두 번째 집 앞은 지름 13.3m입니다. 영역에 닿은 뒤 속도 0.65m/s 이하, 기울기 15° 이하로 1.5초 동안 안정적으로 유지해야 착륙으로 인정됩니다.
 
-재시도는 두 키트를 복구하고 조종석에서 시계와 배송 상태를 초기화합니다. 조종석에서 연결하거나 첫 수령 장면에서 돌아오면 기체 진행 방향을 한 번 기준으로 잡습니다. 그 뒤에는 Quest에서 고개를 움직여 둘러볼 수 있습니다. 첫 착륙 후 Quest에서는 왼쪽 Touch의 X가 강조되고, 주민이 키트를 받아 몇 걸음 걸은 뒤에는 오른쪽 스틱을 위로 올리라는 표시가 오른쪽 Touch에 붙습니다. PC에서는 Enter로 하역하고 E로 재이륙합니다. 실패 시 Quest에서는 오른쪽 A로 재시도합니다. 교신과 첫 수령 중에도 4분 제한시간이 흐르며, 30초 이하이면 시계 색이 바뀝니다. 완료 뒤 두 가지 다시 시작은 눈높이, 화물, 기체와 마을 수색 상태를 초기화합니다.
+짧은 재시도는 두 키트를 복구하고 조종석에서 시계와 배송 상태를 초기화합니다. 촬영을 처음부터 다시 하려면 길게 눌러 시작 화면으로 돌아간 뒤 브리핑부터 진행합니다. Quest에서는 조종석에 앉거나 비행·수령 시점으로 전환할 때 눈의 위치와 방위만 맞추고, 고개를 위아래로 보거나 기울인 각도를 유지합니다. 처음 연결하면 기체가 향한 북쪽을 봅니다. 첫 착륙 후 Quest에서는 왼쪽 X가 강조되고, 주민이 키트를 받아 몇 걸음 걸은 뒤 오른쪽 스틱 위로 재이륙합니다. PC에서는 Enter로 하역하고 E로 재이륙합니다. 교신과 첫 수령 중에도 4분 제한시간이 흐르며, 30초 이하이면 시계 색이 바뀝니다.
 
 이륙한 뒤 도로 중심 위의 빨간 선을 따라 능선을 넘으세요. 비가 잦아들 무렵의 횡풍은 바람이 불어오는 쪽으로 움직이거나 **Space / 오른쪽 그립**으로 제동해 대응합니다. 새떼나 전선이 가까우면 위험 안내가 횡풍 문구보다 먼저 표시됩니다. 119 안내에 따라 새떼 아래의 첫 호박색 표식을 통과하세요. 상공으로 지나쳤으면 표식 앞쪽으로 돌아가 낮게 진입합니다. 이후 빨간 선이 넓은 두 번째 표식과 송전 시설 오른쪽으로 이어집니다.
 
@@ -153,8 +153,8 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 일상 개발은 노트북에서 진행합니다. 주요 XR·입력·그래픽·임무 통합 변경, 최종 시연 전에는 실제 Quest로 검증합니다. AirBridge는 Quest에서 직접 실행되는 Android/OpenXR 앱입니다. **착용자가 자유롭게 고개를 돌릴 수 있도록 플레이 전에 USB 케이블을 분리합니다.**
 
 1. **새 빌드를 설치할 때 연결합니다.** 에이전트가 연결을 요청하면 팀원이 데이터 USB 케이블을 꽂고, 헤드셋에 안내가 뜨면 **USB 디버깅**을 허용합니다. 개발자 모드는 휴대폰의 Meta Horizon 앱에서 확인합니다. 휴대폰 페어링이나 파일 접근은 별도 절차입니다. 검토할 버전이 이미 설치되어 있고 점검할 항목이 없다면 헤드셋에서 앱을 바로 열면 됩니다.
-2. **설치와 확인이 끝날 때까지 기다립니다.** 에이전트는 `adb devices -l`이 `device` 상태인지 확인하고, 지정한 APK를 설치해 버전을 검증합니다. Android 데모들은 앱 ID와 표시 이름을 공유하므로 APK 해시를 [빌드별 기록](status.md#device-artifact-provenance)과 대조합니다. 앱 시작을 확인하는 검사가 필요하면 이때 끝냅니다.
-3. **시연 전에 케이블을 뺍니다.** USB를 연결한 경우 에이전트가 “설치 확인이 끝났습니다. 지금 USB 케이블을 빼도 됩니다”라고 안내하면 팀원이 케이블을 분리합니다. Quest에서 **라이브러리 → 알 수 없는 출처 → AirBridge Workflow Demo**를 열고, **Emergency Drone Center** 화면에서 왼쪽 **X**로 시작합니다. 플레이는 오프라인에서도 가능하며 노트북 관람에는 [브라우저 캐스트](#노트북에서-무선으로-관람하기)를 사용합니다.
+2. **설치와 확인이 끝날 때까지 기다립니다.** 에이전트는 `adb devices -l`에서 대상 헤드셋이 `device`인지 확인하고 APK 해시를 [빌드별 기록](status.md#device-artifact-provenance)과 대조합니다. 업로드 요청 시 기존 AirBridge 앱이 있으면 종료하고 앱 데이터와 함께 제거합니다. 이어 새 APK를 설치하고 설치본의 해시를 확인한 뒤 실행합니다. Android 데모들은 앱 ID와 표시 이름을 공유합니다.
+3. **시연 전에 케이블을 뺍니다.** 에이전트의 설치 확인 안내를 받은 뒤 케이블을 분리합니다. Quest의 **Emergency Drone Center** 화면에서 왼쪽 **X**로 시작합니다. 다시 열려면 **라이브러리 → 알 수 없는 출처 → AirBridge Workflow Demo**로 이동합니다. 플레이는 오프라인에서도 가능하며 노트북 관람에는 [브라우저 캐스트](#노트북에서-무선으로-관람하기)를 사용합니다.
 4. **시연 뒤에는 헤드셋에서 앱을 종료합니다.** 로그 수집이나 다음 APK 설치가 필요해 에이전트가 다시 요청할 때 케이블을 연결합니다.
 
 터미널에서 `adb`를 찾을 수 없으면 Unity Preferences의 **External Tools → Android SDK** 경로 아래 `platform-tools/adb`를 사용합니다. Windows 실행 파일은 `adb.exe`입니다. 상태가 `unauthorized`이면 팀원이 헤드셋 안에서 USB 디버깅을 승인합니다.
@@ -162,8 +162,16 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 ```bash
 AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
 "$AIRBRIDGE_ADB" devices -l
-"$AIRBRIDGE_ADB" -d install -r Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk
-"$AIRBRIDGE_ADB" -d shell am start -W -n edu.snu.airbridge.workflowdemo/com.unity3d.player.UnityPlayerGameActivity
+AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
+(
+  set -e
+  if "$AIRBRIDGE_ADB" -d shell pm path "$AIRBRIDGE_PACKAGE" | grep -q '^package:'; then
+    "$AIRBRIDGE_ADB" -d shell am force-stop "$AIRBRIDGE_PACKAGE"
+    "$AIRBRIDGE_ADB" -d uninstall "$AIRBRIDGE_PACKAGE"
+  fi
+  "$AIRBRIDGE_ADB" -d install Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk
+  "$AIRBRIDGE_ADB" -d shell am start -W -n "$AIRBRIDGE_PACKAGE/com.unity3d.player.UnityPlayerGameActivity"
+)
 ```
 
 `-d`는 USB 기기 한 대를 선택합니다. 여러 대면 대상 기기의 로컬 식별자로 `-s`를 사용합니다. 설치도 무선으로 하려면 같은 네트워크에서 Wi‑Fi ADB를 연결할 수 있습니다. [Meta Wi‑Fi ADB 안내](https://developers.meta.com/vr/documentation/native/android/ts-adb/#connect-adb-via-wi-fi)

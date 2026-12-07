@@ -38,6 +38,7 @@ namespace AirBridge.Mission
         private const float ValleyHeightTolerance = 1f;
         private const float FlockStrikeHorizontal = 16f;
         private const float FlockStrikeVertical = 6f;
+        private const float FlockSafeHeightAboveValleyGround = 19.5f;
         public LineRenderer guidance;
         public ParticleSystem rain;
         public Material weatherSky;
@@ -82,6 +83,7 @@ namespace AirBridge.Mission
         private MountainResident activeReceiver;
         private bool atPickup;
         private float flockApproach;
+        private float flockSafeCeiling;
         private Vector3 pickupStance;
         private Material originalSky, activeSky;
         private Light sun;
@@ -113,6 +115,7 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)
             {
                 originalSky=RenderSettings.skybox;
@@ -448,9 +451,8 @@ namespace AirBridge.Mission
             }
             float nearest = float.MaxValue;
             float nearestStrike = float.MaxValue;
-            // The low pass stays safe through the full height accepted by its checkpoint.
-            bool abovePass = testContact && flight.transform.position.y >
-                valleyCheckpoint.y + ValleyHalfHeight + ValleyHeightTolerance;
+            // Keep the safe airspace over the valley independent of the guidance marker's height.
+            bool abovePass = testContact && flight.transform.position.y > flockSafeCeiling;
             for (int i=0;i<birds.Length;i++)
             {
                 float t = elapsed*.64f+i*.91f;

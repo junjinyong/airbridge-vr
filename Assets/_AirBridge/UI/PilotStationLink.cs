@@ -113,7 +113,7 @@ namespace AirBridge.UI
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
             prompt.text = mission.Phase == RescuePhase.PilotBriefing
-                ? (presentation.IsQuest ? "X    /    CONNECT AND ARM" : "ENTER    /    CONNECT AND ARM")
+                ? (presentation.IsQuest ? "X    /    CONNECT" : "ENTER    /    CONNECT")
                 : "SELECT THE PILOT STATION";
         }
 
@@ -144,6 +144,15 @@ namespace AirBridge.UI
         {
             if (!Linking && mission.Phase == RescuePhase.PilotBriefing)
                 transfer = StartCoroutine(HandOver());
+        }
+
+        internal void CancelTransfer()
+        {
+            if (!Linking) return;
+            StopCoroutine(transfer);
+            transfer = null;
+            speaker.Stop();
+            SetFade(0);
         }
 
         private IEnumerator HandOver()

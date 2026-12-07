@@ -21,13 +21,12 @@ namespace AirBridge.UI
         private RectTransform flightClock, success;
         private RectTransform hazardCanvas;
         private MountainHazardFrame flockFrame, wireFrame;
-        private Text successDetail, radioControls, telemetry;
+        private Text successDetail, telemetry;
         private Image radioHold;
         private Image ratePointer, settle;
         private RectTransform reticle;
         private MountainChart chart;
         private CameraRain droplets;
-        private RectTransform radioDeck;
         private FlightCamera cameraView;
         private FlightInput pilot;
         private CanvasGroup radioOpacity;
@@ -67,7 +66,7 @@ namespace AirBridge.UI
             }
             const float radioWidth=268f;
             float radioHeight=radioWidth*radioFace.height/radioFace.width;
-            radioDeck=Rect(canvas,"Pilot radio",bottomCenter,-radioWidth/2,radioHeight+36,radioWidth,radioHeight);
+            var radioDeck=Rect(canvas,"Pilot radio",bottomCenter,-radioWidth/2,radioHeight+36,radioWidth,radioHeight);
             radioOpacity=radioDeck.gameObject.AddComponent<CanvasGroup>();
             var face=radioDeck.gameObject.AddComponent<PilotRadioFace>();
             face.texture=radioFace;
@@ -75,8 +74,6 @@ namespace AirBridge.UI
             var gimbals=Rect(radioDeck,"Transmitter controls",TopLeft,0,0,radioWidth,radioHeight);
             var transmitter=gimbals.gameObject.AddComponent<PilotTransmitter>();
             transmitter.Bind(pilot, face);
-            radioControls=Text(radioDeck,"Radio buttons",-55,-radioHeight-2,378,19,13,White,true);
-            radioControls.alignment=TextAnchor.MiddleCenter;
             radioHold=Line(radioDeck,"Radio hold",0,1,0,3,Mint);
             var title=Panel(canvas,"Mission",topCenter,-175,-96,350,55,Glass);
             phaseName=Text(title,"Call sign",4,-2,342,20,14,Mint,true);
@@ -87,9 +84,11 @@ namespace AirBridge.UI
             timeValue=Text(flightClock,"Time left",0,-1,130,34,24,White,true);
             timeValue.alignment=TextAnchor.MiddleCenter;
 
-            dispatch=Panel(canvas,"Dispatch caption",bottomCenter,-243,267,486,74,Dark);
-            Line(dispatch,"Radio signal",0,-2,3,65,Mint);
+            dispatch=Rect(canvas,"Dispatch caption",bottomCenter,-243,267,486,74);
             message=Text(dispatch,"Radio message",13,-3,460,67,18,White);
+            var captionOutline=message.gameObject.AddComponent<Outline>();
+            captionOutline.effectColor=new Color32(10,20,25,230);
+            captionOutline.effectDistance=new Vector2(1.5f,-1.5f);
             message.alignment=TextAnchor.MiddleCenter;
             message.resizeTextForBestFit=true;
             message.resizeTextMinSize=15;
@@ -150,7 +149,7 @@ namespace AirBridge.UI
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
             var hints=gameObject.AddComponent<PilotControlHints>();
-            hints.Initialize(course,player,presentation);
+            hints.Initialize(course,player,presentation,radioDeck.gameObject);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -177,12 +176,10 @@ namespace AirBridge.UI
             bool failed=air && flight.State==FlightState.Failed;
             droplets.Sample(air && !failed ? course.RainIntensity*(cameraView.IsThirdPerson ? .85f : 1) : 0);
             bool parked=air && flight.State==FlightState.ParkedForDelivery;
-            bool staged=air && flight.State==FlightState.Flying && !flight.controller.Running;
-            radioDeck.gameObject.SetActive(air && !failed && !parked && !staged);
+            bool staged=air && flight.AwaitingDeparture;
             LandingMode=air && !failed && !parked && !staged && course.Searching && flight.HeightAboveGround<14;
             bool showingControls=pilot && (pilot.Precision || pilot.Braking || pilot.RadioHold > 0f || staged || parked);
             radioOpacity.alpha=showingControls ? .9f : .59f;
-            radioControls.text=presentation.IsQuest ? "RADIO TRIGGER   /   TAP ORDER   ·   HOLD HINT" : "RADIO   /   T ORDER   ·   G HINT";
             radioHold.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,268f*(pilot ? pilot.RadioHold : 0f));
             flightClock.gameObject.SetActive(air || firstReceipt);
             int seconds=Mathf.CeilToInt(flight.TimeLeft);
@@ -226,9 +223,8 @@ namespace AirBridge.UI
             else if (phase==RescuePhase.CollectSupply) caption=mission.Feedback;
             else if (phase==RescuePhase.ChooseExercise) caption="Dispatch supplies while the ambulance is on its way. Start the mission to take the call.";
             else if (phase==RescuePhase.OperatorBriefing) caption=course.Radio?.Caption;
-            else if (parked) caption=course.ReleasingKit ? "HOLD POSITION   /   UNLOADING" :
-                (presentation.IsQuest ? "X   /   UNLOAD KIT 01" : "ENTER   /   UNLOAD KIT 01");
-            else if (staged) caption=presentation.IsQuest ? "1/2 DELIVERED   /   RIGHT STICK UP" : "1/2 DELIVERED   /   E TO CLIMB";
+            else if (parked) caption=course.ReleasingKit ? "UNLOADING" : null;
+            else if (staged) caption="1/2 DELIVERED";
             else if (air || firstReceipt) caption=course.Radio?.Caption;
             var captionAnchor = new Vector2(.5f, parked || staged ? 1f : 0f);
             dispatch.anchorMin = dispatch.anchorMax = captionAnchor;

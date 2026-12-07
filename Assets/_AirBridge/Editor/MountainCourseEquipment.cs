@@ -67,13 +67,13 @@ namespace AirBridge.Editor
         {
             Vector3 AboveRoad(float z, float height) => G(RoadX(z),z,height);
             const float valleyZ = -3f;
-            course.valleyCheckpoint = AboveRoad(valleyZ,13);
+            course.valleyCheckpoint = AboveRoad(valleyZ,10);
             Vector3 beforeWires = G(12,58,21);
             Vector3 rightOfWires = G(34,80,25);
             Vector3 afterWires = G(44,121,29);
             course.corridor = new[]{AboveRoad(-260,17), AboveRoad(-182,25), AboveRoad(-140,22), AboveRoad(-112,20),
-                AboveRoad(-72,18), AboveRoad(-52,17), AboveRoad(-30,15), course.valleyCheckpoint,
-                AboveRoad(13,14), G(-15,35,18), beforeWires,
+                AboveRoad(-72,18), AboveRoad(-52,17), AboveRoad(-30,14), course.valleyCheckpoint,
+                AboveRoad(13,11), G(-15,35,18), beforeWires,
                 rightOfWires, afterWires, G(47,153,24)};
 
             course.valleyMarker = PlaceGate(course.transform, course.valleyMarker, "Valley checkpoint",

@@ -35,13 +35,18 @@ namespace AirBridge.VR
             precision=Button("FlightPrecision","<Keyboard>/leftShift","<XRController>{LeftHand}/gripPressed");
             brake=Button("FlightBrake","<Keyboard>/space","<XRController>{RightHand}/gripPressed");
             start=Button("FlightStart","<Keyboard>/enter","<XRController>{LeftHand}/primaryButton");
-            reset=Button("FlightReset","<Keyboard>/r","<XRController>{RightHand}/primaryButton");
+            if (!rescueScenario || !rescueScenario.mountain)
+            {
+                reset=Button("FlightReset","<Keyboard>/r","<XRController>{RightHand}/primaryButton");
+                reset.performed+=_=>resetRequested=true;
+                reset.Enable();
+            }
             view=Button("FlightView","<Keyboard>/c","<XRController>{RightHand}/secondaryButton");
             radioTrigger = new InputAction("Flight radio", InputActionType.Button, "<XRController>{RightHand}/triggerPressed");
             repeatOrder = new InputAction("Replay flight order", InputActionType.Button, "<Keyboard>/t");
             requestHint = new InputAction("Request flight hint", InputActionType.Button, "<Keyboard>/g");
-            start.performed+=_=>startRequested=true;reset.performed+=_=>resetRequested=true;view.performed+=_=>viewRequested=true;
-            foreach(var action in new[]{move,height,yaw,pitch,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})action.Enable();
+            start.performed+=_=>startRequested=true;view.performed+=_=>viewRequested=true;
+            foreach(var action in new[]{move,height,yaw,pitch,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
         }
         private static InputAction Axis(string name,string negative,string positive)
         {
@@ -111,6 +116,7 @@ namespace AirBridge.VR
         private void OnDisable()
         {
             foreach(var a in new[]{move,height,yaw,pitch,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
+            reset=null;
             triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;
             if(mission!=null && mission.controller!=null){mission.controller.Command=Vector3.zero;mission.controller.YawCommand=0;}

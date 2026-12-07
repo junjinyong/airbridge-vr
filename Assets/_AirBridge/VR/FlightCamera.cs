@@ -20,13 +20,24 @@ namespace AirBridge.VR
             trackingAnchor=defaultTrackingAnchor;
             if (trackedEye && questOrigin)
             {
-                // Use the current tracked eye as the reference for this handoff. Subsequent poses stay live.
+                // Move the current eye to the new anchor and rebase yaw around world up.
                 Vector3 localEye=questOrigin.InverseTransformPoint(trackedEye.position);
-                Quaternion neutral=Quaternion.Inverse(Quaternion.Inverse(questOrigin.rotation)*trackedEye.rotation);
-                trackingAnchor=new Pose(neutral * -localEye,neutral);
+                Quaternion localRotation=Quaternion.Inverse(questOrigin.rotation)*trackedEye.rotation;
+                Quaternion alignYaw=Quaternion.AngleAxis(-HorizontalYaw(localRotation),Vector3.up);
+                trackingAnchor=new Pose(alignYaw * -localEye,alignYaw);
             }
             Apply();
         }
+
+        internal static float HorizontalYaw(Quaternion rotation)
+        {
+            Vector3 forward=rotation*Vector3.forward;
+            forward.y=0f;
+            // At the vertical poles the forward projection cannot supply a heading.
+            if (forward.sqrMagnitude < .0001f) forward=Vector3.Cross(rotation*Vector3.right,Vector3.up);
+            return Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg;
+        }
+
         public void AdjustPitch(float degrees) { Pitch=Mathf.Clamp(Pitch+degrees,IsThirdPerson?-15:-75,75); }
         private static readonly Pose defaultTrackingAnchor = new Pose(Vector3.zero, Quaternion.identity);
         private Pose trackingAnchor = defaultTrackingAnchor;

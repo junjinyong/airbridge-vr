@@ -31,6 +31,7 @@ namespace AirBridge.Mission
         public float LandingProgress { get; private set; }
         public bool DestinationContact { get; private set; }
         internal bool LandingCleared { get; set; } = true;
+        internal bool AwaitingDeparture { get; private set; }
         public int RunNumber { get; private set; }
         public Rigidbody Body => controller.rb;
         public float Distance => Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(destination.position.x,destination.position.z));
@@ -46,7 +47,7 @@ namespace AirBridge.Mission
         }
 
         private RigidbodyInterpolation flightInterpolation;
-        private bool intermediateDestination, awaitingDeparture;
+        private bool intermediateDestination;
 
         public void Target(Transform point, Collider surface, bool intermediate)
         {
@@ -62,7 +63,7 @@ namespace AirBridge.Mission
             if (State != FlightState.ParkedForDelivery) return;
             Target(point, surface, false);
             State = FlightState.Flying;
-            awaitingDeparture = true;
+            AwaitingDeparture = true;
             Outcome = "First delivery logged. Climb to depart.";
         }
 
@@ -90,7 +91,7 @@ namespace AirBridge.Mission
             Physics.SyncTransforms();
             controller.ResetController();
             State=FlightState.Ready;Elapsed=0;LandingProgress=0;DestinationContact=false;
-            awaitingDeparture = false;
+            AwaitingDeparture = false;
             Outcome="Ready at hospital";
         }
 
@@ -129,6 +130,7 @@ namespace AirBridge.Mission
         {
             if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             State=FlightState.Failed;Outcome=reason;LandingProgress=0;
+            AwaitingDeparture = false;
             controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
         }
 
@@ -177,9 +179,9 @@ namespace AirBridge.Mission
 
         public void ResumeAfterDelivery(float climb)
         {
-            if ((!awaitingDeparture && State != FlightState.Succeeded) || State == FlightState.Failed ||
+            if ((!AwaitingDeparture && State != FlightState.Succeeded) ||
                 controller.Running || climb <= 0) return;
-            awaitingDeparture = false;
+            AwaitingDeparture = false;
             controller.ResetController();
             Body.WakeUp();
             controller.Running = true;

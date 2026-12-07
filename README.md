@@ -19,7 +19,7 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 - **Quest 3** — 솔개마을 APK 설치가 확인되면 USB 케이블을 뺍니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**를 열고 **Emergency Drone Center**에서 왼쪽 **X**로 시작합니다. [APK 빌드·설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
 - **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면을 클릭하고 **Enter**로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
 
-조작이 기억나지 않으면 Quest에서 왼쪽 **Y**, 노트북에서 **H**를 누르고 있으면 도움말이 나옵니다. [PC·Quest 전체 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
+조작키와 착륙 기준은 개발 가이드에서 확인할 수 있습니다. [PC·Quest 전체 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
 
 ## 함께 개발할 때
 
