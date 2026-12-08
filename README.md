@@ -25,7 +25,7 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 
 **개발용 씬** — `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md#씬과-조작) · [디렉터리와 코드 역할](docs/project/architecture.md#runtime-files)
 
-**검증 상태** — PC에서 솔개마을 두 건 배송을 자동으로 완주했고, 팀원이 현재 APK를 Quest 3에서 플레이했습니다. 착용 상태에서 경고 가독성과 의도적 충돌 후 재시도는 별도로 확인할 항목입니다. [기기별 검증](docs/project/status.md#validation) · [요구사항과 남은 기능](docs/project/requirements-review.md#남아-있는-일)
+**검증 상태** — PC 자동 테스트로 솔개마을 두 건 배송을 완주했고, 팀원이 Quest 3에서 임무를 플레이했습니다. 최종 시연 APK에서는 경고 가독성, 추락 뒤 양손 컨트롤러 표시와 재시도를 확인합니다. [APK별 검증](docs/project/status.md#device-artifact-provenance) · [요구사항과 남은 기능](docs/project/requirements-review.md#남아-있는-일)
 
 1. 최신 `main`에서 짧은 작업 브랜치를 만들고 저장된 씬에서 시작합니다. 팀원은 Unity Editor에서 직접 작업하거나, Codex에 자연어로 요청해 공식 Unity CLI와 Pipeline으로 같은 Editor를 조작할 수 있습니다. 누군가 플레이 중이면 편집·재실행 전에 조작 순서를 맞춥니다.
 2. 노트북에서 변경을 확인하고, 큰 변경이나 최종 시연 전에는 Quest에서도 확인합니다. 코드·씬·필수 에셋과 `.meta`를 함께 공유합니다. SDK·계정과 `Artifacts/`의 APK·영상·로그는 각자 관리합니다.

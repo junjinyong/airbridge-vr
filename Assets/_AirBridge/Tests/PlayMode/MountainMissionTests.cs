@@ -880,7 +880,7 @@ namespace AirBridge.Tests
                 Assert.That(views.hud.transform.Find("Dispatch caption").GetComponent<PilotPanel>(),Is.Null);
                 Assert.That(views.hud.transform.Find("Left Touch guide"),Is.Null);
                 Assert.That(views.hud.transform.Find("Right Touch guide"),Is.Null);
-                void Set(string button,float value)
+                void Set(string button,float value,Vector3? position=null)
                 {
                     using(StateEvent.From(left,out var e))
                     {
@@ -888,7 +888,7 @@ namespace AirBridge.Tests
                         ((ButtonControl)left["isTracked"]).WriteValueIntoEvent(1f,e);
                         ((IntegerControl)left["trackingState"]).WriteValueIntoEvent(3,e);
                         ((QuaternionControl)left["deviceRotation"]).WriteValueIntoEvent(Quaternion.identity,e);
-                        ((Vector3Control)left["devicePosition"]).WriteValueIntoEvent(new Vector3(-.25f,-.38f,.35f),e);
+                        ((Vector3Control)left["devicePosition"]).WriteValueIntoEvent(position ?? new Vector3(-.25f,-.38f,.35f),e);
                         InputSystem.QueueEvent(e);
                     }
                 }
@@ -1104,12 +1104,28 @@ namespace AirBridge.Tests
                 flight.Body.rotation=flight.transform.rotation=beforeBank;
                 flight.Body.interpolation=previousInterpolation;
 
+                if (view.IsThirdPerson) view.ToggleView();
+                Vector3 crash=flight.Body.position;
+                crash.y=flight.heightfield.Sample(crash.x,crash.z)+.10f;
+                flight.Body.isKinematic=true;
+                flight.Body.position=flight.transform.position=crash;
+                Physics.SyncTransforms();
+                Quaternion headAtCrash=eye.localRotation;
                 flight.Fail("Input test interruption");
                 yield return null; yield return null;
                 Assert.That(headingHud.gameObject.activeSelf || attitudeHud.gameObject.activeSelf,Is.False);
+                Vector3 rawView=view.TakeoffView(true).position;
+                Assert.That(rawView.y-flight.heightfield.Sample(rawView.x,rawView.z),Is.LessThan(.65f));
+                Assert.That(eye.position.y-flight.heightfield.Sample(eye.position.x,eye.position.z),Is.GreaterThan(1.3f),
+                    "The failure view stays above the ground when the crashed body lies on it.");
+                Assert.That(Quaternion.Angle(headAtCrash,eye.localRotation),Is.LessThan(.1f));
+                Set("primaryButton",0,eye.parent.InverseTransformPoint(eye.TransformPoint(new Vector3(-.18f,-.18f,.48f))));
                 SetRightGrip(3,eye.parent.InverseTransformPoint(eye.TransformPoint(new Vector3(.1f,-.1f,.48f))));
                 yield return null; yield return null;
                 AssertFlightControls(touchVisible:true,radioVisible:false);
+                foreach (var grip in new[] { hand, rig.rightModel })
+                    Assert.That(grip.position.y-flight.heightfield.Sample(grip.position.x,grip.position.z),Is.GreaterThan(.35f),
+                        "Keep both tracked models clear of the crash surface.");
                 Assert.That(rightRing.enabled && !ring.enabled,Is.True,"Only the retry button is highlighted.");
                 Assert.That((Color32)rightRing.startColor,Is.EqualTo(new Color32(255,195,104,255)));
                 SetRightGrip(3,eye.parent.InverseTransformPoint(eye.position-eye.forward*.5f));

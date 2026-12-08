@@ -1,3 +1,4 @@
+using AirBridge.Mission;
 using UnityEngine;
 
 namespace AirBridge.VR
@@ -6,6 +7,7 @@ namespace AirBridge.VR
     [DefaultExecutionOrder(-20)]
     public sealed class FlightCamera : MonoBehaviour
     {
+        private const float QuestFailureEyeClearance = 1.64f;
         public Transform aircraft;
         public GameObject visual;
         public Transform questOrigin;
@@ -42,10 +44,13 @@ namespace AirBridge.VR
         private static readonly Pose defaultTrackingAnchor = new Pose(Vector3.zero, Quaternion.identity);
         private Pose trackingAnchor = defaultTrackingAnchor;
         private readonly RaycastHit[] cameraHits = new RaycastHit[12];
+        private FlightMission questFailureMission;
         private Renderer[] droneRenderers;
         private bool? lastAircraftVisible;
         private void OnEnable() { lastAircraftVisible = null; }
         private void LateUpdate() { Apply(); }
+
+        internal void SetQuestFailureMission(FlightMission mission) => questFailureMission = mission;
 
         private Pose ViewPose(bool tracked, float pitch)
         {
@@ -74,6 +79,25 @@ namespace AirBridge.VR
             return anchor + direction * distance;
         }
 
+        private Vector3 ClearQuestFailureGround(Vector3 viewpoint)
+        {
+            float terrain = questFailureMission.heightfield.Sample(viewpoint.x, viewpoint.z);
+            float floor = terrain;
+            var rayStart = new Vector3(viewpoint.x, Mathf.Max(viewpoint.y + .25f, terrain + 1f), viewpoint.z);
+            int hits = Physics.RaycastNonAlloc(rayStart, Vector3.down, cameraHits, rayStart.y - terrain + .5f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = cameraHits[i];
+                if (hit.normal.y > .45f && !hit.collider.transform.IsChildOf(aircraft))
+                    floor = Mathf.Max(floor, hit.point.y);
+            }
+
+            // Clamp the view anchor before applying the tracker offset so head and grip motion stay independent.
+            viewpoint.y = Mathf.Max(viewpoint.y, floor + QuestFailureEyeClearance);
+            return viewpoint;
+        }
+
         private void Apply()
         {
             if(aircraft==null)return;
@@ -82,7 +106,10 @@ namespace AirBridge.VR
             if(questOrigin!=null)
             {
                 var tracked=ViewPose(true,Pitch);
-                questOrigin.SetPositionAndRotation(tracked.position + tracked.rotation * trackingAnchor.position,
+                Vector3 viewpoint = tracked.position;
+                if (questOrigin.gameObject.activeInHierarchy && questFailureMission && questFailureMission.State == FlightState.Failed)
+                    viewpoint = ClearQuestFailureGround(viewpoint);
+                questOrigin.SetPositionAndRotation(viewpoint + tracked.rotation * trackingAnchor.position,
                     tracked.rotation * trackingAnchor.rotation);
             }
             bool aircraftVisible=IsThirdPerson;

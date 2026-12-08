@@ -53,6 +53,8 @@ namespace AirBridge.VR
 
         private void Awake()
         {
+            if (scenario && scenario.mountain && flightView && flightInput)
+                flightView.SetQuestFailureMission(flightInput.mission);
             move = new InputAction("Ground movement", expectedControlType: "Vector2");
             move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
