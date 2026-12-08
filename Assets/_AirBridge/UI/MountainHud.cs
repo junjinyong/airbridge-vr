@@ -80,9 +80,12 @@ namespace AirBridge.UI
             objective=Text(title,"Objective",5,-22,340,29,22,White,true);
             phaseName.alignment=objective.alignment=TextAnchor.MiddleCenter;
 
-            flightClock=Panel(canvas,"Flight clock",topCenter,-65,-53,130,37,Glass);
-            timeValue=Text(flightClock,"Time left",0,-1,130,34,24,White,true);
+            flightClock=Rect(canvas,"Flight clock",screenCenter,-65,89,130,35);
+            timeValue=Text(flightClock,"Time left",0,0,130,35,27,White,true);
             timeValue.alignment=TextAnchor.MiddleCenter;
+            var clockOutline=timeValue.gameObject.AddComponent<Outline>();
+            clockOutline.effectColor=new Color32(8,17,20,175);
+            clockOutline.effectDistance=new Vector2(1.25f,-1.25f);
 
             dispatch=Rect(canvas,"Dispatch caption",bottomCenter,-243,267,486,74);
             message=Text(dispatch,"Radio message",13,-3,460,67,18,White);
@@ -148,6 +151,7 @@ namespace AirBridge.UI
             Line(reticle,"Horizontal stroke",-14,2,28,4,Color.white);
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
+            gameObject.AddComponent<PilotFlightInstruments>().Initialize(canvas,course);
             var hints=gameObject.AddComponent<PilotControlHints>();
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
             StationLink=gameObject.AddComponent<PilotStationLink>();
@@ -184,7 +188,9 @@ namespace AirBridge.UI
             flightClock.gameObject.SetActive(air || firstReceipt);
             int seconds=Mathf.CeilToInt(flight.TimeLeft);
             timeValue.text=$"{seconds/60}:{seconds%60:00}";
-            timeValue.color=seconds<=30 ? Amber : White;
+            Color32 clockTint=seconds<=30 ? Amber : White;
+            clockTint.a=seconds<=30 ? (byte)220 : (byte)184;
+            timeValue.color=clockTint;
             success.gameObject.SetActive(phase==RescuePhase.Complete);
             if (phase==RescuePhase.Complete) successDetail.text=mission.ResultSummary;
             string caption=null;
@@ -267,7 +273,7 @@ namespace AirBridge.UI
                 MountainMapFix.Unavailable=>"N ↑  /  NO RELIABLE FIX",
                 MountainMapFix.Estimated=>"N ↑  /  POSITION EST.",
                 _ when signal.LinkWeak=>$"N ↑  /  LINK WEAK  {Mathf.FloorToInt(flight.Elapsed-signal.MapSampleTime)}s",
-                _=>$"N ↑  SOLGAE    {Mathf.RoundToInt(flight.transform.eulerAngles.y)%360:000}°"
+                _=>"N ↑  /  SOLGAE"
             };
             telemetry.color=signal.LinkWeak || signal.Battery<=.24f || signal.Satellites<6 ? Amber : White;
             telemetry.text=$"{(signal.Battery<=.24f ? "LOW" : "BAT")} {Mathf.RoundToInt(signal.Battery*100)}%   GPS {signal.Satellites}   LINK {Mathf.RoundToInt(signal.Strength)}";

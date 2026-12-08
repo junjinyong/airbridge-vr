@@ -1038,8 +1038,75 @@ namespace AirBridge.Tests
                 Assert.That(view.IsThirdPerson,Is.EqualTo(!wasChaseView),"B changes view while the Touch models are hidden.");
                 AssertFlightControls(touchVisible:false,radioVisible:true);
                 SetRightButton("secondaryButton",0f);
+
+                var headingHud=views.hud.transform.Find("Aircraft heading");
+                var attitudeHud=views.hud.transform.Find("Aircraft attitude");
+                var bearing=headingHud.Find("Current bearing").GetComponent<UnityEngine.UI.Text>();
+                var pitch=attitudeHud.Find("Pitch degrees").GetComponent<UnityEngine.UI.Text>();
+                var roll=attitudeHud.Find("Roll degrees").GetComponent<UnityEngine.UI.Text>();
+                Assert.That(headingHud.gameObject.activeInHierarchy && attitudeHud.gameObject.activeInHierarchy,Is.True);
+                Assert.That(headingHud.GetComponent<PilotPanel>(),Is.Null);
+                Assert.That(attitudeHud.GetComponent<PilotPanel>(),Is.Null);
+                var clock=(RectTransform)views.hud.transform.Find("Flight clock");
+                Assert.That(clock.anchorMin,Is.EqualTo(Vector2.one*.5f));
+                Assert.That(clock.anchoredPosition.x+clock.rect.width/2,Is.Zero.Within(.01f));
+                Assert.That(clock.Find("Time left").GetComponent<UnityEngine.UI.Text>().color.a,Is.InRange(.5f,.9f));
+                Quaternion beforeBank=flight.Body.rotation;
+                var previousInterpolation=flight.Body.interpolation;
+                flight.Body.interpolation=RigidbodyInterpolation.None;
+                flight.Body.isKinematic=true;
+                SetAircraftAttitude(359f);
+                yield return null; yield return null;
+                Assert.That(bearing.text,Is.EqualTo("HDG 359°"));
+                Assert.That(pitch.text,Is.EqualTo("P +11°"));
+                Assert.That(roll.text,Is.EqualTo("R +16°"));
+                Quaternion previousLook=eye.localRotation;
+                eye.localRotation=Quaternion.Euler(21,76,-12);
+                yield return null; yield return null;
+                Assert.That(bearing.text,Is.EqualTo("HDG 359°"),"The heading tape follows the airframe through a head turn.");
+                Assert.That(pitch.text,Is.EqualTo("P +11°"));
+                Assert.That(roll.text,Is.EqualTo("R +16°"));
+                SetAircraftAttitude(1f);
+                yield return null; yield return null;
+                Assert.That(bearing.text,Is.EqualTo("HDG 001°"));
+                var ladderMesh=attitudeHud.Find("Artificial horizon").GetComponent<CanvasRenderer>().GetMesh();
+                Assert.That(ladderMesh.vertexCount,Is.GreaterThan(32));
+                Assert.That(ladderMesh.bounds.size.y,Is.GreaterThan(100f),"The pitch ladder spans a wider vertical area.");
+                eye.localRotation=previousLook;
+
+                var track=(RectTransform)headingHud.Find("Ground track marker");
+                var offTape=headingHud.Find("Off-tape ground track").GetComponent<UnityEngine.UI.Text>();
+                Vector3 beforeTrack=flight.Body.position;
+                bool gravity=flight.Body.useGravity;
+                flight.Body.position=flight.transform.position=beforeTrack+Vector3.up*8f;
+                flight.controller.enabled=false;
+                flight.Body.useGravity=false;
+                flight.Body.isKinematic=false;
+                SetAircraftAttitude(359f);
+                flight.Body.linearVelocity=Quaternion.Euler(0,2f,0)*Vector3.forward*4f;
+                yield return new WaitForSeconds(.3f);
+                Assert.That(track.gameObject.activeSelf || offTape.gameObject.activeSelf,Is.False,"Hide the nearly aligned track across north.");
+                flight.Body.linearVelocity=Quaternion.Euler(0,24f,0)*Vector3.forward*4f;
+                yield return new WaitForSeconds(.45f);
+                Assert.That(track.gameObject.activeSelf && !offTape.gameObject.activeSelf,Is.True);
+                Assert.That(track.anchoredPosition.x+track.rect.width/2-((RectTransform)headingHud).rect.width/2,
+                    Is.EqualTo(25f*4.1f).Within(2f),"Place the diamond on the real bearing, even when it wraps past north.");
+                flight.Body.linearVelocity=Vector3.right*4f;
+                yield return new WaitForSeconds(.65f);
+                Assert.That(!track.gameObject.activeSelf && offTape.gameObject.activeSelf,Is.True);
+                Assert.That(offTape.text,Is.EqualTo("TRK 090° →"));
+                flight.Body.linearVelocity=Vector3.zero;
+                yield return null; yield return null;
+                Assert.That(track.gameObject.activeSelf || offTape.gameObject.activeSelf,Is.False);
+                flight.controller.enabled=true;
+                flight.Body.useGravity=gravity;
+                flight.Body.position=flight.transform.position=beforeTrack;
+                flight.Body.rotation=flight.transform.rotation=beforeBank;
+                flight.Body.interpolation=previousInterpolation;
+
                 flight.Fail("Input test interruption");
                 yield return null; yield return null;
+                Assert.That(headingHud.gameObject.activeSelf || attitudeHud.gameObject.activeSelf,Is.False);
                 SetRightGrip(3,eye.parent.InverseTransformPoint(eye.TransformPoint(new Vector3(.1f,-.1f,.48f))));
                 yield return null; yield return null;
                 AssertFlightControls(touchVisible:true,radioVisible:false);
@@ -1081,6 +1148,13 @@ namespace AirBridge.Tests
                 Assert.That(scenario.ReportSubtitle,Is.Null);
                 SetRightButton("primaryButton",0f); yield return null; yield return null;
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ChooseExercise));
+
+                void SetAircraftAttitude(float yaw)
+                {
+                    Quaternion attitude=Quaternion.Euler(-11f,yaw,-16f);
+                    flight.Body.rotation=flight.transform.rotation=attitude;
+                    Physics.SyncTransforms();
+                }
 
                 void AssertFlightControls(bool touchVisible,bool radioVisible)
                 {

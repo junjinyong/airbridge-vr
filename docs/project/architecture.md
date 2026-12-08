@@ -30,6 +30,7 @@ Paths are relative to `Assets/_AirBridge/`.
 | `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
 | `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. A connection tone and fade lead to the aircraft camera anchor, then the render texture is released. |
 | `UI/PilotControlHints.cs` | Transmitter and Touch model switching, button rings, offscreen input glyph and reset hold meter |
+| `UI/PilotFlightInstruments.cs` | Airframe heading and attitude, plus a conditional ground-track cue driven by horizontal velocity on the shared Solgae HUD |
 | `UI/PilotPanel.cs` | Custom panel mesh and shared HUD layout helpers |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
