@@ -12,6 +12,7 @@ namespace AirBridge.VR
         public FlightCamera cameraView;
         public RescueScenario rescueScenario;
         private InputAction move,height,yaw,pitch,precision,brake,start,reset,view;
+        private InputAction look, freeLook, roll, centerView;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
         public bool Braking => enabled && brake != null && brake.IsPressed();
@@ -32,6 +33,10 @@ namespace AirBridge.VR
             yaw=Axis("FlightYaw","<Keyboard>/leftArrow","<Keyboard>/rightArrow");
             yaw.AddBinding("<XRController>{RightHand}/primary2DAxis/x").WithProcessor("axisDeadzone(min=0.2,max=0.95)");
             pitch=Axis("FlightPitch","<Keyboard>/upArrow","<Keyboard>/downArrow");
+            look=new InputAction("Flight free look",InputActionType.Value,"<Mouse>/delta",expectedControlType:"Vector2");
+            freeLook=new InputAction("Hold flight free look",InputActionType.Button,"<Mouse>/rightButton");
+            roll=Axis("Flight view roll","<Keyboard>/z","<Keyboard>/x");
+            centerView=new InputAction("Center flight view",InputActionType.Button,"<Keyboard>/v");
             precision=Button("FlightPrecision","<Keyboard>/leftShift","<XRController>{LeftHand}/gripPressed");
             brake=Button("FlightBrake","<Keyboard>/space","<XRController>{RightHand}/gripPressed");
             start=Button("FlightStart","<Keyboard>/enter","<XRController>{LeftHand}/primaryButton");
@@ -46,7 +51,7 @@ namespace AirBridge.VR
             repeatOrder = new InputAction("Replay flight order", InputActionType.Button, "<Keyboard>/t");
             requestHint = new InputAction("Request flight hint", InputActionType.Button, "<Keyboard>/g");
             start.performed+=_=>startRequested=true;view.performed+=_=>viewRequested=true;
-            foreach(var action in new[]{move,height,yaw,pitch,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
+            foreach(var action in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
         }
         private static InputAction Axis(string name,string negative,string positive)
         {
@@ -75,17 +80,30 @@ namespace AirBridge.VR
                 mission.BeginFlight();
             }
             ReadRadio();
-            float tilt=pitch.ReadValue<float>();
+            if (!cameraView.UsesHeadTracking) ReadDesktopLook();
             float turn=yaw.ReadValue<float>();
             bool braking=brake.IsPressed();
             float lift=braking ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
-            cameraView.AdjustPitch(tilt*60*Time.deltaTime);
             float scale=precision.IsPressed()?0.2f:1f;
             mission.ResumeAfterDelivery(lift);
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand=mission.CanPilot?turn*scale:0;
         }
+
+        private void ReadDesktopLook()
+        {
+            if (centerView.WasPressedThisFrame())
+            {
+                cameraView.ResetDesktopLook();
+                return;
+            }
+            const float mouseDegreesPerPixel = .18f;
+            float step = 60f * Time.deltaTime;
+            Vector2 delta = freeLook.IsPressed() ? look.ReadValue<Vector2>() * mouseDegreesPerPixel : Vector2.zero;
+            cameraView.AdjustDesktopLook(delta.x,pitch.ReadValue<float>() * step - delta.y,roll.ReadValue<float>() * step);
+        }
+
         private void ReadRadio()
         {
             var radio = rescueScenario ? rescueScenario.mountain?.Radio : null;
@@ -115,7 +133,7 @@ namespace AirBridge.VR
         }
         private void OnDisable()
         {
-            foreach(var a in new[]{move,height,yaw,pitch,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
+            foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
             reset=null;
             triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;

@@ -27,15 +27,17 @@ Paths are relative to `Assets/_AirBridge/`.
 | `Mission/MountainRadio.cs`, `MountainTelemetry.cs` | Prerecorded dispatch and progress-based hints, simulated battery, GPS and station link |
 | `Environment/Mountain/`, `Scenes/RescueMission.unity` | Fixed order in `Order.json`, baked terrain and contour chart, controller and scenery assets, and the authored exhibition scene. |
 | `VR/TrackedRescueControllers.cs`, `TouchControlMotion.cs` | Grip-pose models, independent right-hand aim and OpenXR contact and movement for the articulated controller meshes. |
-| `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop crosshair |
+| `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop ground-interaction crosshair |
 | `UI/PilotStationLink.cs` | Live mono monitor feed during readiness and briefing. A connection tone and fade lead to the aircraft camera anchor, then the render texture is released. |
 | `UI/PilotControlHints.cs` | Transmitter and Touch model switching, button rings, offscreen input glyph and reset hold meter |
+| `UI/PilotFlightInstruments.cs` | Heading, airframe pitch and roll, velocity-based ground track and the first-person ladder centered on aircraft heading. The active camera projects the ladder and nose cue. Chase view uses an airframe-relative ladder. |
 | `UI/PilotPanel.cs` | Custom panel mesh and shared HUD layout helpers |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
-| `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller/mission |
-| `VR/FlightCamera.cs` | PC gimbal and yaw-stabilized Quest first/chase origin |
+| `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller and mission. Mouse and key inputs provide independent desktop camera rotation. |
+| `VR/FlightCamera.cs` | Shared Solgae first/chase mounts with independent desktop look or tracked Quest head pose |
 | `VR/FlightQuestPresentation.cs` | Platform camera/audio and HUD selection; follower remains active |
 | `VR/GroundRescuePlayer.cs` | PC and Quest first-person movement, camera handoff and nearby raycast interactions |
+| `VR/RescuePickupOutline.cs`, `VR/Resources/RescuePickupOutline.shader` | Depth-tested silhouette for the handset and shelf items resolved by the ground interaction raycast |
 | `UI/FlightHud.cs`, `UI/FlightHudOverlay.shader` | Telemetry/navigation/start/result; depth-independent stereo-capable Quest HUD |
 | `Environment/Flight/`, `Scenes/Part2Flight.unity` | Flight prefabs/materials, baked dispatch/arrival sets, collision mesh and fictional sites |
 | `Environment/Geography/FlightMapColliders.cs` | Building colliders on loaded Part 2 tiles only |
