@@ -8,7 +8,7 @@ namespace AirBridge.UI
 {
     internal sealed class PilotFlightInstruments : MonoBehaviour
     {
-        private const float CompassWidth = 316f;
+        private const float CompassWidth = 360f;
         private const int LabelInterval = 15;
         private const int MinorTickInterval = 5;
         private const float UnitsPerDegree = 4.1f;
@@ -18,6 +18,9 @@ namespace AirBridge.UI
         private static readonly Color32 TrackCyan = new(147, 228, 255, 255);
 
         private MountainCourse course;
+        private FlightQuestPresentation presentation;
+        private FlightCamera flightView;
+        private RectTransform hud;
         private RectTransform compass, attitude, trackMarker;
         private Text bearingValue, pitchValue, rollValue, trackReadout;
         private PilotAttitudeLadder ladder;
@@ -28,9 +31,13 @@ namespace AirBridge.UI
         private int lastPitch = int.MaxValue, lastRoll = int.MaxValue;
         private int lastTrackBearing = -1, lastTrackSide;
 
-        public void Initialize(Transform canvas, MountainCourse world)
+        public void Initialize(RectTransform canvas, MountainCourse world,
+            FlightQuestPresentation views, FlightCamera flightCamera)
         {
             course = world;
+            presentation = views;
+            flightView = flightCamera;
+            hud = canvas;
             CreateCompass(canvas);
             CreateAttitude(canvas);
             compass.gameObject.SetActive(false);
@@ -40,7 +47,9 @@ namespace AirBridge.UI
         private void CreateCompass(Transform canvas)
         {
             compass = Rect(canvas, "Aircraft heading", TopCenter, -CompassWidth / 2, -49, CompassWidth, 42);
-            bearingValue = Label(compass, "Current bearing", 104, 0, 108, 19, 15);
+            bearingValue = Label(compass, "Current bearing", (CompassWidth - 108) / 2, 0, 108, 19, 15);
+            pitchValue = Label(compass, "Pitch degrees", 65, 0, 62, 19, 14);
+            rollValue = Label(compass, "Roll degrees", CompassWidth - 127, 0, 62, 19, 14);
 
             // Generate only the graduations around the current heading. All positions use the same index.
             for (int i = 0; i < ticks.Length; i++)
@@ -76,13 +85,12 @@ namespace AirBridge.UI
 
         private void CreateAttitude(Transform canvas)
         {
-            attitude = Rect(canvas, "Aircraft attitude", Center, -130, 54, 260, 162);
-            var dial = Rect(attitude, "Artificial horizon", Center, -80, 81, 160, 162);
+            attitude = Rect(canvas, "Aircraft attitude", Center, -246, 230, 492, 460);
+            attitude.SetAsFirstSibling();
+            var dial = Rect(attitude, "Artificial horizon", TopLeft, 0, 0, 492, 460);
             ladder = dial.gameObject.AddComponent<PilotAttitudeLadder>();
             ladder.color = Green;
             ladder.raycastTarget = false;
-            pitchValue = Label(attitude, "Pitch degrees", 12, -72, 56, 18, 14);
-            rollValue = Label(attitude, "Roll degrees", 192, -72, 56, 18, 14);
         }
 
         private static Text Label(Transform parent, string name, float x, float y, float width, float height, int size)
@@ -120,15 +128,25 @@ namespace AirBridge.UI
             if (!active) return;
 
             Quaternion pose = flight.transform.rotation;
-            Vector3 forward = pose * Vector3.forward;
             float heading = Mathf.Repeat(FlightCamera.HorizontalYaw(pose), 360f);
+            UpdateCompass(heading);
+            UpdateGroundTrack(heading, flight.Body.linearVelocity);
+
+            bool chase = flightView.IsThirdPerson;
+            bool showAttitude = chase || ladder.TrackView(presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera,
+                hud, pose, heading, presentation.IsQuest);
+            if (pitchValue.gameObject.activeSelf != showAttitude)
+            {
+                pitchValue.gameObject.SetActive(showAttitude);
+                rollValue.gameObject.SetActive(showAttitude);
+            }
+            if (!showAttitude) return;
+
+            Vector3 forward = pose * Vector3.forward;
             float pitch = Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
             Vector3 levelRight = Quaternion.AngleAxis(heading, Vector3.up) * Vector3.right;
             float roll = Vector3.SignedAngle(pose * Vector3.right, levelRight, forward);
-
-            UpdateCompass(heading);
-            UpdateGroundTrack(heading, flight.Body.linearVelocity);
-            ladder.SetAttitude(pitch, roll);
+            if (chase) ladder.SetAttitude(pitch, roll);
             int roundedPitch = Mathf.RoundToInt(pitch);
             int roundedRoll = Mathf.RoundToInt(roll);
             if (lastPitch != roundedPitch)
@@ -232,54 +250,223 @@ namespace AirBridge.UI
     [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class PilotAttitudeLadder : MaskableGraphic
     {
+        private const int RungSegments = 5;
         private static readonly Color32 StrokeShadow = new(5, 15, 15, 225);
+        private readonly Vector2[] starts = new Vector2[RungSegments];
+        private readonly Vector2[] ends = new Vector2[RungSegments];
+        private Quaternion levelToView, aircraftToView;
+        private Vector2 focalLength, opticalCenter, nosePoint;
+        private bool projected, noseVisible;
         private float pitch, roll;
+        private Vector2 NoseLimits => rectTransform.rect.size * .5f - new Vector2(30f, 30f);
 
         public void SetAttitude(float noseElevation, float rightBank)
         {
-            if (Mathf.Abs(noseElevation - pitch) < .05f && Mathf.Abs(Mathf.DeltaAngle(roll, rightBank)) < .05f) return;
+            if (!projected && Mathf.Abs(noseElevation - pitch) < .05f && Mathf.Abs(Mathf.DeltaAngle(roll, rightBank)) < .05f) return;
+            projected = false;
             pitch = noseElevation;
             roll = rightBank;
             SetVerticesDirty();
         }
 
+        public bool TrackView(Camera camera, RectTransform hud, Quaternion aircraft, float heading, bool quest)
+        {
+            var eye = camera.transform;
+            Quaternion inverseView = Quaternion.Inverse(eye.rotation);
+            // Use a world-level arc around the aircraft heading. Head rotation only projects that arc.
+            Quaternion nextLevel = inverseView * Quaternion.AngleAxis(heading, Vector3.up);
+            Quaternion nextAircraft = inverseView * aircraft;
+            Vector2 nextFocal, nextCenter;
+            if (quest)
+            {
+                // The Quest canvas is a plane in front of the tracked camera. Intersect view rays with that plane.
+                float depth = Vector3.Dot(hud.position - eye.position, eye.forward);
+                Vector3 scale = hud.lossyScale;
+                nextFocal = new Vector2(depth / scale.x, depth / scale.y);
+                nextCenter = (Vector2)hud.InverseTransformPoint(eye.position + depth * eye.forward) - hud.rect.center;
+            }
+            else
+            {
+                Matrix4x4 projection = camera.projectionMatrix;
+                Vector2 halfSize = hud.rect.size * .5f;
+                nextFocal = Vector2.Scale(halfSize, new Vector2(projection.m00, projection.m11));
+                nextCenter = Vector2.Scale(halfSize, new Vector2(-projection.m02, -projection.m12));
+            }
+            if (projected && focalLength == nextFocal && opticalCenter == nextCenter &&
+                Quaternion.Angle(levelToView, nextLevel) < .05f && Quaternion.Angle(aircraftToView, nextAircraft) < .05f)
+                return noseVisible;
+
+            projected = true;
+            levelToView = nextLevel;
+            aircraftToView = nextAircraft;
+            focalLength = nextFocal;
+            opticalCenter = nextCenter;
+            Vector2 limit = NoseLimits;
+            noseVisible = TryProject(aircraftToView * Vector3.forward, out nosePoint) &&
+                Mathf.Abs(nosePoint.x) < limit.x && Mathf.Abs(nosePoint.y) < limit.y;
+            SetVerticesDirty();
+            return noseVisible;
+        }
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            Vector2 center = rectTransform.rect.center;
+            Rect area = rectTransform.rect;
+            if (projected)
+            {
+                Vector2 half = area.size * .5f - new Vector2(8f, 8f);
+                var window = UnityEngine.Rect.MinMaxRect(-half.x, -half.y, half.x, half.y);
+                DrawViewLadder(mesh, area.center, window);
+                DrawNoseDirection(mesh, area.center);
+            }
+            else DrawChaseLadder(mesh, area.center + Vector2.down * 32f);
+        }
+
+        private void DrawChaseLadder(VertexHelper mesh, Vector2 center)
+        {
             float angle = roll * Mathf.Deg2Rad;
             Vector2 across = new(Mathf.Cos(angle), Mathf.Sin(angle));
             Vector2 up = new(-across.y, across.x);
-            const float radius = 72f;
-            const float centerGap = 24f;
+            const float radius = 105f;
+            const float centerGap = 28f;
 
-            // Keep the wider ladder within the useful field of view as it banks.
             for (int rung = -90; rung <= 90; rung += 10)
             {
-                float y = (rung - pitch) * 2.45f;
+                float y = (rung - pitch) * 3.15f;
                 if (Mathf.Abs(y) > radius - 2f) continue;
-                float size = Mathf.Min(rung == 0 ? 66f : 49f, Mathf.Sqrt(radius * radius - y * y));
+                float size = Mathf.Min(rung == 0 ? 96f : 73f, Mathf.Sqrt(radius * radius - y * y));
                 if (size <= centerGap) continue;
                 Vector2 row = center + up * y;
-                int inkAlpha = rung == 0 ? 255 : 177;
-                Color32 ink = color;
-                ink.a = (byte)inkAlpha;
+                Color32 ink = RungColor(rung);
                 Stroke(mesh, row - across * size, row - across * centerGap, ink, rung == 0 ? 2.5f : 1.6f);
                 Stroke(mesh, row + across * centerGap, row + across * size, ink, rung == 0 ? 2.5f : 1.6f);
             }
 
-            Stroke(mesh, center + new Vector2(-15, 0), center + new Vector2(-5, 0), White, 2);
-            Stroke(mesh, center + new Vector2(-5, 0), center + new Vector2(0, -4), White, 2);
-            Stroke(mesh, center + new Vector2(0, -4), center + new Vector2(5, 0), White, 2);
-            Stroke(mesh, center + new Vector2(5, 0), center + new Vector2(15, 0), White, 2);
+            DrawAircraft(mesh, center, Vector2.right);
+        }
+
+        private void DrawViewLadder(VertexHelper mesh, Vector2 center, Rect window)
+        {
+            // Each row samples a constant elevation. The zero row consists of horizontal world rays.
+            float viewElevation = Mathf.Asin(Mathf.Clamp((levelToView * Vector3.up).z, -1f, 1f)) * Mathf.Rad2Deg;
+            Vector2 cornerRay = (window.size * .5f + new Vector2(Mathf.Abs(opticalCenter.x), Mathf.Abs(opticalCenter.y))) / focalLength;
+            float windowAngle = Mathf.Atan(cornerRay.magnitude) * Mathf.Rad2Deg;
+            for (int rung = -85; rung <= 85; rung += 5)
+            {
+                if (Mathf.Abs(rung - viewElevation) > windowAngle) continue;
+                float elevation = rung * Mathf.Deg2Rad;
+                float horizontal = Mathf.Cos(elevation), vertical = Mathf.Sin(elevation);
+                float end = rung == 0 ? 22f : rung % 10 == 0 ? 17f : 12f;
+                Color32 ink = RungColor(rung);
+                float width = rung == 0 ? 2.8f : rung % 10 == 0 ? 2f : 1.25f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    int count = 0;
+                    bool previousVisible = TryProject(Direction(side * 5.5f), out Vector2 previous);
+                    for (int step = 1; step <= RungSegments; step++)
+                    {
+                        bool visible = TryProject(Direction(side * Mathf.Lerp(5.5f, end, (float)step / RungSegments)), out Vector2 next);
+                        Vector2 from = previous, to = next;
+                        if (previousVisible && visible && ClipSegment(window, ref from, ref to))
+                        {
+                            Vector2 overlap = (to - from).normalized * .4f;
+                            starts[count] = center + from - overlap;
+                            ends[count++] = center + to + overlap;
+                        }
+                        previousVisible = visible;
+                        previous = next;
+                    }
+                    // Put shadows behind the entire arm so neighbouring segments cannot cover its bright stroke.
+                    for (int i = 0; i < count; i++) Segment(mesh, starts[i], ends[i], StrokeShadow, width / 2 + .8f);
+                    for (int i = 0; i < count; i++) Segment(mesh, starts[i], ends[i], ink, width / 2);
+                }
+
+                Vector3 Direction(float azimuth)
+                {
+                    float radians = azimuth * Mathf.Deg2Rad;
+                    return levelToView * new Vector3(Mathf.Sin(radians) * horizontal, vertical, Mathf.Cos(radians) * horizontal);
+                }
+            }
+        }
+
+        private void DrawNoseDirection(VertexHelper mesh, Vector2 center)
+        {
+            Vector3 forward = aircraftToView * Vector3.forward;
+            if (noseVisible)
+            {
+                TryProject(forward + (aircraftToView * Vector3.right) * .025f, out Vector2 rightWing);
+                DrawAircraft(mesh, center + nosePoint, (rightWing - nosePoint).normalized);
+                return;
+            }
+
+            // Use the forward vector before perspective division so the cue still points correctly behind the eye.
+            Vector2 limit = NoseLimits;
+            Vector2 direction = Vector2.Scale(focalLength, new Vector2(forward.x, forward.y));
+            if (direction.sqrMagnitude < 100f) direction = Vector2.right;
+            Vector2 point = center + direction / Mathf.Max(Mathf.Abs(direction.x) / limit.x, Mathf.Abs(direction.y) / limit.y);
+            Vector2 arrow = direction.normalized;
+            Vector2 side = new(-arrow.y, arrow.x);
+            Vector2 tail = point - arrow * 11f;
+            Stroke(mesh, point, tail - side * 6f, White, 2.4f);
+            Stroke(mesh, point, tail + side * 6f, White, 2.4f);
+            Stroke(mesh, point, point - arrow * 17f, White, 2.4f);
+        }
+
+        private static void DrawAircraft(VertexHelper mesh, Vector2 center, Vector2 across)
+        {
+            Vector2 up = new(-across.y, across.x);
+            Stroke(mesh, center - across * 17f, center - across * 6f, White, 2.2f);
+            Stroke(mesh, center - across * 6f, center - up * 5f, White, 2.2f);
+            Stroke(mesh, center - up * 5f, center + across * 6f, White, 2.2f);
+            Stroke(mesh, center + across * 6f, center + across * 17f, White, 2.2f);
+        }
+
+        private Color32 RungColor(int rung)
+        {
+            Color32 ink = color;
+            ink.a = rung == 0 ? (byte)255 : rung % 10 == 0 ? (byte)168 : (byte)126;
+            return ink;
+        }
+
+        private bool TryProject(Vector3 direction, out Vector2 point)
+        {
+            point = Vector2.zero;
+            if (direction.z < .05f) return false;
+            point = opticalCenter + Vector2.Scale(focalLength, (Vector2)direction) / direction.z;
+            return true;
+        }
+
+        private static bool ClipSegment(Rect window, ref Vector2 from, ref Vector2 to)
+        {
+            Vector2 delta = to - from;
+            float first = 0f, last = 1f;
+            if (!ClipAxis(from.x, delta.x, window.xMin, window.xMax, ref first, ref last) ||
+                !ClipAxis(from.y, delta.y, window.yMin, window.yMax, ref first, ref last)) return false;
+            to = from + delta * last;
+            from += delta * first;
+            return true;
+        }
+
+        private static bool ClipAxis(float origin, float delta, float low, float high, ref float first, ref float last)
+        {
+            if (Mathf.Abs(delta) < .0001f) return origin >= low && origin <= high;
+            float a = (low - origin) / delta, b = (high - origin) / delta;
+            first = Mathf.Max(first, Mathf.Min(a, b));
+            last = Mathf.Min(last, Mathf.Max(a, b));
+            return first < last;
         }
 
         private static void Stroke(VertexHelper mesh, Vector2 start, Vector2 end, Color32 ink, float width)
         {
+            Segment(mesh, start, end, StrokeShadow, width / 2 + .8f);
+            Segment(mesh, start, end, ink, width / 2);
+        }
+
+        private static void Segment(VertexHelper mesh, Vector2 start, Vector2 end, Color32 ink, float halfWidth)
+        {
             Vector2 direction = (end - start).normalized;
-            Vector2 perpendicular = new(-direction.y, direction.x);
-            Quad(mesh, start, end, perpendicular * (width / 2 + .8f), StrokeShadow);
-            Quad(mesh, start, end, perpendicular * (width / 2), ink);
+            Vector2 side = new Vector2(-direction.y, direction.x) * halfWidth;
+            Quad(mesh, start, end, side, ink);
         }
 
         private static void Quad(VertexHelper mesh, Vector2 start, Vector2 end, Vector2 side, Color32 tint)

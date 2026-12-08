@@ -324,16 +324,31 @@ namespace AirBridge.Mission
             player.Enter(stand, Mathf.Atan2(towardDrone.x, towardDrone.z) * Mathf.Rad2Deg, drone);
         }
 
-        public string PromptFor(Transform hit)
+        public string PromptFor(Transform hit) => PromptFor(hit, out _);
+
+        internal string PromptFor(Transform hit, out Transform pickup)
         {
+            pickup = null;
             if (Phase == RescuePhase.ConfirmReport) return Dispatch.question;
             if (!hit) return null;
-            if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone)) return mountain ? "Answer 119 dispatch" : "Pick up the ringing phone";
+            if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone))
+            {
+                pickup = dockedHandset.transform;
+                return mountain ? "Answer 119 dispatch" : "Pick up the ringing phone";
+            }
             if (Phase == RescuePhase.CollectSupply)
             {
                 var item = Array.Find(supplies, option => hit.IsChildOf(option.shelfItem.transform));
-                if (item != null) return $"Pick up {item.label}";
-                if (hit.IsChildOf(phone)) return "Listen to the briefing again";
+                if (item != null)
+                {
+                    pickup = item.shelfItem.transform;
+                    return $"Pick up {item.label}";
+                }
+                if (hit.IsChildOf(phone))
+                {
+                    pickup = dockedHandset.transform;
+                    return "Listen to the briefing again";
+                }
             }
             if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform)) return $"Load {SupplyLabel} onto drone";
             if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station)) return "Take the pilot seat";

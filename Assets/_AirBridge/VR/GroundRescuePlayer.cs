@@ -32,6 +32,7 @@ namespace AirBridge.VR
         private bool awaitingHead;
         private int alignAfterFrame;
         private readonly List<XRInputSubsystem> trackingSubsystems = new();
+        private readonly RescuePickupOutline pickupOutline = new();
         private float entryYaw;
         private bool menuAxisHeld;
         private GameObject visibleCarry;
@@ -54,7 +55,7 @@ namespace AirBridge.VR
         private void Awake()
         {
             if (scenario && scenario.mountain && flightView && flightInput)
-                flightView.SetQuestFailureMission(flightInput.mission);
+                flightView.BindSolgaeMission(flightInput.mission);
             move = new InputAction("Ground movement", expectedControlType: "Vector2");
             move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
@@ -98,6 +99,7 @@ namespace AirBridge.VR
             trackingOffset = Vector3.zero;
             awaitingHead = false;
             TargetPrompt = null;
+            pickupOutline.Show(null);
             if (hands) hands.SetOnFoot(true);
             pitch = 0;
             if (lookAt is Vector3 target && !presentation.IsQuest)
@@ -194,6 +196,7 @@ namespace AirBridge.VR
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
             TargetPrompt = null;
+            pickupOutline.Show(null);
             if (presentation.IsQuest && !scenario.mountain)
                 presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
@@ -268,10 +271,16 @@ namespace AirBridge.VR
             RaycastHit hit = default;
             bool touched = hasRay && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide);
             Transform target = touched ? hit.transform : null;
-            TargetPrompt = scenario.PromptFor(target);
+            TargetPrompt = scenario.PromptFor(target, out var pickup);
             if (useHand && touched && !observing && TargetPrompt != null) hands.DrawRay(ray, hit.distance, true);
             else if (hands) hands.HideRay();
-            if (locked && hasRay && interact.WasPressedThisFrame()) scenario.Interact(target);
+            if (locked && hasRay && interact.WasPressedThisFrame())
+            {
+                var phase = scenario.Phase;
+                scenario.Interact(target);
+                if (scenario.Phase != phase) pickup = null;
+            }
+            pickupOutline.Show(pickup);
             if (scenario.Phase == RescuePhase.Complete)
             {
                 if (!scenario.mountain && replay.WasPressedThisFrame()) scenario.BeginExercise();
@@ -401,8 +410,11 @@ namespace AirBridge.VR
             Cursor.visible = originalCursor;
         }
 
+        private void OnDisable() => pickupOutline.Show(null);
+
         private void OnDestroy()
         {
+            pickupOutline.Dispose();
             foreach (var subsystem in trackingSubsystems) subsystem.trackingOriginUpdated -= OnTrackingOriginUpdated;
             if (ownsDesktopCursor) RestoreCursor();
             foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action?.Dispose();

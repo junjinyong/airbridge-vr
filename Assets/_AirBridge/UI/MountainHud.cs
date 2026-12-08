@@ -151,7 +151,7 @@ namespace AirBridge.UI
             Line(reticle,"Horizontal stroke",-14,2,28,4,Color.white);
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
-            gameObject.AddComponent<PilotFlightInstruments>().Initialize(canvas,course);
+            gameObject.AddComponent<PilotFlightInstruments>().Initialize((RectTransform)canvas,course,presentation,cameraView);
             var hints=gameObject.AddComponent<PilotControlHints>();
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
             StationLink=gameObject.AddComponent<PilotStationLink>();
@@ -240,7 +240,7 @@ namespace AirBridge.UI
             var prompt=player.TargetPrompt;
             context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
-            reticle.gameObject.SetActive(!presentation.IsQuest && !failed && !observing && phase is not
+            reticle.gameObject.SetActive(!presentation.IsQuest && !air && !observing && phase is not
                 (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));
             map.gameObject.SetActive(air && !failed);
             instruments.gameObject.SetActive(air && !failed);
