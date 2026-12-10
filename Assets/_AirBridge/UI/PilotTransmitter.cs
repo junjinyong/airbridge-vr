@@ -13,12 +13,20 @@ namespace AirBridge.UI
         public Vector2 Translation { get; private set; }
         public Vector2 TurnLift { get; private set; }
         private bool view;
+        private PilotLesson lesson;
 
         public void Bind(FlightInput input, PilotRadioFace radioFace)
         {
             controls = input;
             face = radioFace;
             raycastTarget = false;
+        }
+
+        internal void SetLesson(PilotLesson cue)
+        {
+            if (cue == lesson) return;
+            lesson = cue;
+            SetVerticesDirty();
         }
 
         private void LateUpdate()
@@ -41,11 +49,31 @@ namespace AirBridge.UI
             float scale = r.width / 268f;
             // Centres of the two empty sockets in PilotRadio.png, measured from its lower left.
             Gimbal(mesh, r.min + Vector2.Scale(r.size, new Vector2(.272f, .445f)), Translation, scale);
-            Gimbal(mesh, r.min + Vector2.Scale(r.size, new Vector2(.727f, .445f)), TurnLift, scale);
+            Vector2 liftSocket = r.min + Vector2.Scale(r.size, new Vector2(.727f, .445f));
+            Gimbal(mesh, liftSocket, TurnLift, scale);
             Vector2 cameraKey = r.min + Vector2.Scale(r.size, new Vector2(.5f, .32f));
             Disc(mesh, cameraKey, new Vector2(4, 3) * scale, new Color32(45, 47, 47, 255));
             Disc(mesh, cameraKey + Vector2.up * scale, new Vector2(2.5f, 1.7f) * scale,
                 view ? new Color32(126, 252, 221, 255) : new Color32(154, 160, 155, 255));
+            if (lesson is PilotLesson.Lift or PilotLesson.Precision)
+            {
+                Vector2 direction = lesson == PilotLesson.Lift ? Vector2.up : Vector2.down;
+                Vector2 tip = liftSocket + direction * (28f * scale);
+                Vector2 shoulder = tip - direction * (7f * scale);
+                Bar(mesh, shoulder + Vector2.left * (7f * scale), tip, 2.5f * scale, PilotUi.Amber);
+                Bar(mesh, shoulder + Vector2.right * (7f * scale), tip, 2.5f * scale, PilotUi.Amber);
+            }
+            if (lesson is PilotLesson.Brake or PilotLesson.Precision)
+            {
+                float grip = lesson == PilotLesson.Brake ? .915f : .085f;
+                Vector2 center = r.min + Vector2.Scale(r.size, new Vector2(grip, .91f));
+                Vector2 left = center + Vector2.left * (16f * scale);
+                Vector2 right = center + Vector2.right * (16f * scale);
+                Vector2 up = Vector2.up * (7f * scale);
+                Bar(mesh, left, left + up, 2.5f * scale, PilotUi.Amber);
+                Bar(mesh, right, right + up, 2.5f * scale, PilotUi.Amber);
+                Bar(mesh, left + up, right + up, 2.5f * scale, PilotUi.Amber);
+            }
         }
 
         private static void Gimbal(VertexHelper mesh, Vector2 socket, Vector2 axis, float scale)

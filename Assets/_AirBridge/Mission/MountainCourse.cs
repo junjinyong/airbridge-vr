@@ -56,6 +56,8 @@ namespace AirBridge.Mission
         public Transform firstDestination, firstDoorway, firstInterior;
         public Collider firstSurface;
         [Min(0.1f)] public float firstLandingRadius = 4.25f;
+        [SerializeField, Min(0f)] private float blanketKitMass = .36f;
+        [SerializeField, Min(0f)] private float medicineKitMass = .14f;
         public MountainRadio Radio { get; private set; }
         public int DeliveredCount { get; private set; }
         public bool HasFirstDelivery => firstParcel && firstDestination && firstSurface;
@@ -103,6 +105,7 @@ namespace AirBridge.Mission
         private Transform finalDestination;
         private Collider finalSurface;
         private float finalLandingRadius;
+        private float aircraftMass;
         private Vector3 firstMount, firstMountScale, releaseStart, releaseExit, releaseEnd;
         private Quaternion firstMountRotation;
         private float releaseElapsed;
@@ -123,6 +126,7 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            aircraftMass = flight.Body.mass;
             flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)
             {
@@ -204,9 +208,8 @@ namespace AirBridge.Mission
 
         public void ResetCourse()
         {
-            loadedParcel.SetActive(false);
+            ShowLoadedKits(0);
             ResetSortie();
-            if (firstParcel) firstParcel.SetActive(false);
         }
 
         public void ResetSortie()
@@ -256,9 +259,14 @@ namespace AirBridge.Mission
 
         public void ShowLoadedKits(int count)
         {
-            if (HasFirstDelivery) firstParcel.SetActive(count > 0);
-            loadedParcel.SetActive(count >= (HasFirstDelivery ? 2 : 1));
+            bool blanket = HasFirstDelivery && count > 0;
+            bool medicine = count >= (HasFirstDelivery ? 2 : 1);
+            if (firstParcel) firstParcel.SetActive(blanket);
+            loadedParcel.SetActive(medicine);
+            SetPayloadMass((blanket ? blanketKitMass : 0f) + (medicine ? medicineKitMass : 0f));
         }
+
+        private void SetPayloadMass(float payload) => flight.controller.SetPayloadMass(aircraftMass, payload);
 
         public bool BeginFirstRelease()
         {
@@ -277,6 +285,7 @@ namespace AirBridge.Mission
             releaseExit = releaseEnd;
             releaseExit.y = Mathf.Max(releaseStart.y, hull.max.y, loadedParcel.transform.position.y, releaseEnd.y) + .22f;
             parcel.SetParent(transform, true);
+            SetPayloadMass(medicineKitMass);
             releaseElapsed = 0f;
             ReleasingKit = true;
             Radio?.Stop();
@@ -622,6 +631,7 @@ namespace AirBridge.Mission
                 }
                 collectedParcel.transform.SetPositionAndRotation(parcel.position, parcel.rotation);
                 loadedParcel.SetActive(false);
+                SetPayloadMass(0f);
                 collectedParcel.SetActive(true);
                 leftWithKit = true;
                 return;
