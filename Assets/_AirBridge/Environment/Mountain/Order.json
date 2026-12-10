@@ -1,9 +1,15 @@
 {
   "dispatch": {
     "id": "mountain", "title": "119 dispatch", "cargo": "blanket", "quantity": 2,
-    "opening": "AirBridge, 119 dispatch. Two deliveries in Solgae. Load the blue blanket kit first, then the sealed medicine kit. An ambulance is on its way."
+    "opening": "119 dispatch, Solgae. The first resident is soaked from the rain and shivering. Choose supplies to keep them warm. Load the sealed medicine kit for stop two."
   },
   "secondCargo": "medicine",
+  "firstSupplyCorrection": "The first resident needs to stay warm. Check the supply cards and choose again.",
+  "supplyPurposes": [
+    {"id": "blanket", "text": "Helps prevent heat loss."},
+    {"id": "medicine", "text": "Sealed kit assigned by dispatch."},
+    {"id": "aed", "text": "Used in a cardiac arrest emergency."}
+  ],
   "route": {
     "id": "pass", "title": "Solgae pass",
     "opening": "Follow the mountain pass to the village. The first stop is the open yard just southeast of the red-roof equipment shed.",

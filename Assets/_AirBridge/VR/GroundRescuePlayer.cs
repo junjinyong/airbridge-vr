@@ -33,6 +33,7 @@ namespace AirBridge.VR
         private int alignAfterFrame;
         private readonly List<XRInputSubsystem> trackingSubsystems = new();
         private readonly RescuePickupOutline pickupOutline = new();
+        private readonly RaycastHit[] aimHits = new RaycastHit[8];
         private float entryYaw;
         private bool menuAxisHeld;
         private GameObject visibleCarry;
@@ -46,6 +47,7 @@ namespace AirBridge.VR
         public TrackedRescueControllers hands;
         public AirBridge.UI.PilotStationLink StationLink { private get; set; }
         public string TargetPrompt { get; private set; }
+        internal string TargetSupplyPurpose { get; private set; }
         public bool Connecting => StationLink && StationLink.Linking;
         internal bool ResetHeld => resetPressedAt >= 0f;
         internal float ResetHoldProgress => !ResetHeld ? 0f :
@@ -98,7 +100,7 @@ namespace AirBridge.VR
             eyeHeight = height;
             trackingOffset = Vector3.zero;
             awaitingHead = false;
-            TargetPrompt = null;
+            TargetPrompt = TargetSupplyPurpose = null;
             pickupOutline.Show(null);
             if (hands) hands.SetOnFoot(true);
             pitch = 0;
@@ -195,7 +197,7 @@ namespace AirBridge.VR
             if (!scenario.mountain) replay.Disable();
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
-            TargetPrompt = null;
+            TargetPrompt = TargetSupplyPurpose = null;
             pickupOutline.Show(null);
             if (presentation.IsQuest && !scenario.mountain)
                 presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
@@ -235,7 +237,7 @@ namespace AirBridge.VR
             }
             if (scenario.Phase == RescuePhase.ChooseExercise)
             {
-                TargetPrompt = null;
+                TargetPrompt = TargetSupplyPurpose = null;
                 UpdateMenu(locked);
                 return;
             }
@@ -269,16 +271,21 @@ namespace AirBridge.VR
             bool hasRay = !useHand || hands.TryAim(out ray);
             float reach = useHand ? 6f : 4f;
             RaycastHit hit = default;
-            bool touched = hasRay && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide);
+            bool touched = hasRay && RaycastTarget(ray, reach, out hit);
             Transform target = touched ? hit.transform : null;
-            TargetPrompt = scenario.PromptFor(target, out var pickup);
+            TargetPrompt = scenario.PromptFor(target, out var pickup, out var purpose);
+            TargetSupplyPurpose = purpose;
             if (useHand && touched && !observing && TargetPrompt != null) hands.DrawRay(ray, hit.distance, true);
             else if (hands) hands.HideRay();
             if (locked && hasRay && interact.WasPressedThisFrame())
             {
                 var phase = scenario.Phase;
                 scenario.Interact(target);
-                if (scenario.Phase != phase) pickup = null;
+                if (scenario.Phase != phase)
+                {
+                    pickup = null;
+                    TargetPrompt = TargetSupplyPurpose = null;
+                }
             }
             pickupOutline.Show(pickup);
             if (scenario.Phase == RescuePhase.Complete)
@@ -286,6 +293,33 @@ namespace AirBridge.VR
                 if (!scenario.mountain && replay.WasPressedThisFrame()) scenario.BeginExercise();
                 else if (confirm.WasPressedThisFrame()) scenario.StartScenario();
             }
+        }
+
+        private bool RaycastTarget(Ray ray, float reach, out RaycastHit hit)
+        {
+            if (!Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide)) return false;
+            if (hit.collider != body) return true;
+
+            // A steeply downward aim can enter the operator capsule before reaching the aircraft.
+            var candidates = aimHits;
+            int count = Physics.RaycastNonAlloc(ray, candidates, reach, ~0, QueryTriggerInteraction.Collide);
+            if (count == candidates.Length)
+            {
+                candidates = Physics.RaycastAll(ray, reach, ~0, QueryTriggerInteraction.Collide);
+                count = candidates.Length;
+            }
+
+            bool found = false;
+            float nearestDistance = reach;
+            for (int i = 0; i < count; i++)
+            {
+                var candidate = candidates[i];
+                if (candidate.collider == body || candidate.distance > nearestDistance) continue;
+                nearestDistance = candidate.distance;
+                hit = candidate;
+                found = true;
+            }
+            return found;
         }
 
         private bool UpdateMissionReset()

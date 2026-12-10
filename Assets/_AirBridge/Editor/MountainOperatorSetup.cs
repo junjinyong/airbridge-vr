@@ -1,5 +1,6 @@
 using System.Linq;
 using AirBridge.Mission;
+using AirBridge.UI;
 using AirBridge.VR;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -32,6 +33,7 @@ namespace AirBridge.Editor
             var village = course.village.parent;
             DressSupplyShelf(course.scenario, room);
             DressOperationsSigns(course.scenario, room);
+            DressOperationsGuide(course.scenario, room);
             if (refreshGrips) DressFlightControls(Object.FindFirstObjectByType<TrackedRescueControllers>(FindObjectsInactive.Include));
             course.searchRadius = 108;
             AddOutlyingFarms(village, course.flight);
@@ -289,6 +291,60 @@ namespace AirBridge.Editor
             RemoveTextSign(phone.parent, "DISPATCH");
             RemoveTextSign(scenario.PilotStation, "PILOT CONSOLE");
             RemoveTextSign(scenario.PilotStation, "AIRBRIDGE\nFLIGHT CONTROL");
+        }
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh operations guidance")]
+        public static void RefreshOperationsGuidance()
+        {
+            var scene = SceneManager.GetActiveScene();
+            var course = Object.FindFirstObjectByType<MountainCourse>();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty ||
+                scene.path != FlightBuild.RescueScenePath || !course)
+                throw new System.InvalidOperationException("Open the saved exhibition scene in Edit mode.");
+
+            DressOperationsGuide(course.scenario, course.transform.Find("119 drone operations center"));
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException("Could not save operations guidance");
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void DressOperationsGuide(RescueScenario scenario, Transform room)
+        {
+            var phone = (Transform)new SerializedObject(scenario).FindProperty("phone").objectReferenceValue;
+            var tabletop = phone.parent.Find("Tabletop");
+            float top = tabletop.localPosition.y + tabletop.localScale.y / 2f;
+            var housing = Asset<Material>("Galvanized frame.mat");
+            var glow = Surface("Operations indicator", new Color(1f, .73f, .37f));
+            glow.EnableKeyword("_EMISSION");
+            glow.SetColor("_EmissionColor", new Color(1.6f, .74f, .22f));
+            var call = MountOperationsLamp(phone.parent, "Incoming call indicator",
+                new Vector3(phone.localPosition.x + .36f, top + .034f, phone.localPosition.z - .025f),
+                new Vector3(.15f, .062f, .11f), housing, glow);
+            var shelf = MountOperationsLamp(room, "Supply shelf work light",
+                new Vector3(-3.82f, 1.349f, 3.52f), new Vector3(3.52f, .044f, .076f), housing, glow);
+            var guide = room.GetComponent<OperationsGuide>();
+            if (!guide) guide = room.gameObject.AddComponent<OperationsGuide>();
+            guide.Bind(scenario, call, shelf);
+            EditorUtility.SetDirty(guide);
+        }
+
+        private static GameObject MountOperationsLamp(Transform parent, string name,
+            Vector3 position, Vector3 size, Material housing, Material glow)
+        {
+            var fixture = parent.Find(name);
+            if (!fixture) fixture = Group(parent, name);
+            fixture.localPosition = position;
+
+            var casing = fixture.Find("Housing");
+            if (!casing) casing = Box(fixture, "Housing", Vector3.zero, size, housing);
+            casing.localScale = size;
+
+            var lens = fixture.Find("Lit lens");
+            if (!lens) lens = Box(fixture, "Lit lens", Vector3.zero, size, glow);
+            lens.localScale = new Vector3(size.x - .025f, size.y * .58f, .009f);
+            lens.localPosition = Vector3.back * (size.z / 2f + .002f);
+            lens.gameObject.SetActive(false);
+            return lens.gameObject;
         }
 
         private static void MountDeskPlate(Transform desk, string name, float offset, float width)

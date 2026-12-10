@@ -103,6 +103,8 @@ namespace AirBridge.UI
             bool preview = mission.Phase == RescuePhase.PilotBriefing || mission.Phase == RescuePhase.ReadyToFly;
             if (feed.enabled != preview) SetPreview(preview);
             bool briefing = mission.Phase == RescuePhase.ChooseExercise;
+            bool readyToBoard = mission.Phase == RescuePhase.ReadyToFly;
+            callsign.color = readyToBoard ? PilotUi.Amber : PilotUi.Mint;
             introductoryMessage.gameObject.SetActive(briefing);
             if (!preview)
             {
@@ -112,9 +114,10 @@ namespace AirBridge.UI
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
+            callsign.text = readyToBoard ? "CARGO LOADED    /    AIRCRAFT READY" : "CAM 01    /    LIVE DOWNLINK";
             prompt.text = mission.Phase == RescuePhase.PilotBriefing
                 ? (presentation.IsQuest ? "X    /    CONNECT" : "ENTER    /    CONNECT")
-                : "SELECT THE PILOT STATION";
+                : "TAKE THE PILOT SEAT";
         }
 
         private void SetPreview(bool on)
@@ -126,7 +129,6 @@ namespace AirBridge.UI
                 feed.targetTexture = video;
                 picture.texture = video;
                 picture.color = Color.white;
-                callsign.text = "CAM 01    /    LIVE DOWNLINK";
             }
             else
             {
@@ -134,8 +136,6 @@ namespace AirBridge.UI
                 picture.texture = null;
                 feed.targetTexture = null;
                 if (video) { video.Release(); Destroy(video); video=null; }
-                callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
-                prompt.text = "PILOT STATION";
             }
             feed.enabled = on;
         }

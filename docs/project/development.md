@@ -35,7 +35,7 @@
 
 트리거는 검지로, 그립은 중지로 누릅니다. 솔개마을 데모에서는 오른쪽 트리거를 지상 선택과 비행 무전에 쓰며, 왼쪽 트리거는 비어 있습니다. 왼쪽 그립은 비행 스틱 입력을 평소의 20%로 줄이고, 오른쪽 그립은 제동합니다.
 
-수화기나 키트를 집을 수 있는 단계에서 물건을 겨냥하면 형광색 윤곽이 나타납니다. 선반의 후보는 모두 같은 색이므로, 지령에 맞는 물품인지 이름을 확인하고 선택합니다.
+전화가 울리면 전화기 옆 상태등을 확인합니다. 통화가 끝나 선반 작업등이 켜지면 후보를 겨냥해 이름과 용도를 읽고, 첫 주민에게 필요한 물품을 고릅니다. 후보는 모두 같은 색으로 빛납니다. 다른 물품을 고르면 필요한 용도를 다시 알려줍니다. 두 번째는 119가 지정한 밀봉 키트를 선택합니다. 둘 다 적재하면 조종석 모니터에 `CARGO LOADED / AIRCRAFT READY`가 표시됩니다.
 
 현재 배송지의 반투명 붉은 원은 실제 착륙 접촉면 안에서 기체 중심을 내릴 수 있는 범위입니다. 첫 공터는 지름 19.5m, 두 번째 집 앞은 지름 13.3m입니다. 영역에 닿은 뒤 속도 0.65m/s 이하, 기울기 15° 이하로 1.5초 동안 안정적으로 유지해야 착륙으로 인정됩니다.
 
@@ -147,14 +147,24 @@ unity command 'test status' --project-path "$PWD"
 
 솔개마을 빌드는 `RescueMission` 한 씬을 포함합니다. 독립 비행과 관측 지도는 각 루트와 인제 타일 16개, 기본 도형은 `WorkflowDemo`만 포함합니다. 저장된 씬의 Play를 끄고 기존 Editor 메뉴에서 빌드합니다. 플랫폼 전환이 필요하면 재임포트를 기다립니다. 에이전트는 열린 Editor에서 같은 빌드 메서드를 실행하고, 빌드 성공과 APK 해시를 확인한 뒤 설치합니다.
 
-Linux 빌드 후 저장소 루트에서 `./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64`를 실행합니다. **AirBridge Workflow Demo** 창은 조작할 수 있는 독립 PC 빌드입니다. 다른 Linux 노트북에 전달할 때는 실행 파일, `AirBridge_Data/`와 같은 폴더의 라이브러리를 함께 복사합니다. 이름이 `_DoNotShip`으로 끝나는 폴더는 로컬 진단 자료입니다.
-
 다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. `--allow-dirty-build`는 미커밋 변경을 시험할 때만 추가합니다.
 
 ```bash
 unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeout 600 --json
 unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --log-file Artifacts/Logs/build-rescue-android.log --no-tail --timeout 1200 --json
 ```
+
+### PC 데모 실행
+
+PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래 예시는 저장소 루트에서 솔개마을 Linux 빌드를 실행합니다.
+
+```bash
+./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64 -screen-fullscreen 1
+```
+
+전체화면을 사용할 수 없으면 `-screen-fullscreen 0 -screen-width 1920 -screen-height 1080`으로 FHD 창을 엽니다. 인계 전에는 실제 화면 모드와 시작 화면을 확인합니다. Linux에서는 `Alt+F4`로 데모를 닫을 수 있습니다.
+
+다른 Linux 노트북에 전달할 때는 실행 파일, `AirBridge_Data/`와 같은 폴더의 라이브러리를 함께 복사합니다. 이름이 `_DoNotShip`으로 끝나는 폴더는 로컬 진단 자료입니다.
 
 ## Quest 검증 시점과 연결
 

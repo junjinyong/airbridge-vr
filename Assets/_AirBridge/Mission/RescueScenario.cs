@@ -49,6 +49,8 @@ namespace AirBridge.Mission
         public int ExerciseCount => mountain ? 1 : catalog.Dispatches.Length * catalog.Routes.Length * catalog.Handovers.Length;
         public bool AtDestination => Phase is RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
         public string SupplyLabel => supply?.label;
+        internal bool ChoosingFirstSupply => mountain && mountain.HasFirstDelivery && loaded == 0 &&
+            !string.IsNullOrEmpty(order?.firstSupplyCorrection);
         public int RequestedQuantity => mountain && mountain.HasFirstDelivery ? 2 : Dispatch.quantity;
         public string RouteClue => Route.clue;
         public string HandoverClue => Handover.clue;
@@ -324,11 +326,12 @@ namespace AirBridge.Mission
             player.Enter(stand, Mathf.Atan2(towardDrone.x, towardDrone.z) * Mathf.Rad2Deg, drone);
         }
 
-        public string PromptFor(Transform hit) => PromptFor(hit, out _);
+        public string PromptFor(Transform hit) => PromptFor(hit, out _, out _);
 
-        internal string PromptFor(Transform hit, out Transform pickup)
+        internal string PromptFor(Transform hit, out Transform pickup, out string purpose)
         {
             pickup = null;
+            purpose = null;
             if (Phase == RescuePhase.ConfirmReport) return Dispatch.question;
             if (!hit) return null;
             if (Phase == RescuePhase.AnswerPhone && hit.IsChildOf(phone))
@@ -342,6 +345,8 @@ namespace AirBridge.Mission
                 if (item != null)
                 {
                     pickup = item.shelfItem.transform;
+                    if (order?.supplyPurposes != null)
+                        purpose = Array.Find(order.supplyPurposes, note => note.id == item.id)?.text;
                     return $"Pick up {item.label}";
                 }
                 if (hit.IsChildOf(phone))
@@ -392,6 +397,7 @@ namespace AirBridge.Mission
                         if (mountain || loaded + 1 == Dispatch.quantity) supply.shelfItem.SetActive(false);
                         Phase = RescuePhase.LoadSupply;
                     }
+                    else if (ChoosingFirstSupply) Feedback = order.firstSupplyCorrection;
                     else Feedback = mountain ? $"Load the {SupplyLabel} next." : $"Dispatch requested {Dispatch.quantity} × {SupplyLabel}.";
                     break;
                 case RescuePhase.LoadSupply:

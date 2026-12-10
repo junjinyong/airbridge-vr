@@ -9,9 +9,16 @@ namespace AirBridge.Mission
         public RescueDispatch dispatch;
         public RescueRoute route;
         public RescueHandover handover;
-        public string secondCargo;
+        public string secondCargo, firstSupplyCorrection;
+        public MountainSupplyPurpose[] supplyPurposes;
         public MountainTransmission briefing, firstOrder, secondOrder, request, passHint, firstHint, approachHint,
             secondHint, firstReceipt, delivered, valleyClearance;
+    }
+
+    [Serializable]
+    internal sealed class MountainSupplyPurpose
+    {
+        public string id, text;
     }
 
     [System.Serializable]
