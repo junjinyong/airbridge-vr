@@ -216,6 +216,8 @@ namespace AirBridge.Tests
                     if (flight.State==FlightState.ParkedForDelivery)
                     {
                         float firstArrival=flight.Elapsed;
+                        Assert.That(flight.FirstTouchdownSpeed, Is.InRange(.01f, flight.maximumLandingImpact));
+                        Assert.That(flight.FinalTouchdownSpeed, Is.Null);
                         Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.Flying));
                         Assert.That(course.firstParcel.transform.parent,Is.EqualTo(flight.transform));
                         Assert.That(scenario.TryReleaseFirstKit(),Is.True);
@@ -244,6 +246,7 @@ namespace AirBridge.Tests
                         Assert.That(course.firstParcel.transform.parent,Is.EqualTo(course.firstResident.hand));
                         Assert.That(course.loadedParcel.activeSelf,Is.True);
                         Assert.That(flight.Elapsed,Is.GreaterThan(firstArrival));
+                        Assert.That(flight.FirstTouchdownSpeed, Is.Not.Null, "Retain the first impact through departure.");
                         var departure=course.firstResident.transform.position;
                         Assert.That(Vector3.Distance(departure,pickup),Is.GreaterThan(1.5f));
                         Assert.That(course.firstResident.gameObject.activeSelf,Is.True,"Takeoff is available while the resident is still outside.");
@@ -309,6 +312,11 @@ namespace AirBridge.Tests
                 }
                 Assert.That(flight.State,Is.EqualTo(FlightState.Succeeded),
                     $"{flight.Outcome} at {flight.Body.position}. Waypoint {index}, valley {course.ValleyCleared}, kits {course.DeliveredCount}, contact {flight.DestinationContact}.");
+                Assert.That(flight.FinalTouchdownSpeed, Is.InRange(.01f, flight.maximumLandingImpact));
+                float landingTime = flight.Elapsed;
+                yield return null;
+                float landingBattery = course.Telemetry.Battery;
+                Assert.That(GameObject.Find("Delivery result"), Is.Null, "Wait for the second witnessed receipt.");
                 Assert.That(course.ValleyCleared,Is.True,"The normal route must clear the low corridor.");
                 Assert.That(sawFlockOverTrack && sawWireBypass, Is.True,
                     $"Flock crossed over the road: {sawFlockOverTrack}. Right-side gate appeared: {sawWireBypass}.");
@@ -355,12 +363,186 @@ namespace AirBridge.Tests
                     MountainCourse.Plan(course.firstInterior.position)),Is.LessThan(.13f));
                 Assert.That(course.resident.gameObject.activeSelf,Is.False);
                 Assert.That(scenario.LoadedCount,Is.Zero);
+                Assert.That(flight.Elapsed, Is.EqualTo(landingTime), "Exclude the final receipt from mission time.");
+                Assert.That(course.Telemetry.Battery, Is.EqualTo(landingBattery), "Freeze battery at the final landing.");
+                Assert.That(landingBattery, Is.GreaterThan(0).And.LessThan(1));
+                yield return new WaitForSecondsRealtime(.15f);
+                Transform result = GameObject.Find("Delivery result").transform;
+                int seconds = Mathf.FloorToInt(landingTime);
+                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2 / 2"));
+                Assert.That(Label(result, "Mission time/Mission time value"), Is.EqualTo($"{seconds / 60}:{seconds % 60:00}"));
+                Assert.That(Label(result, "Mission time interval"), Is.EqualTo("Arm to final stable landing"));
+                Assert.That(Label(result, "Final battery/Final battery value"), Is.EqualTo($"{Mathf.RoundToInt(landingBattery * 100)}%"));
+                Assert.That(Label(result, "First touchdown speed/First touchdown speed value"), Is.EqualTo($"{flight.FirstTouchdownSpeed:0.00} m/s"));
+                Assert.That(Label(result, "Final touchdown speed/Final touchdown speed value"), Is.EqualTo($"{flight.FinalTouchdownSpeed:0.00} m/s"));
+                AssertResultFits(result);
+                var presentation = Object.FindFirstObjectByType<FlightQuestPresentation>();
+                presentation.ConfigureForPlatform(true);
+                yield return null;
+                Assert.That(result.IsChildOf(presentation.questCamera.transform), Is.True);
+                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2 / 2"));
+                AssertResultFits(result, presentation.questCamera);
+                presentation.ConfigureForPlatform(false);
                 Time.timeScale=1;
                 yield return ReplayWithX();
                 Assert.That(course.resident.gameObject.activeSelf,Is.True);
                 Assert.That(course.Searching || course.loadedParcel.activeSelf,Is.False);
+                yield return new WaitForSecondsRealtime(.15f);
+                AssertResultReset();
             }
             finally {Time.timeScale=oldScale;}
+        }
+
+        private static string Label(Transform panel, string path) => panel.Find(path).GetComponent<UnityEngine.UI.Text>().text;
+
+        private static void AssertResultFits(Transform panel, Camera eye = null)
+        {
+            var corners = new Vector3[4];
+            foreach (var label in panel.GetComponentsInChildren<UnityEngine.UI.Text>())
+            {
+                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), label.name);
+                if (!eye) continue;
+                label.rectTransform.GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    Vector3 viewport = eye.WorldToViewportPoint(corner);
+                    Assert.That(viewport.z, Is.GreaterThan(0));
+                    Assert.That(viewport.x, Is.InRange(.15f, .85f), label.name);
+                    Assert.That(viewport.y, Is.InRange(.15f, .85f), label.name);
+                }
+            }
+        }
+
+        private static void AssertFailureResult(string cause, string action, Camera eye = null)
+        {
+            var result = GameObject.Find("Flight failure result");
+            Assert.That(result, Is.Not.Null);
+            Assert.That(Label(result.transform, "Failure cause"), Is.EqualTo(cause));
+            Assert.That(Label(result.transform, "Failure action"), Is.EqualTo(action));
+            Assert.That(GameObject.Find("Delivery result"), Is.Null);
+            AssertResultFits(result.transform, eye);
+        }
+
+        private void AssertResultReset()
+        {
+            Assert.That(GameObject.Find("Flight failure result"), Is.Null);
+            Assert.That(GameObject.Find("Delivery result"), Is.Null);
+            Assert.That(flight.FirstTouchdownSpeed, Is.Null);
+            Assert.That(flight.FinalTouchdownSpeed, Is.Null);
+            Assert.That(flight.Elapsed, Is.Zero);
+            Assert.That(course.Telemetry.Battery, Is.EqualTo(1f));
+            Assert.That(course.DeliveredCount, Is.Zero);
+        }
+
+        private IEnumerator TapDesktopRetry()
+        {
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var routing = settings.editorInputBehaviorInPlayMode;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return new WaitUntil(() => scenario.Phase == RescuePhase.PilotBriefing,
+                    System.TimeSpan.FromSeconds(4), () => Assert.Fail("Desktop R did not retry."));
+                yield return new WaitForSecondsRealtime(.15f);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = routing;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator QuestRightARetryClearsAnAcceptedTouchdown()
+        {
+            yield return Dispatch();
+            var view = Object.FindFirstObjectByType<FlightQuestPresentation>();
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var routing = settings.editorInputBehaviorInPlayMode;
+            const string layout = "AirBridgeResultRetry";
+            float limit = flight.timeLimitSeconds;
+            bool controllerEnabled = flight.controller.enabled;
+            bool gravity = flight.Body.useGravity;
+            InputDevice right = null;
+            try
+            {
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.RegisterLayout(@"{""name"":""AirBridgeResultRetry"",""extend"":""XRController"",
+                    ""controls"":[{""name"":""primaryButton"",""layout"":""Button""}]}");
+                right = InputSystem.AddDevice(layout);
+                InputSystem.SetDeviceUsage(right, CommonUsages.RightHand);
+                view.ConfigureForPlatform(true);
+
+                // Feed a controlled slow approach through the actual contact and stability checks.
+                flight.controller.enabled = false;
+                flight.Body.useGravity = false;
+                Place(course.valleyCheckpoint - 6f * Vector3.forward, Vector3.zero);
+                yield return null;
+                Place(course.valleyCheckpoint + 3f * Vector3.forward, Vector3.zero);
+                yield return null;
+                Assert.That(course.ValleyCleared, Is.True);
+                Place(flight.destination.position + .65f * Vector3.up, .5f * Vector3.down);
+                yield return new WaitUntil(() => flight.State == FlightState.ParkedForDelivery,
+                    System.TimeSpan.FromSeconds(24), () => Assert.Fail($"The first touchdown was not accepted: {flight.Outcome}."));
+                Assert.That(flight.FirstTouchdownSpeed, Is.InRange(.1f, flight.maximumLandingImpact));
+
+                flight.timeLimitSeconds = flight.Elapsed + .15f;
+                yield return new WaitUntil(() => flight.State == FlightState.Failed,
+                    System.TimeSpan.FromSeconds(8), () => Assert.Fail("The deadline did not end the parked sortie."));
+                flight.timeLimitSeconds = limit;
+                yield return new WaitForSecondsRealtime(.2f);
+                AssertFailureResult("Delivery time expired", "Follow the route early and watch the timer.", view.questCamera);
+                Assert.That(GameObject.Find("Mission input").transform.Find("Key").GetComponent<UnityEngine.UI.Text>().text,
+                    Is.EqualTo("A"));
+                var primary = (ButtonControl)right["primaryButton"];
+                PressA(true);
+                yield return new WaitUntil(() => primary.isPressed, System.TimeSpan.FromSeconds(5),
+                    () => Assert.Fail("The simulated right A press did not arrive."));
+                PressA(false);
+                yield return new WaitUntil(() => scenario.Phase == RescuePhase.PilotBriefing,
+                    System.TimeSpan.FromSeconds(5), () => Assert.Fail("Right A did not retry the sortie."));
+                yield return new WaitForSecondsRealtime(.2f);
+                Assert.That(scenario.LoadedCount, Is.EqualTo(2));
+                AssertResultReset();
+            }
+            finally
+            {
+                if (right != null) InputSystem.RemoveDevice(right);
+                InputSystem.RemoveLayout(layout);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = routing;
+                flight.timeLimitSeconds = limit;
+                flight.controller.enabled = controllerEnabled;
+                flight.Body.useGravity = gravity;
+                view.ConfigureForPlatform(false);
+            }
+
+            void PressA(bool down)
+            {
+                using (StateEvent.From(right, out var state))
+                {
+                    ((ButtonControl)right["primaryButton"]).WriteValueIntoEvent(down ? 1f : 0f, state);
+                    InputSystem.QueueEvent(state);
+                }
+            }
+
+            void Place(Vector3 position, Vector3 velocity)
+            {
+                flight.Body.position = flight.transform.position = position;
+                flight.Body.rotation = flight.transform.rotation = Quaternion.identity;
+                flight.Body.linearVelocity = velocity;
+                flight.Body.angularVelocity = Vector3.zero;
+                Physics.SyncTransforms();
+            }
         }
 
         private IEnumerator TakeOffWithE()
@@ -577,10 +759,11 @@ namespace AirBridge.Tests
             yield return new WaitUntil(() => flight.State==FlightState.Failed, System.TimeSpan.FromSeconds(3),
                 () => Assert.Fail("The mission deadline did not end the sortie."));
             Assert.That(flight.Outcome,Does.Contain("time expired"));
-            Assert.That(scenario.ResetFlight(),Is.True);
+            yield return new WaitForSecondsRealtime(.15f);
+            AssertFailureResult("Delivery time expired", "Follow the route early and watch the timer.");
+            yield return TapDesktopRetry();
             Assert.That(scenario.LoadedCount,Is.EqualTo(2));
-            Assert.That(flight.Elapsed,Is.Zero);
-            Assert.That(course.Telemetry.Battery,Is.EqualTo(1f));
+            AssertResultReset();
         }
 
         [UnityTest]
@@ -717,6 +900,7 @@ namespace AirBridge.Tests
             yield return new WaitForSeconds(.18f);
             Assert.That(flight.State,Is.EqualTo(FlightState.Failed));
             Assert.That(flight.Outcome,Does.Contain("Bird strike"));
+            AssertFailureResult("Bird strike", "Cross below the flock through the low gate.");
             Assert.That(flight.controller.Running,Is.False);
             float startY=flight.Body.position.y;
             yield return new WaitForSeconds(.55f);
@@ -725,7 +909,9 @@ namespace AirBridge.Tests
             var cable=Object.FindFirstObjectByType<PowerLineHazard>().GetComponentsInChildren<BoxCollider>();
             Vector3 wireMid=System.Array.FindLast(cable,c=>c.isTrigger).bounds.center;
             MoveTo(wireMid,Vector3.zero);yield return new WaitForSeconds(.18f);
-            Assert.That(flight.Outcome,Does.Contain("Power line"));Retry();
+            Assert.That(flight.Outcome,Does.Contain("Power line"));
+            AssertFailureResult("Power line encounter", "Use the bypass to the right of the towers.");
+            Retry();
             // Command the same unassisted full descent available on Q or the right stick.
             flight.GetComponent<FlightInput>().enabled=false;
             MoveTo(flight.destination.position+Vector3.up*7,Vector3.zero);
@@ -737,7 +923,10 @@ namespace AirBridge.Tests
                 yield return new WaitForFixedUpdate();
             }
             Assert.That(fastest,Is.GreaterThan(flight.maximumLandingImpact),"Full descent must reach an unsafe impact speed.");
-            Assert.That(flight.Outcome,Does.Contain("Hard landing"));Retry();
+            Assert.That(flight.Outcome,Does.Contain("Hard landing"));
+            yield return new WaitForSecondsRealtime(.15f);
+            AssertFailureResult("Touchdown speed exceeded the limit", "Brake and descend in precision mode.");
+            Retry();
             flight.GetComponent<FlightInput>().enabled=false;
             MoveTo(new Vector3(-52,71,-72),Vector3.zero);
             var entry=flight.Body.position;

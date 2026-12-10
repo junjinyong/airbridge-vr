@@ -63,6 +63,7 @@ namespace AirBridge.Mission
         public bool ReturningToValley { get; private set; }
         public bool ApproachingValley { get; private set; }
         private Vector3 previousValleyPosition;
+        private float telemetryElapsed;
         private bool valleyAnnounced;
         public bool Guiding => guidance.enabled;
         public float RainIntensity { get; private set; }
@@ -205,6 +206,7 @@ namespace AirBridge.Mission
         {
             Radio?.Clear();
             Telemetry.Reset(flight.launch.position);
+            telemetryElapsed = 0f;
             FlockWarningActive = WireWarningActive = false;
             ValleyCleared = !valleyMarker;
             flight.LandingCleared = ValleyCleared;
@@ -337,6 +339,12 @@ namespace AirBridge.Mission
         private void Update()
         {
             if (arc && arc.enabled && Time.time >= arcUntil) arc.enabled = false;
+            if (flight.State is (FlightState.Flying or FlightState.ParkedForDelivery or FlightState.Succeeded)
+                && flight.Elapsed > telemetryElapsed)
+            {
+                Telemetry.Sample(flight, flight.Elapsed - telemetryElapsed);
+                telemetryElapsed = flight.Elapsed;
+            }
             if (flight.State == FlightState.Failed && (ReleasingKit || scenario.Phase == RescuePhase.WitnessFirstCollection))
             {
                 ReleasingKit = false;
@@ -347,9 +355,7 @@ namespace AirBridge.Mission
             if (ReleasingKit) AdvanceFirstRelease();
             if (firstReturning) AdvanceFirstReturn();
             if (activeReceiver) { AdvanceCollection(); return; }
-            if (flight.State == FlightState.ParkedForDelivery || flight.State == FlightState.Flying)
-                Telemetry.Sample(flight, Time.deltaTime);
-            if (flight.State == FlightState.Failed && !arcPlayed && flight.Outcome.StartsWith("Power line")) PlayArc();
+            if (flight.State == FlightState.Failed && !arcPlayed && flight.FailureCause == FlightFailureCause.PowerLine) PlayArc();
             if (flight.State == FlightState.Failed && Radio && Radio.Caption != null) Radio.Stop();
             if (flight.State != FlightState.Flying)
             {
@@ -395,7 +401,7 @@ namespace AirBridge.Mission
                 float warn = WireWarningActive ? 60f : 50f;
                 WireWarningActive = distanceSquared < warn*warn;
                 if (distanceSquared < 2.25f*2.25f)
-                    flight.Fail("Power line proximity. Arc fault; pass right of the crossing.");
+                    flight.Fail(FlightFailureCause.PowerLine, "Power line proximity. Arc fault; pass right of the crossing.");
             }
         }
 
@@ -484,7 +490,7 @@ namespace AirBridge.Mission
             if (nearestStrike <= 1f)
             {
                 flight.Body.AddRelativeTorque(new Vector3(1.1f,.35f,-1.4f),ForceMode.VelocityChange);
-                flight.Fail("Bird strike. Cross below the flock.");
+                flight.Fail(FlightFailureCause.BirdStrike, "Bird strike. Cross below the flock.");
             }
             else if (nearestStrike < 1.25f * 1.25f)
                 flight.Body.AddRelativeTorque(new Vector3(.7f, 0f, Mathf.Sin(elapsed*36f)*2f), ForceMode.Acceleration);

@@ -62,6 +62,8 @@ Village entry latches visual search until retry or replay. `FlightMission` valid
 
 `MountainRadio` plays prebuilt dialogue from the exhibition order and stores one answered clue per stage. The radio and keyboard actions enter the same state machine. `MountainTelemetry` samples simulated sky and station visibility at 2 Hz and supplies the chart with either a sampled fix, an estimate or an unavailable state. Neither component requires a service or head tracking in the desktop path.
 
+`MountainHud` presents the same debrief on the desktop canvas and Quest eye-mounted canvas. It takes the recorded failure cause and accepted touchdown speeds from `FlightMission`, charge at the last timed sample from `MountainTelemetry` and the witnessed count from `MountainCourse`. The touchdown value is the relative collision speed at contact, before the stability hold. The timer and charge stop on the final stable landing, then the final receipt reveals the metrics. The course resets charge and the flight resets the contact measurements on retry.
+
 ## Part 2 physical flight
 
 `Part2Flight` uses the Inje map assets and streaming, one Rigidbody/box collider and one `QuadcopterPid`. The Innerscene visual is separate from control. Standalone flight has a fixed AED cargo label. `RescuePractice` sets the selected cargo and chooses one of three Inje landing colliders. Solgae binds its own kit and receiving yard.
