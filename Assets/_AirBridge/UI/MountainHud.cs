@@ -19,6 +19,8 @@ namespace AirBridge.UI
         private Text modeLabel, firstCaption, firstValue, heightValue, timeValue;
         private RectTransform dispatch, map, instruments, weather, rateTape, windArrow, context;
         private RectTransform flightClock, success;
+        private RectTransform supplyCard;
+        private Text supplyName, supplyPurpose;
         private RectTransform hazardCanvas;
         private MountainHazardFrame flockFrame, wireFrame;
         private Text successDetail, telemetry;
@@ -144,6 +146,10 @@ namespace AirBridge.UI
             context=Panel(canvas,"Interaction",new Vector2(.5f,.5f),-147,-36,294,32,Dark);
             keyPrompt=Text(context,"Interaction target",4,-2,286,27,17,White,true);
             keyPrompt.alignment=TextAnchor.MiddleCenter;
+            supplyCard=Panel(canvas,"Supply card",screenCenter,-188,-30,376,54,Dark);
+            supplyName=Text(supplyCard,"Supply name",8,-2,360,25,18,Mint,true);
+            supplyPurpose=Text(supplyCard,"Supply purpose",8,-27,360,23,16,White);
+            supplyName.alignment=supplyPurpose.alignment=TextAnchor.MiddleCenter;
             reticle=Rect(canvas,"Desktop reticle",new Vector2(.5f,.5f),0,0,0,0);
             var outline=new Color32(12,17,20,245);
             Line(reticle,"Horizontal outline",-16,4,32,8,outline);
@@ -199,6 +205,7 @@ namespace AirBridge.UI
                 RescuePhase.OperatorBriefing=>"Mission briefing",
                 RescuePhase.AnswerPhone=>"Answer 119 dispatch",
                 RescuePhase.ListenToReport=>"Incoming order",
+                RescuePhase.CollectSupply when mission.ChoosingFirstSupply=>"Select supplies for delivery 01",
                 RescuePhase.CollectSupply=>$"Select the {mission.SupplyLabel}",
                 RescuePhase.LoadSupply=>"Load the aircraft",
                 RescuePhase.ReadyToFly=>"Take the pilot seat",
@@ -238,7 +245,15 @@ namespace AirBridge.UI
             dispatch.gameObject.SetActive(!string.IsNullOrEmpty(caption));
             if (caption!=null) message.text=caption;
             var prompt=player.TargetPrompt;
-            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing && !string.IsNullOrEmpty(prompt));
+            bool inspectingSupply=phase==RescuePhase.CollectSupply && !string.IsNullOrEmpty(player.TargetSupplyPurpose);
+            supplyCard.gameObject.SetActive(inspectingSupply);
+            if (inspectingSupply)
+            {
+                supplyName.text=prompt;
+                supplyPurpose.text=player.TargetSupplyPurpose;
+            }
+            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing &&
+                !inspectingSupply && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
             reticle.gameObject.SetActive(!presentation.IsQuest && !air && !observing && phase is not
                 (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));

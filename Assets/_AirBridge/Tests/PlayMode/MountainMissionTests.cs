@@ -30,6 +30,114 @@ namespace AirBridge.Tests
             Assert.That(flight.landingRadius,Is.EqualTo(9.75f));
         }
 
+        [UnityTest]
+        public IEnumerator DesktopDispatchGuidesLoadingAndExplainsWrongChoice()
+        {
+            var player = Object.FindFirstObjectByType<GroundRescuePlayer>();
+            var hud = Object.FindFirstObjectByType<FlightQuestPresentation>().hud.transform;
+            var phone = GameObject.Find("Dispatch phone").transform;
+            var callLamp = GameObject.Find("Incoming call indicator").transform.Find("Lit lens").gameObject;
+            var shelfLamp = GameObject.Find("Supply shelf work light").transform.Find("Lit lens").gameObject;
+            var objective = hud.Find("Mission/Objective").GetComponent<UnityEngine.UI.Text>();
+            var card = hud.Find("Supply card").gameObject;
+            Assert.That(callLamp.activeSelf || shelfLamp.activeSelf, Is.False);
+
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var routing = settings.editorInputBehaviorInPlayMode;
+            var cursor = Cursor.lockState;
+            Mouse mouse = null;
+            try
+            {
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                mouse = InputSystem.AddDevice<Mouse>();
+                scenario.BeginExercise();
+                yield return new WaitUntil(() => callLamp.activeSelf, System.TimeSpan.FromSeconds(12),
+                    () => Assert.Fail("The incoming call did not light the phone indicator."));
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.AnswerPhone));
+                Assert.That(shelfLamp.activeSelf, Is.False);
+
+                yield return AimAndClick(phone, phone.position, Vector3.forward);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ListenToReport));
+                Assert.That(callLamp.activeSelf || shelfLamp.activeSelf, Is.False);
+                Assert.That(scenario.ReportSubtitle, Does.Contain("shivering").And.Not.Contain("blanket"));
+                var clip = phone.GetComponent<AudioSource>().clip;
+                Assert.That(clip.name, Is.EqualTo("dispatch-mountain"));
+                Assert.That(clip.length, Is.GreaterThan(0f));
+
+                yield return new WaitUntil(() => shelfLamp.activeSelf, System.TimeSpan.FromSeconds(35),
+                    () => Assert.Fail("The supply shelf did not light after the order."));
+                yield return new WaitForSecondsRealtime(.11f);
+                Assert.That(objective.text, Is.EqualTo("Select supplies for delivery 01"));
+
+                var medicine = GameObject.Find("Sealed medicine kit").transform;
+                var blanket = GameObject.Find("Thermal blanket").transform;
+                yield return AimAndClick(medicine, TargetCenter(medicine), Vector3.back, "Sealed kit assigned by dispatch.");
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.CollectSupply));
+                Assert.That(scenario.LoadedCount, Is.Zero);
+                Assert.That(scenario.Feedback, Does.Contain("stay warm").And.Not.Contain("blanket"));
+                Assert.That(medicine.gameObject.activeSelf && shelfLamp.activeSelf, Is.True);
+
+                yield return AimAndClick(blanket, TargetCenter(blanket), Vector3.back, "Helps prevent heat loss.");
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.LoadSupply));
+                Assert.That(card.activeSelf || shelfLamp.activeSelf, Is.False);
+                yield return AimAndClick(flight.transform, TargetCenter(flight.transform), Vector3.forward);
+                Assert.That(scenario.LoadedCount, Is.EqualTo(1));
+                Assert.That(shelfLamp.activeSelf, Is.True);
+                Assert.That(objective.text, Is.EqualTo("Select the sealed medicine kit"));
+
+                yield return AimAndClick(medicine, TargetCenter(medicine), Vector3.back, "Sealed kit assigned by dispatch.");
+                yield return AimAndClick(flight.transform, TargetCenter(flight.transform), Vector3.forward);
+                Assert.That(scenario.LoadedCount, Is.EqualTo(2));
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ReadyToFly));
+                Assert.That(shelfLamp.activeSelf, Is.False);
+                var monitor = GameObject.Find("Pilot monitor").transform;
+                Assert.That(monitor.Find("Link header/Call sign").GetComponent<UnityEngine.UI.Text>().text,
+                    Does.Contain("CARGO LOADED"));
+
+                var console = GameObject.Find("Console display").transform;
+                yield return AimAndClick(console, TargetCenter(console), -scenario.PilotStation.forward);
+                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.PilotBriefing));
+                Assert.That(flight.State, Is.EqualTo(FlightState.Ready));
+            }
+            finally
+            {
+                if (mouse != null) InputSystem.RemoveDevice(mouse);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = routing;
+                Cursor.lockState = cursor;
+            }
+
+            static Vector3 TargetCenter(Transform item) => item.GetComponentInChildren<Collider>().bounds.center;
+
+            IEnumerator AimAndClick(Transform target, Vector3 point, Vector3 outward, string purpose = null)
+            {
+                Vector3 position = point + outward * 1.25f;
+                position.y = flight.heightfield.Sample(position.x, position.z) + .17f;
+                Vector3 direction = point - position;
+                float yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+                player.Enter(position, yaw, point);
+                yield return new WaitForSecondsRealtime(.13f);
+                Assert.That(player.TargetPrompt, Is.Not.Null, $"The PC reticle should reach {target.name}.");
+                if (purpose != null)
+                {
+                    Assert.That(card.activeSelf && OutlineVisible(target), Is.True);
+                    Assert.That(card.transform.Find("Supply purpose").GetComponent<UnityEngine.UI.Text>().text, Is.EqualTo(purpose));
+                }
+                if (Application.isBatchMode)
+                    scenario.Interact(target);
+                else
+                {
+                    Cursor.lockState = CursorLockMode.Locked;
+                    InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                    yield return null;
+                    InputSystem.QueueStateEvent(mouse, new MouseState());
+                }
+                yield return new WaitForSecondsRealtime(.13f);
+            }
+        }
+
         private IEnumerator PrepareBriefing()
         {
             scenario.BeginExercise();
@@ -1477,9 +1585,21 @@ namespace AirBridge.Tests
                 AimAtKit(blanket);yield return null;yield return null;
                 Assert.That(OutlineVisible(blanket),Is.True);
                 Assert.That(OutlineVisible(parcel),Is.False);
+                var card = views.hud.transform.Find("Supply card");
+                yield return new WaitForSecondsRealtime(.11f);
+                Assert.That(card.gameObject.activeSelf, Is.True);
+                Assert.That(card.Find("Supply purpose").GetComponent<UnityEngine.UI.Text>().text,
+                    Is.EqualTo("Helps prevent heat loss."));
                 AimAtKit(parcel);yield return null;yield return null;
                 Assert.That(OutlineVisible(blanket),Is.False);
                 Assert.That(OutlineVisible(parcel),Is.True,"Selectable kits all get the same cue.");
+                yield return new WaitForSecondsRealtime(.11f);
+                Assert.That(card.Find("Supply purpose").GetComponent<UnityEngine.UI.Text>().text,
+                    Is.EqualTo("Sealed kit assigned by dispatch."));
+                Set("isTracked",0f);
+                yield return new WaitForSecondsRealtime(.13f);
+                Assert.That(card.gameObject.activeSelf, Is.False,"An untracked pointer cannot keep a supply card open.");
+                Set("isTracked",1f);
                 scenario.StartScenario();
                 yield return null; yield return null;
                 Assert.That(receiver.activeSelf,Is.False);

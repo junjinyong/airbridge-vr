@@ -43,6 +43,7 @@ Preserve original reference materials. Mark proposed requirements explicitly unt
 - Prefer the existing Editor. Separate batch execution needs a saved/closed project or suitable isolated copy; never bypass the same-project lock or discard work. `unity command` targets a live Editor; Editor `-batchmode`/`-executeMethod` starts another process. Repeated closing/reopening is not the normal loop.
 - At handoff state the open scene, saved/Play state, controls, expected behavior, and next actor. The user may then explore/edit independently; the agent does not monitor or operate the Editor between requests.
 - Before handing over a demo, close validation-only windows and stop their agent-started processes, including extra Editors, standalone Players, and capture or preview tools. Verify that only the requested demo and viewing surfaces are left open from the task. Preserve the user's windows and unsaved work. Leave a standalone PC Player open only when the user requests a PC demo.
+- Hand over PC demos fullscreen by default. If fullscreen is unavailable, use a 1920 × 1080 game window. Verify the actual window mode before handoff and follow the [PC demo launch procedure](docs/project/development.md#pc-데모-실행).
 
 ## Unity implementation and verification
 
