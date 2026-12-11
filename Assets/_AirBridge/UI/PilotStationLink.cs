@@ -14,7 +14,7 @@ namespace AirBridge.UI
         private FlightQuestPresentation presentation;
         private Camera feed;
         private RawImage picture;
-        private Text callsign, prompt;
+        private Text callsign, prompt, flightControls;
         private Text introductoryMessage;
         private RenderTexture video;
         private Image shutter;
@@ -51,7 +51,9 @@ namespace AirBridge.UI
             introductoryMessage = PilotUi.Text(rect,"Centre briefing",23,-83,658,202,33,PilotUi.White);
             introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae while the ambulance is on its way.\nStart at the dispatch phone.";
             var footer = PilotUi.Panel(rect,"Link prompt",PilotUi.TopLeft,0,-330,704,66,PilotUi.Dark);
-            prompt = PilotUi.Text(footer,"Arm control",20,-3,667,58,29,PilotUi.White,true);
+            prompt = PilotUi.Text(footer,"Arm control",20,-2,667,35,27,PilotUi.White,true);
+            flightControls = PilotUi.Text(footer,"Departure controls",20,-36,667,25,21,PilotUi.Muted);
+            flightControls.gameObject.SetActive(false);
             prompt.text = "PILOT STATION";
             var cameraObject = new GameObject("Station video camera",typeof(Camera));
             cameraObject.transform.SetParent(station,false);
@@ -103,7 +105,14 @@ namespace AirBridge.UI
             bool preview = mission.Phase == RescuePhase.PilotBriefing || mission.Phase == RescuePhase.ReadyToFly;
             if (feed.enabled != preview) SetPreview(preview);
             bool briefing = mission.Phase == RescuePhase.ChooseExercise;
+            bool readyToBoard = mission.Phase == RescuePhase.ReadyToFly;
+            bool pilotBriefing = mission.Phase == RescuePhase.PilotBriefing;
+            callsign.color = readyToBoard ? PilotUi.Amber : PilotUi.Mint;
             introductoryMessage.gameObject.SetActive(briefing);
+            flightControls.gameObject.SetActive(pilotBriefing);
+            if (pilotBriefing) flightControls.text = presentation.IsQuest
+                ? "Right stick up to lift   ·   Right grip to brake"
+                : "E to lift   ·   Space to brake";
             if (!preview)
             {
                 callsign.text=briefing ? "AIRBRIDGE 119    /    SHIFT BRIEFING" : "AIRBRIDGE    /    CAMERA STANDBY";
@@ -112,9 +121,10 @@ namespace AirBridge.UI
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
-            prompt.text = mission.Phase == RescuePhase.PilotBriefing
-                ? (presentation.IsQuest ? "X    /    CONNECT" : "ENTER    /    CONNECT")
-                : "SELECT THE PILOT STATION";
+            callsign.text = readyToBoard ? "CARGO LOADED    /    AIRCRAFT READY" : "CAM 01    /    LIVE DOWNLINK";
+            prompt.text = pilotBriefing
+                ? (presentation.IsQuest ? "X    /    ARM AIRCRAFT" : "ENTER    /    ARM AIRCRAFT")
+                : "TAKE THE PILOT SEAT";
         }
 
         private void SetPreview(bool on)
@@ -126,7 +136,6 @@ namespace AirBridge.UI
                 feed.targetTexture = video;
                 picture.texture = video;
                 picture.color = Color.white;
-                callsign.text = "CAM 01    /    LIVE DOWNLINK";
             }
             else
             {
@@ -134,8 +143,6 @@ namespace AirBridge.UI
                 picture.texture = null;
                 feed.targetTexture = null;
                 if (video) { video.Release(); Destroy(video); video=null; }
-                callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
-                prompt.text = "PILOT STATION";
             }
             feed.enabled = on;
         }

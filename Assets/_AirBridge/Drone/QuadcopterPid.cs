@@ -18,6 +18,7 @@ public sealed class QuadcopterPid : MonoBehaviour
     public float maximumTilt = 25f;
     public float maximumRotorForce = 12f;
     public float[] RotorForces { get; } = new float[4];
+    private float payloadMass;
     private void Awake() { ResetController(); }
     private void FixedUpdate() { if (Running) Step(Time.fixedDeltaTime); }
 
@@ -126,7 +127,6 @@ public sealed class QuadcopterPid : MonoBehaviour
 	private float integral5;
 	private float derivative5;
 	private float output5;
-	private float bias5;
 
 	private float error_prior6; // PID 
 	private float integral_prior6;
@@ -192,7 +192,6 @@ public sealed class QuadcopterPid : MonoBehaviour
 		bias2=0;
 		bias3=0;
 		bias4=0;
-		bias5=rb.mass*Physics.gravity.magnitude/4f;
 		bias6=0;
 		last_time=Time.fixedTime-0.02;
         error_prior1=error_prior2=error_prior3=error_prior4=error_prior5=error_prior6=0;
@@ -203,11 +202,24 @@ public sealed class QuadcopterPid : MonoBehaviour
 
     public void ClearClimbIntegral() => integral_prior5 = 0;
 
+    public void SetPayloadMass(float dryMass, float cargoMass)
+    {
+        payloadMass = cargoMass;
+        float mass = dryMass + cargoMass;
+        if (Mathf.Approximately(rb.mass, mass)) return;
+        rb.mass = mass;
+        rb.ResetInertiaTensor();
+    }
+
     public void Step(float deltaTime)
     {	
         desired_value1=-Command.z*horizontalSpeed*horizontalSpeed;
         desired_value2=-Command.x*horizontalSpeed*horizontalSpeed;
-        desired_value5=Command.y*climbSpeed;
+        float climbTarget=Command.y*climbSpeed;
+        bool buildingClimb=payloadMass>0f && climbTarget>0f && climbTarget>desired_value5 && rb.linearVelocity.y>=0f;
+        desired_value5=buildingClimb
+            ? Mathf.Lerp(desired_value5,climbTarget,1f-Mathf.Exp(-deltaTime/(.45f*payloadMass)))
+            : climbTarget;
         desired_value6=YawCommand*yawSpeed;
 
     	pr1_w=t.TransformDirection(pr1); // vektorji usmerjenosti osi
@@ -267,8 +279,14 @@ public sealed class QuadcopterPid : MonoBehaviour
 		error_prior2=error2;
 		integral_prior2=integral2;
 
-		desired_value3=Mathf.Clamp(-output1,-maximumTilt,maximumTilt);
-		desired_value4=Mathf.Clamp(-output2,-maximumTilt,maximumTilt);
+		float pitchTarget=Mathf.Clamp(-output1,-maximumTilt,maximumTilt);
+		float rollTarget=Mathf.Clamp(-output2,-maximumTilt,maximumTilt);
+		// Model a heavier load taking longer to build accelerating tilt. Velocity correction
+		// and braking keep the original response, as do the steady-state speed targets.
+		bool accelerating = pitchTarget*Command.z + rollTarget*Command.x > 0f;
+		float attitudeBlend = payloadMass > 0f && accelerating ? 1f-Mathf.Exp(-dt/(.8f*payloadMass)) : 1f;
+		desired_value3=Mathf.Lerp(desired_value3,pitchTarget,attitudeBlend);
+		desired_value4=Mathf.Lerp(desired_value4,rollTarget,attitudeBlend);
 
 		actual_value3=phi_x;
 		error3=desired_value3-actual_value3;
@@ -290,7 +308,9 @@ public sealed class QuadcopterPid : MonoBehaviour
 		error5=desired_value5-actual_value5;
 		integral5=Mathf.Clamp(integral_prior5+error5*dt,-10f,10f);
 		derivative5=(error5-error_prior5)/dt;
-		output5=Kp5*error5+Ki5*integral5+Kd5*derivative5+bias5;
+		// A released kit changes mass without changing the pilot's speed target.
+		float hoverForce=rb.mass*Physics.gravity.magnitude/4f;
+		output5=Kp5*error5+Ki5*integral5+Kd5*derivative5+hoverForce;
 		error_prior5=error5;
 		integral_prior5=integral5;
 

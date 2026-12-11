@@ -4,7 +4,7 @@
 
 AirBridge is a four-person Unity/C# VR educational project for SNU's Introduction to VR/AR and Practice (001), Fall 2026, targeting Meta Quest 3 / Android with URP. The proposal covers emergency supply selection, payload/battery effects, control-station drone operation, delivery/handover, and reviewed first-aid guidance. Current demos implement only a subset; consult status before claiming features are complete.
 
-Build toward the full mission through small playable milestones. The fixed Rescue Mission follows a 119 order, loading, a mountain flight, visual search and two witnessed receipts. RescuePractice retains the selectable on-foot exercises. The standalone Part 2 demo remains available for flight iteration. Part 1 ends at the control-station handoff. Part 3 begins at the final arrival. Read the indexed plan before changing these boundaries and the scenario guide before changing content. Preserve the PC baseline and shared PC/Quest logic. Load-dependent flight, battery depletion behavior and reviewed first-aid guidance remain planned. Course materials govern academic deliverables and deadlines. Keep changes modular and focused on the team’s current milestone.
+Build toward the full mission through small playable milestones. The fixed Rescue Mission follows a 119 order, loading, a mountain flight, visual search and two witnessed receipts. RescuePractice retains the selectable on-foot exercises. The standalone Part 2 demo remains available for flight iteration. Part 1 ends at the control-station handoff. Part 3 begins at the final arrival. Read the indexed plan before changing these boundaries and the scenario guide before changing content. Preserve the PC baseline and shared PC/Quest logic. Solgae models the handling effects of its two fixed kits. Load-dependent power consumption, battery depletion behavior and reviewed first-aid guidance remain planned. Course materials govern academic deliverables and deadlines. Keep changes modular and focused on the team’s current milestone.
 
 ## Sources and required reading
 
@@ -43,6 +43,7 @@ Preserve original reference materials. Mark proposed requirements explicitly unt
 - Prefer the existing Editor. Separate batch execution needs a saved/closed project or suitable isolated copy; never bypass the same-project lock or discard work. `unity command` targets a live Editor; Editor `-batchmode`/`-executeMethod` starts another process. Repeated closing/reopening is not the normal loop.
 - At handoff state the open scene, saved/Play state, controls, expected behavior, and next actor. The user may then explore/edit independently; the agent does not monitor or operate the Editor between requests.
 - Before handing over a demo, close validation-only windows and stop their agent-started processes, including extra Editors, standalone Players, and capture or preview tools. Verify that only the requested demo and viewing surfaces are left open from the task. Preserve the user's windows and unsaved work. Leave a standalone PC Player open only when the user requests a PC demo.
+- Hand over PC demos fullscreen by default. If fullscreen is unavailable, use a 1920 × 1080 game window. Verify the actual window mode before handoff and follow the [PC demo launch procedure](docs/project/development.md#pc-데모-실행).
 
 ## Unity implementation and verification
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AirBridge.Drone;
 using AirBridge.Environment.Geography;
 using UnityEngine;
@@ -5,6 +6,11 @@ using UnityEngine;
 namespace AirBridge.Mission
 {
     public enum FlightState { Ready, Flying, Succeeded, Failed, ParkedForDelivery }
+    internal enum FlightFailureCause
+    {
+        None, Unspecified, BirdStrike, PowerLine, HardLanding, TimeExpired,
+        OutOfBounds, BelowTerrain, AltitudeLimit, Collision, ObstacleCollision
+    }
 
     /// <summary>Physical flight and safe-arrival rules shared by both mission entry points.</summary>
     [DefaultExecutionOrder(-20)]
@@ -27,6 +33,9 @@ namespace AirBridge.Mission
         public float maximumHeight = 150f;
         public FlightState State { get; private set; }
         public string Outcome { get; private set; } = "Ready at hospital";
+        internal FlightFailureCause FailureCause { get; private set; }
+        public float? FirstTouchdownSpeed { get; private set; }
+        public float? FinalTouchdownSpeed { get; private set; }
         public float Elapsed { get; private set; }
         public float LandingProgress { get; private set; }
         public bool DestinationContact { get; private set; }
@@ -48,6 +57,9 @@ namespace AirBridge.Mission
 
         private RigidbodyInterpolation flightInterpolation;
         private bool intermediateDestination;
+        private readonly HashSet<Collider> landingContacts = new();
+        private float? contactSpeed;
+        private float contactTime;
 
         public void Target(Transform point, Collider surface, bool intermediate)
         {
@@ -56,6 +68,7 @@ namespace AirBridge.Mission
             intermediateDestination = intermediate;
             DestinationContact = false;
             LandingProgress = 0;
+            ClearLandingContacts();
         }
 
         public void ContinueSortie(Transform point, Collider surface)
@@ -92,6 +105,9 @@ namespace AirBridge.Mission
             controller.ResetController();
             State=FlightState.Ready;Elapsed=0;LandingProgress=0;DestinationContact=false;
             AwaitingDeparture = false;
+            FailureCause = FlightFailureCause.None;
+            FirstTouchdownSpeed = FinalTouchdownSpeed = null;
+            ClearLandingContacts();
             Outcome="Ready at hospital";
         }
 
@@ -107,29 +123,33 @@ namespace AirBridge.Mission
         {
             if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             Elapsed+=Time.deltaTime;
-            if (TimeLeft <= 0) Fail("Delivery time expired");
+            if (TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
-                Fail("Outside the training area");
+                Fail(FlightFailureCause.OutOfBounds, "Outside the training area");
             else if(transform.position.y<heightfield.Sample(transform.position.x,transform.position.z)-5)
-                Fail("Below the terrain collision surface");
+                Fail(FlightFailureCause.BelowTerrain, "Below the terrain collision surface");
             else if(HeightAboveGround>maximumHeight)
-                Fail("Above the 150 m training ceiling");
+                Fail(FlightFailureCause.AltitudeLimit, "Above the 150 m training ceiling");
             if(State!=FlightState.Flying)return;
             bool stable=LandingCleared && DestinationContact && Distance<=landingRadius && Speed<=landingSpeed
                 && Vector3.Angle(transform.up,Vector3.up)<=15f;
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
+                if (intermediateDestination) FirstTouchdownSpeed = contactSpeed;
+                else FinalTouchdownSpeed = contactSpeed;
                 State=intermediateDestination ? FlightState.ParkedForDelivery : FlightState.Succeeded;
                 Outcome=intermediateDestination ? "Safe landing. Release the first kit." : "Delivery recorded. Climb to take off again.";
                 controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
             }
         }
 
-        public void Fail(string reason)
+        public void Fail(string reason) => Fail(FlightFailureCause.Unspecified, reason);
+
+        internal void Fail(FlightFailureCause cause, string reason)
         {
             if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
-            State=FlightState.Failed;Outcome=reason;LandingProgress=0;
+            State=FlightState.Failed;FailureCause=cause;Outcome=reason;LandingProgress=0;
             AwaitingDeparture = false;
             controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
         }
@@ -137,7 +157,7 @@ namespace AirBridge.Mission
         private void OnTriggerEnter(Collider other)
         {
             if (other.GetComponentInParent<PowerLineHazard>())
-                Fail("Power line contact. Fly around the transmission crossing.");
+                Fail(FlightFailureCause.PowerLine, "Power line contact. Fly around the transmission crossing.");
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -153,17 +173,39 @@ namespace AirBridge.Mission
                     if(Vector3.Dot(contact.normal,Vector3.up)>.45f
                         && (destinationSurface.ClosestPoint(contact.point)-contact.point).sqrMagnitude<=.0025f)
                     {landingSupport=true;break;}
+            if (landingSupport) RecordLandingContact(collision.collider, impact);
             bool groundContact = landingSupport;
             for (int i=0; !groundContact && i<collision.contactCount; i++)
                 groundContact = collision.GetContact(i).normal.y > .6f;
-            if(groundContact && impact>maximumLandingImpact)Fail("Hard landing: use precision descent");
-            else if(impact>crashImpact)Fail("Collision / crash");
+            if(groundContact && impact>maximumLandingImpact)
+                Fail(FlightFailureCause.HardLanding, "Hard landing: use precision descent");
+            else if(impact>crashImpact)Fail(FlightFailureCause.Collision, "Collision / crash");
             else
             {
                 foreach(var contact in collision.contacts)
-                    if(Vector3.Dot(contact.normal,Vector3.up)<0.45f && impact>1f) { Fail("Obstacle collision");break; }
+                    if(Vector3.Dot(contact.normal,Vector3.up)<0.45f && impact>1f)
+                    { Fail(FlightFailureCause.ObstacleCollision, "Obstacle collision");break; }
             }
             if(pad)DestinationContact=true;
+        }
+
+        private void RecordLandingContact(Collider surface, float impact)
+        {
+            float step = Time.fixedTime;
+            if (landingContacts.Count == 0)
+            {
+                contactTime = step;
+                contactSpeed = impact;
+            }
+            // The ground and landing mat can both report the same touchdown in either order.
+            else if (step == contactTime) contactSpeed = Mathf.Max(contactSpeed.GetValueOrDefault(), impact);
+            landingContacts.Add(surface);
+        }
+
+        private void ClearLandingContacts()
+        {
+            landingContacts.Clear();
+            contactSpeed = null;
         }
         private void OnCollisionStay(Collision collision)
         {
@@ -186,6 +228,10 @@ namespace AirBridge.Mission
             Body.WakeUp();
             controller.Running = true;
         }
-        private void OnCollisionExit(Collision collision) { if(collision.collider==destinationSurface)DestinationContact=false; }
+        private void OnCollisionExit(Collision collision)
+        {
+            if (collision.collider == destinationSurface) DestinationContact = false;
+            if (landingContacts.Remove(collision.collider) && landingContacts.Count == 0) contactSpeed = null;
+        }
     }
 }
