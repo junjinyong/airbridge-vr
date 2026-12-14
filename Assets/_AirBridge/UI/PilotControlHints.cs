@@ -55,11 +55,12 @@ namespace AirBridge.UI
             bool complete = phase == RescuePhase.Complete;
             float hold = ground.ResetHoldProgress;
             bool resetCue = failed || ground.ResetHeld;
-            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete);
+            bool retry = flight.Training?.OfferRetry == true;
+            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete || retry);
 
-            bool view = flight.Drill is PadDrill.View or PadDrill.Onboard;
+            bool view = flight.Drill is PadDrill.Onboard or PadDrill.View;
             bool replay = flight.Drill == PadDrill.Replay;
-            bool showTouch = platform.IsQuest && (view || replay || unload || depart || (airbornePhase && resetCue));
+            bool showTouch = platform.IsQuest && (view || retry || replay || unload || depart || (airbornePhase && resetCue));
             transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
             hands.SetFlightCue(showTouch);
 

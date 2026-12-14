@@ -57,6 +57,7 @@ namespace AirBridge.VR
         internal string TargetSupplyPurpose { get; private set; }
         internal bool EditingSettings => preflight?.EditingSettings == true;
         internal Transform PilotEye => Eyes.transform;
+        internal void RecoverTraining() => StationLink.RecoverTraining();
         internal void EndTraining() => StationLink.FinishTraining();
         public bool Connecting => StationLink && StationLink.Linking;
         internal bool ResetHeld => resetPressedAt >= 0f;
@@ -197,7 +198,7 @@ namespace AirBridge.VR
             trackingOffset = Vector3.up * eyeHeight - eye.localPosition;
         }
 
-        public void ResetMissionView(bool tutorial = false) => flightView.ResetMissionView(!tutorial && scenario.Options.ChaseView);
+        public void ResetMissionView(bool tutorial = false) => flightView.ResetMissionView(tutorial || scenario.Options.ChaseView);
 
         internal void ClosePreflight()
         {

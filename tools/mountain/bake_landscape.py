@@ -38,7 +38,7 @@ for crest_z, half_length, rise, bend in [(-164, 67, 15, .20), (73, 61, 23, -.23)
     shoulders = np.clip(1-(side/150)**2, 0, 1)**2
     corridor = np.clip((z+228)/32,0,1)*np.clip((131-z)/27,0,1)
     h += rise*ridge*shoulders*corridor**2*(3-2*corridor)
-for cx,cz,rx,rz,level in [(0,-264,32,30,11),(56,210,89,63,20)]:
+for cx,cz,rx,rz,level in [(0,-287,66,58,11),(56,210,89,63,20)]:
     extent = np.sqrt(((x-cx)/rx)**2+((z-cz)/rz)**2)
     blend = np.clip((extent-1)/.65,0,1)
     h = level+(h-level)*blend**2*(3-2*blend)

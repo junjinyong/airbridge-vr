@@ -75,6 +75,7 @@ namespace AirBridge.VR
             // Look, head tracking and reset stay live throughout a lesson. Never queue a
             // button held over the instructor's last word as the next piloting action.
             var lesson = mission.Training;
+            ReadChaseStick();
             if (lesson?.ControlsLocked == true)
             {
                 keyDirection = 0;
@@ -85,7 +86,7 @@ namespace AirBridge.VR
                 mission.controller.YawCommand = 0;
                 return;
             }
-            if(viewRequested && (!mission.Practicing || lesson.Step is PadDrill.View or PadDrill.Onboard))
+            if(viewRequested && (!mission.Practicing || lesson.FreeView))
             {
                 viewRequested=false;
                 cameraView.ToggleView();
@@ -106,12 +107,16 @@ namespace AirBridge.VR
             if(startRequested)
             {
                 startRequested=false;
+                if (mission.Practicing && lesson.OfferRetry)
+                {
+                    lesson.Retry();
+                    return;
+                }
                 if (rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
                 mission.BeginFlight();
             }
             ReadRadio();
             if (!cameraView.UsesHeadTracking) ReadDesktopLook();
-            ReadChaseStick();
             bool braking=brake.IsPressed();
             float lift=braking || stickReserved ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
@@ -119,10 +124,8 @@ namespace AirBridge.VR
             if (mission.AwaitingLift)
                 mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
             mission.ResumeAfterDelivery(lift);
-            if (mission.CanPilot && Precision && lift < 0f) lift = mission.PrecisionDescent(lift);
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand = ReadTurn() * scale;
-            if (mission.Practicing) lesson.GuideInput(mission.controller.Command,mission.controller.YawCommand);
         }
 
         private void ReadChaseStick()

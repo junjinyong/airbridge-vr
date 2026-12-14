@@ -263,6 +263,13 @@ public sealed class QuadcopterPid : MonoBehaviour
 
         dt=Mathf.Max(deltaTime,0.0001f);
 
+        // Speed feedback is signed speed squared. At a neutral stop, stored
+        // braking error otherwise tilts the craft back through zero for seconds.
+        // Release only that axis's integrator. Never write pose or velocity.
+        const float stoppedSquared = .15f * .15f;
+        if (Command.z == 0 && Mathf.Abs(v_scalar_z) < stoppedSquared) integral_prior1 = 0;
+        if (Command.x == 0 && Mathf.Abs(v_scalar_x) < stoppedSquared) integral_prior2 = 0;
+
 		actual_value1=v_scalar_z;
 		error1=desired_value1-actual_value1;
 		integral1=Mathf.Clamp(integral_prior1+error1*dt,-10f,10f);

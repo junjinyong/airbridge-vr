@@ -16,14 +16,57 @@ namespace AirBridge.Editor
     public static partial class MountainDispatchSetup
     {
         [MenuItem("AirBridge/Rescue Mission/Refresh valley pass")]
-        public static void RefreshValleyPass()
+        public static void RefreshValleyPass() => RefreshRelief(true);
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh training field")]
+        public static void RefreshTrainingField() => RefreshRelief(false);
+
+        private static bool InPracticeField(float x,float z) =>
+            Mathf.Abs(x) < 57 && Mathf.Abs(z-PadZ) < 61;
+
+        private static void RefitLaunch(MountainCourse course)
+        {
+            var room = course.transform.Find("119 drone operations center");
+            var apron = room.Find("Launch apron/Apron");
+            float shift = ApronZ - apron.localPosition.z;
+            if (Mathf.Abs(shift) > .001f)
+            {
+                // The pad slab and H are baked into two of the room's material batches.
+                // Translate only apron vertices beyond the front eave, alongside their collider.
+                foreach (var name in new[]{"Gravel","Marking"})
+                {
+                    var mesh = Asset<Mesh>("Operations center "+name+".asset");
+                    var vertices = mesh.vertices;
+                    int count = 0;
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        if (vertices[i].z < apron.localPosition.z - 4.01f) continue;
+                        vertices[i].z += shift;
+                        count++;
+                    }
+                    if (count != (name=="Gravel" ? 24 : 72))
+                        throw new InvalidOperationException("Unexpected apron geometry: "+name+" "+count);
+                    mesh.vertices = vertices;
+                    mesh.RecalculateBounds();
+                    EditorUtility.SetDirty(mesh);
+                }
+                apron.localPosition += Vector3.forward * shift;
+            }
+            room.position = G(0,CenterZ);
+            var flight = course.flight;
+            flight.launch.position = G(0,PadZ,.29f);
+            flight.transform.SetPositionAndRotation(flight.launch.position,flight.launch.rotation);
+        }
+
+        private static void RefreshRelief(bool rebuildObstacles)
         {
             var course = SavedValleyCourse(out var scene);
             if (!File.Exists("Artifacts/Diagnostics/mountain-dispatch/valley-height.f32"))
                 throw new InvalidOperationException("Bake the revised Solgae terrain first.");
 
             var root = course.transform;
-            var trees = root.Find("Mixed montane woodland").Cast<Transform>().ToArray();
+            var trees = root.Find("Mixed montane woodland").GetComponentsInChildren<LODGroup>(true)
+                .Select(lod => lod.transform).ToArray();
             var offsets = trees.Select(tree => tree.position.y - course.flight.heightfield.Sample(tree.position.x, tree.position.z)).ToArray();
             terrain = LoadSolgaeHeightfield();
             var relief = root.Find("Pass relief");
@@ -36,10 +79,19 @@ namespace AirBridge.Editor
             for (int i = 0; i < trees.Length; i++)
             {
                 Vector3 old = trees[i].position;
-                trees[i].position = G(old.x, old.z, offsets[i]);
+                if (InPracticeField(old.x,old.z))
+                    Object.DestroyImmediate(trees[i].gameObject);
+                else if (Mathf.Abs(Ground(old.x,old.z) + offsets[i] - old.y) > .001f)
+                    trees[i].position = G(old.x, old.z, offsets[i]);
             }
 
-            RefreshPassObjects(scene,course);
+            RefitLaunch(course);
+            if (rebuildObstacles) RefreshPassObjects(scene,course);
+            else
+            {
+                ConfigureValley(course);
+                SavePassScene(scene,course);
+            }
         }
 
         [MenuItem("AirBridge/Rescue Mission/Refresh valley obstacles")]
@@ -219,7 +271,7 @@ namespace AirBridge.Editor
             {
                 float z=rand.Next(-380,374),x=rand.Next(-297,299);
                 if(Mathf.Abs(x-RoadX(z))<16 || (Mathf.Abs(x-55)<103 && Mathf.Abs(z-209)<70) ||
-                    (Mathf.Abs(x)<31 && Mathf.Abs(z+265)<31))continue;
+                    InPracticeField(x,z))continue;
                 var tree=(GameObject)PrefabUtility.InstantiatePrefab(trees[rand.Next(5)<3?0:rand.Next(1,3)],forest);
                 tree.transform.SetPositionAndRotation(G(x,z,-.18f),Quaternion.Euler(0,rand.Next(360),0));
                 tree.transform.localScale=Vector3.one*(rand.Next(72,138)*.01f);
@@ -325,7 +377,7 @@ namespace AirBridge.Editor
 
         private static Transform BuildCenter(Transform world)
         {
-            var room=Group(world,"119 drone operations center",G(0,-272));
+            var room=Group(world,"119 drone operations center",G(0,CenterZ));
             // Work bay opens north onto the launch apron. Side window openings are real sight lines.
             var floorMat=Surface("Sealed floor",new Color(.83f,.86f,.84f),"WorkshopFloor.jpg",.32f);
             floorMat.SetTextureScale("_BaseMap",new Vector2(4,3));
@@ -359,10 +411,10 @@ namespace AirBridge.Editor
             Box(room,"Shelf nameplate",new Vector3(-3.82f,1.54f,3.63f),new Vector3(3.57f,.38f,.05f),steel);
             Sign(room,"119    MEDICAL SUPPLIES",new Vector3(-3.82f,1.54f,3.59f),.043f,Color.white);
             var runway=Group(room,"Launch apron");
-            Box(runway,"Apron",new Vector3(0,.04f,12),new Vector3(8,.1f,8),gravel,true);
+            Box(runway,"Apron",new Vector3(0,.04f,ApronZ),new Vector3(8,.1f,8),gravel,true);
             for(int i=-1;i<=1;i+=2)
-                Box(runway,"Paint",new Vector3(i,.102f,12),new Vector3(.2f,.012f,2.7f),paint);
-            Box(runway,"Paint",new Vector3(0,.102f,12),new Vector3(2,.012f,.2f),paint);
+                Box(runway,"Paint",new Vector3(i,.102f,ApronZ),new Vector3(.2f,.012f,2.7f),paint);
+            Box(runway,"Paint",new Vector3(0,.102f,ApronZ),new Vector3(2,.012f,.2f),paint);
             MergeSurfaces(room,"Operations center");
             return room;
         }

@@ -31,6 +31,33 @@ namespace AirBridge.Tests
             Assert.That(flight.landingRadius,Is.EqualTo(9.75f));
         }
 
+        // With a saturated velocity integral, a neutral aircraft used to fly back
+        // through its stopping point and leave the training ring unaided.
+        [UnityTest]
+        public IEnumerator NeutralStopPreservesCoastWithoutReversing()
+        {
+            flight.GetComponent<FlightInput>().enabled=false;
+            course.enabled=false;
+            course.ShowLoadedKits(2);
+            flight.ResetFlight();
+            flight.BeginFlight();
+            flight.Body.position=flight.launch.position+Vector3.up*20;
+            var step=new WaitForFixedUpdate();
+            flight.controller.Command=Vector3.forward;
+            for (int i=0;i<Mathf.RoundToInt(5/Time.fixedDeltaTime);i++) yield return step;
+            float release=flight.Body.position.z, peak=release;
+            Assert.That(flight.Body.linearVelocity.z,Is.InRange(7.5f,8.5f));
+            flight.controller.Command=Vector3.zero;
+            for (int i=0;i<Mathf.RoundToInt(14/Time.fixedDeltaTime);i++)
+            {
+                yield return step;
+                peak=Mathf.Max(peak,flight.Body.position.z);
+                Assert.That(flight.Body.linearVelocity.z,Is.GreaterThan(-.3f));
+            }
+            Assert.That(peak-release,Is.InRange(12.5f,14.5f));
+            Assert.That(peak-flight.Body.position.z,Is.LessThan(1.5f));
+        }
+
         [UnityTest]
         public IEnumerator DesktopDispatchGuidesLoadingAndExplainsWrongChoice()
         {
@@ -295,8 +322,8 @@ namespace AirBridge.Tests
                 yield return null;
                 yield return null;
                 Assert.That(course.loadedParcel.activeSelf && scenario.HasCargo,Is.True);
-                Assert.That(view.IsThirdPerson,Is.EqualTo(n==1));
-                foreach (var part in shell) Assert.That(part.forceRenderingOff,Is.EqualTo(n!=1));
+                Assert.That(view.IsThirdPerson,Is.EqualTo(n!=1));
+                foreach (var part in shell) Assert.That(part.forceRenderingOff,Is.EqualTo(n==1));
                 if (n<2) view.ToggleView();
             }
             Assert.That(Application.isPlaying && sceneHandle==course.gameObject.scene.handle,Is.True);
@@ -430,7 +457,7 @@ namespace AirBridge.Tests
                         Assert.That(course.firstResident.gameObject.activeSelf,Is.True,"Takeoff is available while the resident is still outside.");
                         var camera=flight.GetComponent<FlightInput>().cameraView;
                         Assert.That(camera.enabled,Is.True,"The aircraft view must be active when the E prompt appears.");
-                        Assert.That(Vector3.Distance(camera.transform.position,flight.transform.position),Is.LessThan(1f));
+                        Assert.That(Vector3.Distance(camera.transform.position,camera.TakeoffView(quest).position),Is.LessThan(.1f));
                         Assert.That(flight.controller.Running,Is.False,"Wait for an explicit second takeoff.");
                         yield return Relaunch(quest);
                         yield return new WaitForSeconds(.25f);
@@ -771,13 +798,14 @@ namespace AirBridge.Tests
                     Assert.That(coachingBottom, Is.GreaterThan(captionTop), "Keep the departure cue above the radio captions.");
                     if (quest) Touch(right, Vector2.up, false);
                     else InputSystem.QueueStateEvent(keys, new KeyboardState(Key.E));
-                    yield return Expect("BRAKE TO HOVER", quest ? "RIGHT GRIP" : "SPACE");
+                    yield return new WaitUntil(() => !panel.gameObject.activeSelf,
+                        System.TimeSpan.FromSeconds(8), () => Assert.Fail("Lift cue should clear without a mandatory brake prompt."));
                     Assert.That(flight.HeightAboveGround, Is.GreaterThan(1.15f));
                     Assert.That(payload.gameObject.activeInHierarchy, Is.False);
                     if (quest) Touch(right, Vector2.zero, true);
                     else InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
                     yield return new WaitUntil(() => input.Braking && !panel.gameObject.activeSelf,
-                        System.TimeSpan.FromSeconds(8), () => Assert.Fail("The brake cue did not clear on input."));
+                        System.TimeSpan.FromSeconds(8), () => Assert.Fail("Brake input was not recognized."));
                     Assert.That(flight.controller.Command, Is.EqualTo(Vector3.zero));
                     if (quest) Touch(right, Vector2.zero, false);
                     else InputSystem.QueueStateEvent(keys, new KeyboardState());
@@ -796,13 +824,14 @@ namespace AirBridge.Tests
                     yield return new WaitUntil(() => input.Precision && flight.controller.Command.y < -.1f && !panel.gameObject.activeSelf,
                         System.TimeSpan.FromSeconds(8), () => Assert.Fail("The slow-descent cue did not clear on input."));
                     Assert.That(flight.controller.Command.y, Is.EqualTo(-.2f).Within(.02f));
-                    // Keep the actual precision bindings held through the assisted descent.
-                    yield return new WaitUntil(() => flight.controller.Command.y > -.12f && !flight.DestinationContact,
-                        System.TimeSpan.FromSeconds(12), () => Assert.Fail("No flare over the delivery yard."));
-                    Assert.That(flight.HeightAboveGround, Is.LessThan(1f));
-                    yield return new WaitUntil(() => flight.DestinationContact, System.TimeSpan.FromSeconds(6),
-                        () => Assert.Fail("Missed the first delivery surface."));
-                    Assert.That(flight.controller.Running, Is.False);
+                    // The PR #12 controller holds the commanded rate through contact.
+                    float timeout = Time.time + 12;
+                    while (!flight.DestinationContact && Time.time < timeout)
+                    {
+                        Assert.That(flight.controller.Command.y,Is.EqualTo(-.2f).Within(.002f));
+                        yield return null;
+                    }
+                    Assert.That(flight.DestinationContact && flight.controller.Running, Is.True);
                     if (quest)
                     {
                         // A climb during the hold must still work before handover.
@@ -812,13 +841,30 @@ namespace AirBridge.Tests
                             System.TimeSpan.FromSeconds(5), () => Assert.Fail("Could not abort the landing."));
                         Assert.That(flight.LandingProgress, Is.Zero);
                         Assert.That(flight.FirstTouchdownSpeed, Is.Null);
+
+                        // A partly deflected stick after the deadzone should not be tapered
+                        // again at the pad. Keep both controls held through confirmation.
+                        Touch(left, Vector2.zero, true);
+                        Touch(right, Vector2.down * .395f, false);
+                        Place(flight.destination.position + Vector3.up * 1.14f);
+                        flight.controller.ResetController();
+                        flight.Body.linearVelocity = Vector3.right * .3f;
+                        Vector3 start = flight.Body.position;
+                        yield return new WaitUntil(() => input.Precision && flight.controller.Command.y < 0,
+                            System.TimeSpan.FromSeconds(2), () => Assert.Fail("No partial-stick approach."));
+                        Assert.That(flight.controller.Command.y, Is.EqualTo(-.052f).Within(.005f));
+                        yield return new WaitUntil(() => flight.State == FlightState.ParkedForDelivery,
+                            System.TimeSpan.FromSeconds(6), () => Assert.Fail("Release of precision was needed to land."));
+                        Assert.That(MountainCourse.Plan(flight.Body.position-start).magnitude, Is.InRange(1f,1.5f),"Retain normal coasting on partial descent");
+                        Assert.That(flight.FirstTouchdownSpeed, Is.InRange(.01f,.4f));
                     }
                     else
                     {
                         yield return new WaitUntil(() => flight.State == FlightState.ParkedForDelivery,
                             System.TimeSpan.FromSeconds(5), () => Assert.Fail("Lost ground contact while holding Shift+Q."));
-                        Assert.That(flight.FirstTouchdownSpeed, Is.InRange(.01f,.4f));
+                        Assert.That(flight.FirstTouchdownSpeed, Is.InRange(.45f,.85f));
                     }
+                    Assert.That(flight.controller.Running,Is.False);
                     Assert.That(scenario.ResetFlight(), Is.True);
                     Touch(left, Vector2.zero, false);
                     Touch(right, Vector2.zero, false);
@@ -1018,7 +1064,7 @@ namespace AirBridge.Tests
                 var views=Object.FindFirstObjectByType<FlightQuestPresentation>();
                 views.ConfigureForPlatform(true);
                 var view=views.desktopCamera.GetComponent<FlightCamera>();
-                if (!view.IsThirdPerson) view.ToggleView();
+                if (view.IsThirdPerson) view.ToggleView();
                 var head=views.questCamera.transform;
                 var localPos=new Vector3(.43f,-.52f,.25f);
                 var localRot=Quaternion.Euler(0,74,0);
@@ -1041,7 +1087,8 @@ namespace AirBridge.Tests
                 var phone=GameObject.Find("Dispatch phone").transform;
                 var banner=course.transform.Find("119 drone operations center/Operations board lettering");
                 Assert.That(Vector2.Angle(MountainCourse.Plan(head.forward),MountainCourse.Plan(banner.position-head.position)),Is.LessThan(2));
-                Assert.That(view.IsThirdPerson || course.collectedParcel.activeSelf || course.Guiding || course.Searching,Is.False);
+                Assert.That(view.IsThirdPerson,Is.True);
+                Assert.That(course.collectedParcel.activeSelf || course.Guiding || course.Searching,Is.False);
                 Assert.That(scenario.LoadedCount,Is.Zero);Assert.That(scenario.InHand,Is.Null);Assert.That(flight.RunNumber,Is.Zero);
                 Assert.That(course.GustLoad+course.Crosswind+course.RainIntensity+flight.Elapsed,Is.EqualTo(0).Within(.001f));
                 Assert.That(flight.State,Is.EqualTo(FlightState.Ready));Assert.That(flight.Body.linearVelocity.magnitude,Is.LessThan(.05f));
@@ -1700,8 +1747,6 @@ namespace AirBridge.Tests
                 SetAircraftAttitude(359f);
                 yield return null; yield return null;
                 Assert.That(bearing.text,Is.EqualTo("HDG 359°"));
-                Assert.That(pitch.text,Is.EqualTo("P +11°"));
-                Assert.That(roll.text,Is.EqualTo("R +16°"));
                 Quaternion previousLook=eye.localRotation;
                 if (view.IsThirdPerson) view.ToggleView();
                 var dial=(RectTransform)attitudeHud.Find("Artificial horizon");
@@ -1719,6 +1764,9 @@ namespace AirBridge.Tests
                 Assert.That(InkBounds(green).size.y,Is.LessThan(4f));
                 Assert.That(InkBounds(white).center.y,Is.GreaterThan(100f),"The projected nose reflects aircraft pitch.");
                 Assert.That(pitch.gameObject.activeSelf && roll.gameObject.activeSelf,Is.True);
+                // Read these labels only with the nose in view. B now enters first person by default.
+                Assert.That(pitch.text,Is.EqualTo("P +11°"));
+                Assert.That(roll.text,Is.EqualTo("R +16°"));
 
                 eye.rotation=Quaternion.Euler(0,9f,0);
                 yield return null; yield return null;

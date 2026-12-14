@@ -154,6 +154,21 @@ namespace AirBridge.UI
                 transfer = StartCoroutine(HandOver());
         }
 
+        internal void RecoverTraining()
+        {
+            if (!Linking) transfer = StartCoroutine(Recover());
+        }
+
+        private IEnumerator Recover()
+        {
+            shutter.transform.SetAsLastSibling();
+            yield return Fade(0,1,.15f);
+            flight.Training.RestoreCheckpoint();
+            yield return null;
+            yield return Fade(1,0,.24f);
+            transfer = null;
+        }
+
         internal void FinishTraining()
         {
             if (!Linking && flight.Training.Finished) transfer = StartCoroutine(HandOver());

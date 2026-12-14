@@ -64,7 +64,7 @@ namespace AirBridge.Mission
         {
             var drill = flight.Training;
             bool flying = flight.State == FlightState.Flying;
-            gate.enabled = flying && drill.Step == PadDrill.Gate;
+            gate.enabled = flying && drill.AtGate;
             if (gate.enabled)
             {
                 gate.transform.SetPositionAndRotation(drill.GateCenter,drill.GateRotation);
@@ -97,7 +97,7 @@ namespace AirBridge.Mission
                 mark.SetPosition(1,dir*(radius+.09f));
                 Tint(mark,color);
             }
-            projection.enabled = drill.Landing && !flight.DestinationContact;
+            projection.enabled = (drill.Landing || drill.CheckingHover) && !flight.DestinationContact;
             var dot = flight.transform.position;
             dot.y = center.y + .05f;
             projection.transform.position = dot;

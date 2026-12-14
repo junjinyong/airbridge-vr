@@ -14,12 +14,11 @@ namespace AirBridge.VR
         public bool IsThirdPerson { get; private set; }
         public float Pitch => IsThirdPerson ? orbitPitch : firstPitch;
         internal bool UsesHeadTracking => questOrigin && questOrigin.gameObject.activeInHierarchy;
-        // A level HMD cannot pitch down automatically. Keep the drone above the transmitter.
-        private static readonly float ChaseDistance = Mathf.Sqrt(8f*8f + 3f*3f);
-        private static readonly float ChaseElevation = Mathf.Atan2(3f,8f)*Mathf.Rad2Deg;
-        private static float DefaultElevation(bool tracked) => tracked ? 4f : ChaseElevation;
+        // PR #12 used a 0.4 m pivot and a 3 m rise. Orbit the hull at the same initial eye position.
+        private static readonly float ChaseDistance = Mathf.Sqrt(8f*8f + 3.4f*3.4f);
+        private static readonly float ChaseElevation = Mathf.Atan2(3.4f,8f)*Mathf.Rad2Deg;
         private float orbitPitch = ChaseElevation, firstPitch, freePitch;
-        public Pose TakeoffView(bool tracked) => ViewPose(tracked, IsThirdPerson ? DefaultElevation(tracked) : 0f);
+        public Pose TakeoffView(bool tracked) => ViewPose(tracked, IsThirdPerson ? ChaseElevation : 0f);
         public void ResetMissionView(bool thirdPerson = false)
         {
             IsThirdPerson = thirdPerson;
@@ -88,7 +87,7 @@ namespace AirBridge.VR
         internal void ResetDesktopLook()
         {
             firstPitch = 0f;
-            orbitPitch = DefaultElevation(UsesHeadTracking);
+            orbitPitch = ChaseElevation;
             ClearFreeLook();
         }
 

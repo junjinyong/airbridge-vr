@@ -8,7 +8,8 @@ namespace AirBridge.Mission
     // Session settings belong to the operator, not the current attempt.
     internal sealed class PreflightOptions
     {
-        internal bool GentleTurn, ChaseView, LargeCaptions, AlwaysShowInputs;
+        internal bool GentleTurn, LargeCaptions, AlwaysShowInputs;
+        internal bool ChaseView = true;
     }
 
     public enum RescuePhase
@@ -246,7 +247,7 @@ namespace AirBridge.Mission
             mountain.ShowLoadedKits(inMission ? loaded : 0);
             Phase = RescuePhase.Flying;
             flight.BeginTraining(apron, inMission);
-            // The lesson starts onboard. The sortie restores the operator's preferred view.
+            // The lesson starts in chase view. The sortie restores the operator's preferred view.
             player.ResetMissionView(tutorial: true);
             player.Exit(centerFlightView: true);
         }
@@ -298,7 +299,8 @@ namespace AirBridge.Mission
             {
                 if (player.Connecting) return false;
                 if (!flight.Practicing) PrepareSortie();
-                else if (flight.State == FlightState.Failed || flight.Training.InMission)
+                else if (flight.State == FlightState.Failed) flight.Training.Retry();
+                else if (flight.Training.InMission)
                     BeginTraining(flight.Training.InMission);
                 else StartScenario();
                 return true;

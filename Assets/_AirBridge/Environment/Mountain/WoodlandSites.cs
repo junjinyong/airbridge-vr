@@ -106,7 +106,7 @@ namespace AirBridge.Environment.Mountain
 
         private bool Protected(float x,float z,float y)
         {
-            if (Mathf.Abs(x-launch.x)<43 && Mathf.Abs(z-launch.z)<46) return true;
+            if (Mathf.Abs(x-launch.x)<57 && Mathf.Abs(z-launch.z)<61) return true;
             // Cultivated terraces, homes, pasture and approach slopes. Beyond the
             // plots follow the toe of the hillside rather than a rectangular cut.
             if (z>138 && z<276 && x> -46 && x<134 && y<46) return true;

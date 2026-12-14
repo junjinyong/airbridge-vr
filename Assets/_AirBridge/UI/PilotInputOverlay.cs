@@ -172,12 +172,15 @@ namespace AirBridge.UI
                     PadDrill.Right => part is Part.D or Part.LStick,
                     PadDrill.YawLeft => part is Part.Left or Part.RStick,
                     PadDrill.YawRight => part is Part.Right or Part.RStick,
-                    PadDrill.TurnHome => part==Part.RStick || part==(drill.TurnToPad>0 ? Part.Right : Part.Left),
+                    PadDrill.TurnHome => part is Part.RStick or Part.Left,
                     PadDrill.Brake => part is Part.Space or Part.RG,
                     PadDrill.Replay => part is Part.T or Part.RT,
-                    PadDrill.View or PadDrill.Onboard => part is Part.C or Part.BButton,
-                    PadDrill.Find => part==Part.Down,
+                    PadDrill.Onboard or PadDrill.View => part is Part.C or Part.BButton,
+                    PadDrill.Return when drill.InRing && !drill.AtApproachHeight => part is Part.Q or Part.E or Part.RStick,
                     PadDrill.Return when drill.InRing => drill.PromptBrake && part is (Part.Space or Part.RG),
+                    PadDrill.GateClimb or PadDrill.GateDescent => part is Part.LStick or Part.RStick ||
+                        part == (Mathf.Abs(drill.TurnToGate) > 12 ? (drill.TurnToGate < 0 ? Part.Left : Part.Right) :
+                            Mathf.Abs(drill.GateOffset.y) > 1.5f ? (drill.GateOffset.y > 0 ? Part.E : Part.Q) : Part.W),
                     PadDrill.Gate or PadDrill.Return => part is Part.W or Part.A or Part.S or Part.D or Part.LStick,
                     PadDrill.Descend => part is Part.Q or Part.RStick,
                     PadDrill.Precision or PadDrill.Settle => part is Part.Shift or Part.Q or Part.LG or Part.RStick,

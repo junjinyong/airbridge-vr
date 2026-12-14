@@ -61,6 +61,8 @@ namespace AirBridge.UI
             if (!visible || Time.unscaledTime < refreshAt) return;
             refreshAt = Time.unscaledTime + .06f;
             var step = training.Step;
+            // Keep guidance with the caption and the actual gate and approach clear.
+            information.anchoredPosition = new Vector2(53, -123);
             bool failed = flight.State == FlightState.Failed;
             bool finished = step == PadDrill.Complete;
             bool correct = !string.IsNullOrEmpty(training.Correction) && !failed && !finished;
@@ -69,6 +71,7 @@ namespace AirBridge.UI
             fill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,root.rect.width * progress);
             status.text = $"TUTORIAL    |    {Mathf.Min(training.Count,training.Completed+(training.Observing ? 0 : 1)):00}/{training.Count}";
             feedback.text = failed ? "TRAINING PAUSED" : finished ? "READY" :
+                training.OfferRetry ? (quest ? "X  →  RETRY STEP" : "ENTER  →  RETRY STEP") :
                 training.CanSkip ? (quest ? "Hold R grip to skip" : "Hold Space to skip") :
                 training.Success != null ? "OK   " + training.Success :
                 training.InMission ? (quest ? "A  →  RETRY" : "R  →  RETRY") :
@@ -79,7 +82,7 @@ namespace AirBridge.UI
             key.text = failed ? (quest ? "A" : "R") : finished ? training.Skipped ? "SKIPPED" : "COMPLETE" :
                 PilotInstruction.Key(target,quest);
             action.text = failed ? "Retry this exercise" : finished ? ("Well flown, pilot") :
-                step == PadDrill.Settle && flight.DestinationContact ? "Release and hold still" :
+                step == PadDrill.Settle && flight.DestinationContact ? "Hold until confirmed" :
                 PilotInstruction.Title(target);
             if (!finished && !failed)
             {
@@ -100,7 +103,7 @@ namespace AirBridge.UI
                     key.text = "RELEASE";
                     action.text = quest ? "Let the controls return to neutral" : "Release the held controls";
                 }
-                else if (training.CheckingHover && training.InRing)
+                else if (training.CheckingHover && training.InRing && training.AtApproachHeight)
                 {
                     bool holding = training.HoverProgress > 0;
                     key.text = holding ? "HOVER" : quest ? "R GRIP" : "SPACE";
@@ -115,11 +118,11 @@ namespace AirBridge.UI
             note.resizeTextMaxSize = large ? 21 : 18;
             note.color = correct ? Amber : White;
             string message = training.Caption;
-            if (step == PadDrill.Brake)
+            if (step == PadDrill.Brake && !failed)
                 message = quest ? "Center the left stick and squeeze the right grip." : "Release W and hold Space to stop.";
-            if (step == PadDrill.Settle && !flight.DestinationContact)
-                message = quest ? "Keep the left grip squeezed and right stick down. Release at touchdown." :
-                    "Keep holding Shift and Q. Release at touchdown.";
+            if (step == PadDrill.Settle && !flight.DestinationContact && !failed)
+                message = quest ? "Keep the left grip squeezed and right stick down. Wait for confirmation." :
+                    "Keep holding Shift and Q. Wait for confirmation.";
             note.text = correct ? training.Correction : message;
 
             bool showPad = (training.Landing || step == PadDrill.Return) && !failed;
@@ -127,10 +130,22 @@ namespace AirBridge.UI
             if (!failed && !training.Observing)
             {
                 var offset = training.GateOffset;
-                if (step == PadDrill.Gate)
+                if (step == PadDrill.Gate && Mathf.Abs(offset.y) < 1.5f)
                     assistance = $"GATE     {(offset.z >= 0 ? "AHEAD" : "BACK")} {Mathf.Abs(offset.z):0.0} m      |      {(offset.x >= 0 ? "RIGHT" : "LEFT")} {Mathf.Abs(offset.x):0.0} m";
-                if (step == PadDrill.TurnHome)
-                    assistance = $"TURN   {(training.TurnToPad < 0 ? "←  LEFT" : "RIGHT  →")}    {Mathf.Abs(training.TurnToPad):0}°    TO PAD";
+                else if (training.AtGate)
+                {
+                    float angle = training.TurnToGate;
+                    string turn = Mathf.Abs(angle) < 8 ? "AHEAD" : $"{(angle < 0 ? "LEFT" : "RIGHT")} {Mathf.Abs(angle):0}°";
+                    string height = Mathf.Abs(offset.y) < 1.5f ? "LEVEL" : $"{(offset.y > 0 ? "UP" : "DOWN")} {Mathf.Abs(offset.y):0.0} m";
+                    assistance = $"{turn}   |   {new Vector2(offset.x,offset.z).magnitude:0.0} m   |   {height}";
+                }
+                else if (step == PadDrill.TurnHome)
+                {
+                    float angle = training.TurnToPad;
+                    bool left = !quest || angle < 0;
+                    float degrees = left ? Mathf.Repeat(-angle,360) : angle;
+                    assistance = $"TURN   {(left ? "←  LEFT" : "RIGHT  →")}    {degrees:0}°    TO PAD";
+                }
             }
             information.gameObject.SetActive(showPad || assistance != null);
             if (assistance != null) detail.text = assistance;
@@ -138,9 +153,10 @@ namespace AirBridge.UI
             {
                 var offset = training.PadOffset;
                 detail.text = !training.InRing ?
-                    $"PAD    {flight.Distance:0.0} m     {(offset.z >= 0 ? "FORWARD" : "BACK")} {Mathf.Abs(offset.z):0.0}     {(offset.x >= 0 ? "RIGHT" : "LEFT")} {Mathf.Abs(offset.x):0.0}" :
-                    training.CheckingHover ? $"OVER PAD    {flight.Speed:0.0} m/s    |    HOVER  {training.HoverProgress:P0}" :
-                    flight.DestinationContact ? $"TOUCHDOWN    {flight.LandingProgress/flight.landingHoldSeconds:P0}" :
+                    $"PAD    {(offset.z >= 0 ? "↑" : "↓")} {Mathf.Abs(offset.z):0.0} m    {(offset.x >= 0 ? "→" : "←")} {Mathf.Abs(offset.x):0.0} m    |    ALT  {flight.HeightAboveGround:0.0} m" :
+                    training.CheckingHover && !training.AtApproachHeight ? $"AIM FOR 6 m    |    ALT  {flight.HeightAboveGround:0.0} m" :
+                    training.CheckingHover ? $"OVER PAD    {flight.Speed:0.0} m/s    |    HOVER  {Mathf.FloorToInt(training.HoverProgress*100)}%" :
+                    flight.DestinationContact ? $"TOUCHDOWN    {Mathf.FloorToInt(100f*flight.LandingProgress/flight.landingHoldSeconds)}%" :
                     $"OVER PAD     {flight.Distance:0.0} m     |     ALT  {flight.HeightAboveGround:0.0} m";
             }
         }

@@ -7,7 +7,7 @@ namespace AirBridge.Mission
     {
         Off, Orient, Lift, Forward, Back, Left, Right, YawLeft, YawRight, Brake, Replay, View,
         Find, Align, // Retired step, retained for existing PadDrill values.
-        Descend, Precision, Settle, Complete, RunUp, Gate, Onboard, TurnHome, Return
+        Descend, Precision, Settle, Complete, RunUp, Gate, Onboard, TurnHome, Return, GateClimb, GateDescent
     }
 
     public sealed partial class PilotTraining
@@ -34,22 +34,21 @@ namespace AirBridge.Mission
         public bool CanSkip => InMission && !Transferring && !wasAirborne && !player.ResetHeld &&
             Step is (PadDrill.Orient or PadDrill.Lift) && flight.State == FlightState.Flying && Height < .24f;
         public bool NeedsHeading => offAxis > 1.1f && !(Step == PadDrill.Orient && (Listening || Idle < 2f));
-        public bool Detailed => !ControlsLocked && (Idle >= 7f || mistakes >= 2);
+        public bool Detailed => !ControlsLocked && (stalled >= HintSeconds || mistakes >= 2);
         public float Idle => ControlsLocked && Step != PadDrill.Complete ? 0 : Time.unscaledTime - entered;
-        public string Correction => NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
+        public string Correction => Listening ? null : NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
         public string Success => Time.unscaledTime < successUntil ? success : null;
-        public bool Landing => Step >= PadDrill.Find && Step <= PadDrill.Settle;
+        public bool Landing => Step is PadDrill.Descend or PadDrill.Precision or PadDrill.Settle;
         public string Instruction => voice.Line(Explanation);
         public string Caption => voice.RadioText ?? Instruction;
         public string RadioText => voice.RadioText;
-        public string Assistance => !Detailed || NeedsHeading || Landing ? null : Step switch
+        public string Assistance => !Detailed || NeedsHeading ? null : Step switch
         {
             PadDrill.Forward or PadDrill.Back or PadDrill.Left or PadDrill.Right =>
                 "Move relative to the aircraft nose. Hold until the aircraft responds.",
             PadDrill.YawLeft or PadDrill.YawRight => "Turn the nose without sliding sideways.",
             PadDrill.Brake => "Release the sticks or movement keys, then hold the brake until you hover.",
             PadDrill.Replay => voice.Quest ? "Tap and release. Holding the trigger requests help." : "Tap T once and listen for the return order.",
-            PadDrill.View => "Switch to the chase camera to watch the aircraft move.",
             _ => null
         };
         public int Completed { get; private set; }
@@ -96,7 +95,8 @@ namespace AirBridge.Mission
         private void Change(PadDrill step)
         {
             Step = step;
-            if (Translating) exerciseOrigin = flight.Body.position;
+            ResetAssistance();
+            lastYaw = FlightCamera.HorizontalYaw(flight.transform.rotation);
             entered = Time.unscaledTime;
             correctedUntil = stable = motion = offAxis = secondsMoving = 0;
             lastError = -10;
@@ -130,26 +130,24 @@ namespace AirBridge.Mission
 
         internal void Hint()
         {
-            if (!ControlsLocked && flight.State == FlightState.Flying) Introduce();
+            if (!ControlsLocked && !Observing && !Continuous && flight.State == FlightState.Flying) Introduce();
         }
 
-        // Counter residual drift during instruction pauses. The course itself has no training assist.
+        // A spoken briefing hands the sticks to the instructor. Smoothly bleed speed
+        // without pulling back to a stored point. Outside speech only the normal PID flies.
         internal void Stabilize()
         {
-            if (flight.State != FlightState.Flying || !flight.controller.Running) return;
-            var cmd = flight.controller.Command;
-            var v = flight.Body.linearVelocity;
-            if (wasAirborne) StabilizeLesson(cmd,v);
-            if (cmd.x == 0 && cmd.z == 0)
-                flight.Body.AddForce(new Vector3(-v.x,0,-v.z) * (pilot.Braking ? 6f : 3.5f),ForceMode.Acceleration);
-            if (!wasAirborne && cmd.y == 0 && Height < .3f)
-                flight.Body.AddForce(Vector3.down * 1.5f, ForceMode.Acceleration);
+            if (!Listening || !flight.controller.Running || !wasAirborne) return;
+            flight.Body.AddForce(Vector3.ClampMagnitude(-flight.Body.linearVelocity * 6f, 5f),
+                ForceMode.Acceleration);
         }
 
         internal void Sample()
         {
             voice.Tick();
             if (Step == PadDrill.Complete || !Active) return;
+            if (flight.State == FlightState.Flying && OutsideField)
+                flight.Fail(FlightFailureCause.OutOfBounds,"Outside the practice field");
             if (flight.State == FlightState.Failed)
             {
                 skipStart = -1;
@@ -168,13 +166,13 @@ namespace AirBridge.Mission
             bool facing = Mathf.Abs(Mathf.DeltaAngle(FlightCamera.HorizontalYaw(eye.rotation),yaw)) < 35f
                 && Mathf.Abs(eye.forward.y) < .83f;
             offAxis = RequiresHeading && !facing ? offAxis + Time.unscaledDeltaTime : 0f;
-            SampleLesson(eye, facing, deltaYaw);
+            SampleLesson(facing, deltaYaw);
             changedView = false;
         }
 
         private void Finish(bool skip)
         {
-            if (!skip) MarkDone(PadDrill.Settle);
+            if (!skip) { MarkDone(PadDrill.Settle); voice.Confirm(); }
             Skipped = skip;
             skipStart = -1f;
             flight.controller.Running = false;

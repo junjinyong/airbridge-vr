@@ -6,6 +6,8 @@
 
 Solgae is fictional. The deterministic 1.2 km square heightfield uses pass and ridge shapes with resampled Inje DEM relief on the flanks. The operations floor and settlement are levelled locally. All 193×193 samples are shared by the terrain mesh and collision mesh. The authored road, homes, forest and power crossing are fictional. `RescuePractice`, `Part2Flight` and the OSM observation scene retain the original Inje data.
 
+The operations center origin is (0, −305) and the apron center is (0, −285). The 20 m spacing leaves 2.3 m beyond the 5.9 m eave at the worst pad edge with the default 8 m chase offset. A smoothly blended 66 × 58 m radius ellipse near Z −287 supports the field. Exclude tree roots within ±57 m X and ±61 m Z of launch. The red route begins above the road at Z −285 and rejoins the pass at Z −260.
+
 The north-up chart covers X −282…282 m and Z −335…285 m. Its 10 m contours come from the same grid as the terrain. The guide follows the pass and ends for the sortie on entry into the 108 m village search area. The sky shader wraps longitude derivatives at the panorama seam. Check the sky above the operations bay when changing its sampling or mip settings. [Flight acceptance checks](part2-plan.md#acceptance-checks)
 
 The bake also generates worn road shoulders and tracks, field boundaries and limewashed walls from the local photo materials. Pine branches share a reusable mesh and the Wildfire cutout atlas. The road tapers into a farm lane north of the settlement. These are authored visual landmarks for navigation.
@@ -28,6 +30,7 @@ For normal Play and builds, open the saved `RescueMission` and use the shipped a
 
 | Change | Offline input and bake | Editor action and scope |
 | --- | --- | --- |
+| Training field only | Run the same terrain bake below. | **Refresh training field** refits the room and its contents, combined apron and paint meshes, collision, launch pose, terrain, road, guide and affected woodland without rebuilding village or obstacle groups. |
 | Valley relief or contour chart | `python3 tools/mountain/bake_landscape.py --terrain-only` uses NumPy, SciPy, Pillow, the shared Inje height JSON and local photo textures. It bakes the two spurs, chart, terrain color, and `Artifacts/Diagnostics/mountain-dispatch/valley-height.f32`. | **Refresh valley pass** updates the terrain and collision mesh, road, woodland heights, route, checkpoint, flock and transmission crossing in the saved scene. It preserves the operations center and both receiving yards. |
 | Background trees and rock | Use the saved pine, both elm prefabs and `rocky_terrain_02.jpg` in a graphics-enabled Editor. The bake lifts branches on a temporary copy of the pine. | **Bake woodland atlas** writes `SolgaeCanopy.png` and `Resources/SolgaeCanopy.mat` under `Environment/Mountain`. Check trunk alignment and cutout coverage after changing the source art. No scene rebuild is needed. |
 | Pass route, gates and obstacle woodland | Reuses the saved elevation and road alignment. Tree placement uses a fixed seed and leaves clearance along the route. | **Refresh valley obstacles** replaces only the crossing flock, transmission crossing, obstacle woodland and two markers, then updates the route between them. |
