@@ -14,6 +14,26 @@ namespace AirBridge.Editor
         private const string MaterialPath = Art + "Resources/SolgaeCanopy.mat";
         private const int Cell = 256;
 
+        // Keep the low, collidable roadside pines intact. The background version
+        // needs a visible trunk below the crown on the uphill side of a slope.
+        private static Mesh LiftBoughs(GameObject tree)
+        {
+            var filter=tree.GetComponentInChildren<MeshFilter>();
+            var mesh=Object.Instantiate(filter.sharedMesh);
+            var points=mesh.vertices;
+            var coords=mesh.uv;
+            float top=mesh.bounds.max.y;
+            for (int i=0;i<points.Length;i++)
+            {
+                // MakePine maps bark into the bottom third and sprays into the top third.
+                if (coords[i].y>.5f) points[i].y = Mathf.Lerp(points[i].y,top,.35f);
+            }
+            mesh.vertices=points;
+            mesh.RecalculateBounds();
+            filter.sharedMesh=mesh;
+            return mesh;
+        }
+
         [MenuItem("AirBridge/Rescue Mission/Bake woodland atlas")]
         public static void Bake()
         {
@@ -44,8 +64,10 @@ namespace AirBridge.Editor
                 for (int i=0;i<types.Length;i++)
                 {
                     var tree = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Art+types[i]+".prefab"));
+                    Mesh lifted = null;
                     try
                     {
+                        if (i < 2) lifted = LiftBoughs(tree);
                         tree.transform.position = Vector3.up*3000;
                         tree.transform.rotation = Quaternion.Euler(0,i*53,0);
                         tree.GetComponent<LODGroup>().ForceLOD(0);
@@ -64,12 +86,19 @@ namespace AirBridge.Editor
                             var rotation = Quaternion.Euler(k == 0 ? 0 : 90,0,0);
                             camera.transform.SetPositionAndRotation(bounds.center - rotation*Vector3.forward*35,rotation);
                             camera.aspect=1;
+                            // Warm the alpha-clipped pass before recording its first view.
+                            if (i == 0 && k == 0)
+                                RenderPipeline.SubmitRenderRequest(camera,new RenderPipeline.StandardRequest{destination=target});
                             RenderPipeline.SubmitRenderRequest(camera,new RenderPipeline.StandardRequest{destination=target});
                             RenderTexture.active=target;
                             sheet.ReadPixels(new Rect(0,0,Cell,Cell),i*Cell,k*Cell);
                         }
                     }
-                    finally { Object.DestroyImmediate(tree); }
+                    finally
+                    {
+                        Object.DestroyImmediate(tree);
+                        if (lifted) Object.DestroyImmediate(lifted);
+                    }
                 }
                 // URP may force the final output alpha to 1. Key the empty background explicitly.
                 var pixels=sheet.GetPixels32();
@@ -82,6 +111,20 @@ namespace AirBridge.Editor
                 if(coverage < pixels.Length/10 || coverage > pixels.Length*.85f)
                     throw new System.InvalidOperationException("Canopy bake coverage is invalid: "+coverage);
                 sheet.SetPixels32(pixels);
+                // Both elms use the broader overhead silhouette. Reserve the last
+                // overhead cell for exposed rock without another material pass.
+                var stone = AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"rocky_terrain_02.jpg");
+                if (!stone) throw new FileNotFoundException("Missing Solgae rock surface");
+                Graphics.Blit(stone,target);
+                RenderTexture.active=target;
+                sheet.ReadPixels(new Rect(0,0,Cell,Cell),3*Cell,Cell);
+                var rock=sheet.GetPixels(3*Cell,Cell,Cell,Cell);
+                for (int i=0;i<rock.Length;i++)
+                {
+                    float value = Mathf.Clamp01(rock[i].grayscale*1.6f + .08f);
+                    rock[i]=Color.Lerp(new Color(value,value*.96f,value*.90f),rock[i],.18f);
+                }
+                sheet.SetPixels(3*Cell,Cell,Cell,Cell,rock);
                 sheet.Apply();
                 File.WriteAllBytes(Atlas,sheet.EncodeToPNG());
             }

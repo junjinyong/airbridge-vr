@@ -21,11 +21,6 @@ namespace AirBridge.UI
         private AudioSource speaker;
         private AudioClip chime;
         private Coroutine transfer;
-        private PilotTrainingPanel checklist;
-        private PilotInputOverlay inputs;
-        private RectTransform monitor;
-        private Vector3 normalScale, normalPosition;
-        private bool enlarged;
         private FlightMission flight;
         public bool FeedActive => feed && feed.enabled;
         public bool Linking => transfer != null;
@@ -61,19 +56,13 @@ namespace AirBridge.UI
             flightControls = PilotUi.Text(footer,"Departure controls",20,-36,667,25,21,PilotUi.Muted);
             flightControls.gameObject.SetActive(false);
             prompt.text = "PILOT STATION";
-            monitor = rect;
-            normalScale = rect.localScale;
-            normalPosition = rect.localPosition;
             flight = scenario.mountain.flight;
-            checklist = new PilotTrainingPanel(rect,true);
-            inputs = PilotInputOverlay.Create(rect,true);
             var cameraObject = new GameObject("Station video camera",typeof(Camera));
             cameraObject.transform.SetParent(station,false);
             feed = cameraObject.GetComponent<Camera>();
             feed.CopyFrom(platform.desktopCamera);
             feed.enabled = false;
             feed.tag = "Untagged";
-            feed.stereoTargetEye = StereoTargetEyeMask.None;
             feed.cullingMask &= ~(1 << 5);
             feed.allowHDR = false;
             feed.allowMSAA = false;
@@ -114,28 +103,8 @@ namespace AirBridge.UI
         private void LateUpdate()
         {
             if (!mission) return;
-            bool checking = flight.Training?.Monitor == true;
-            bool preview = checking || mission.Phase == RescuePhase.PilotBriefing || mission.Phase == RescuePhase.ReadyToFly;
-            if (feed.enabled != preview || enlarged != checking)
-            {
-                if (feed.enabled) SetPreview(false);
-                enlarged = checking;
-                // Clear the two stick housings at the lower corners of the enlarged panel.
-                monitor.localPosition = normalPosition + Vector3.up * (checking ? .035f : 0);
-                monitor.localScale = normalScale * (checking ? 1.52f : 1f);
-                if (preview) SetPreview(true);
-                callsign.transform.parent.gameObject.SetActive(!checking);
-                prompt.transform.parent.gameObject.SetActive(!checking);
-            }
-            inputs.Paint(mission,presentation.IsQuest);
-            checklist.Paint(flight,presentation.IsQuest,mission.Options.LargeCaptions);
-            if (checking)
-            {
-                introductoryMessage.gameObject.SetActive(false);
-                var live = pilotView.LiveFeedPose;
-                feed.transform.SetPositionAndRotation(live.position,live.rotation);
-                return;
-            }
+            bool preview = mission.Phase is RescuePhase.PilotBriefing or RescuePhase.ReadyToFly;
+            if (feed.enabled != preview) SetPreview(preview);
             bool briefing = mission.Phase == RescuePhase.ChooseExercise;
             bool readyToBoard = mission.Phase == RescuePhase.ReadyToFly;
             bool pilotBriefing = mission.Phase == RescuePhase.PilotBriefing;
@@ -143,8 +112,8 @@ namespace AirBridge.UI
             introductoryMessage.gameObject.SetActive(briefing);
             flightControls.gameObject.SetActive(pilotBriefing);
             if (pilotBriefing) flightControls.text = presentation.IsQuest
-                ? "Right stick up to lift   ·   Right grip to brake"
-                : "E to lift   ·   Space to brake";
+                ? "Hold right grip to skip before tutorial liftoff"
+                : "Hold Space to skip before tutorial liftoff";
             if (!preview)
             {
                 callsign.text=briefing ? "AIRBRIDGE 119    |    SHIFT BRIEFING" : "AIRBRIDGE    |    CAMERA STANDBY";
@@ -155,7 +124,7 @@ namespace AirBridge.UI
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
             callsign.text = readyToBoard ? "CARGO LOADED    |    AIRCRAFT READY" : "CAM 01    |    LIVE DOWNLINK";
             prompt.text = pilotBriefing
-                ? (presentation.IsQuest ? "X  →  START PRE-FLIGHT CHECK" : "ENTER  →  START PRE-FLIGHT CHECK")
+                ? (presentation.IsQuest ? "X  →  START TUTORIAL" : "ENTER  →  START TUTORIAL")
                 : "TAKE THE PILOT SEAT";
         }
 
@@ -163,7 +132,7 @@ namespace AirBridge.UI
         {
             if (on)
             {
-                video = new RenderTexture(enlarged ? 1280 : 512,enlarged ? 720 : 288,24) { name="AirBridge mono downlink" };
+                video = new RenderTexture(512,288,24) { name="AirBridge mono downlink" };
                 video.Create();
                 feed.targetTexture = video;
                 picture.texture = video;

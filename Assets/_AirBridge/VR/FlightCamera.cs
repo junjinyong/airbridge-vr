@@ -12,8 +12,6 @@ namespace AirBridge.VR
         public GameObject visual;
         public Transform questOrigin;
         public bool IsThirdPerson { get; private set; }
-        internal bool Monitoring => solgaeMission && solgaeMission.Training?.Monitor == true;
-        internal Pose LiveFeedPose => ViewPose(false, Pitch, desktopYaw, desktopRoll, freePitch);
         public float Pitch => IsThirdPerson ? orbitPitch : firstPitch;
         internal bool UsesHeadTracking => questOrigin && questOrigin.gameObject.activeInHierarchy;
         // A level HMD cannot pitch down automatically. Keep the drone above the transmitter.
@@ -73,7 +71,12 @@ namespace AirBridge.VR
         internal void AdjustDesktopLook(float yaw, float mousePitch, float roll, float arrowPitch)
         {
             // Return to the centred chase composition on the next orbit input.
-            if (IsThirdPerson && arrowPitch != 0f) ClearFreeLook();
+            if (IsThirdPerson && arrowPitch != 0f)
+            {
+                ClearFreeLook();
+                // Up raises the boom in chase view, but lifts the gaze onboard.
+                arrowPitch = -arrowPitch;
+            }
             desktopYaw = Mathf.Repeat(desktopYaw + yaw, 360f);
             if (IsThirdPerson)
                 freePitch = Mathf.Clamp(freePitch + mousePitch, -89f, 89f);
@@ -85,7 +88,7 @@ namespace AirBridge.VR
         internal void ResetDesktopLook()
         {
             firstPitch = 0f;
-            orbitPitch = DefaultElevation(UsesHeadTracking && !Monitoring);
+            orbitPitch = DefaultElevation(UsesHeadTracking);
             ClearFreeLook();
         }
 
@@ -166,8 +169,8 @@ namespace AirBridge.VR
                 orbitPitch = Mathf.Max(orbitPitch, Mathf.Asin(limit)*Mathf.Rad2Deg);
             }
             var desktop=ViewPose(false,Pitch,desktopYaw,desktopRoll,freePitch);
-            if (!Monitoring) transform.SetPositionAndRotation(desktop.position,desktop.rotation);
-            if (!Monitoring && questOrigin!=null)
+            transform.SetPositionAndRotation(desktop.position,desktop.rotation);
+            if (questOrigin!=null)
             {
                 var tracked=ViewPose(true,Pitch);
                 Vector3 viewpoint = tracked.position;

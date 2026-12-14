@@ -19,15 +19,19 @@ namespace AirBridge.Environment.Mountain
         }
 
         private readonly List<Mesh> meshes = new();
-        private const int Tiles = 10, Cells = 16;
+        private const int Tiles = 10;
+        public int ShrubCount { get; private set; }
+        public int RockCount { get; private set; }
         public int TreeCount { get; private set; }
 
-        internal void Populate(MapHeightfield terrain, Vector3[] route, Vector3 launch)
+        internal void Populate(MapHeightfield terrain, Vector3[] route, Vector3 launch, float valleyZ, float bypassZ)
         {
             var material = Resources.Load<Material>("SolgaeCanopy");
             if (!material) { Debug.LogError("Missing SolgaeCanopy material."); return; }
-            var random = new System.Random(119606);
-            float Next() => (float)random.NextDouble();
+            var sites=new WoodlandSites(terrain,route,launch,Tiles,valleyZ,bypassZ);
+            sites.Protect(transform.parent?.Find("Mixed montane woodland"));
+            sites.Protect(transform.parent?.Find("Obstacle woodland"));
+            var stands=sites.Generate();
             var near = new Canopies();
             var far = new Canopies();
             float width = terrain.size/Tiles;
@@ -35,53 +39,30 @@ namespace AirBridge.Environment.Mountain
             for (int ix=0;ix<Tiles;ix++)
             {
                 var corner = new Vector3(ix*width-terrain.size/2,0,iz*width-terrain.size/2);
-                for (int row=0;row<Cells;row++)
-                for (int col=0;col<Cells;col++)
+                var stand=stands[iz*Tiles+ix];
+                foreach (var tree in stand.trees)
                 {
-                    float x = corner.x + (col+.1f+.8f*Next())*width/Cells;
-                    float z = corner.z + (row+.1f+.8f*Next())*width/Cells;
-                    if (Excluded(x,z,route,launch)) continue;
-                    float ground = terrain.Sample(x,z);
-                    // Continuous noise crosses patch boundaries. High ridges get denser evergreen stands.
-                    float ridge = Mathf.InverseLerp(18,85,ground);
-                    float grove = .72f*Mathf.PerlinNoise(23+x/64,40+z/69) + .28f*Mathf.PerlinNoise(17+x/22,51+z/25);
-                    float density = Mathf.SmoothStep(.025f,.91f,Mathf.InverseLerp(.37f,.65f,grove+.06f*ridge));
-                    if (Next()>density) continue;
-                    float height = Mathf.Lerp(8,17,Next())*(.84f+.23f*density);
-                    var foot = new Vector3(x,ground-.45f,z) - corner;
-                    int species = (Next()<.55f+ridge*.36f ? 0 : 2) + random.Next(2);
-                    Vector3 right = Quaternion.Euler(0,180*Next(),0)*Vector3.right;
-                    near.Add(foot,height,right,species,true);
-                    far.Add(foot,height,right,species,false);
-                    TreeCount++;
+                    near.Add(tree,corner,true);
+                    far.Add(tree,corner,false);
                 }
+                foreach (var shrub in stand.shrubs) near.Add(shrub,corner,true);
+                foreach (var stone in stand.rocks) near.Rock(stone,corner);
                 if (near.Empty) continue;
+                TreeCount+=stand.trees.Count;
+                ShrubCount+=stand.shrubs.Count;
+                RockCount+=stand.rocks.Count;
                 var patch = new GameObject($"Woodland {ix} {iz}",typeof(LODGroup));
                 patch.transform.SetParent(transform,false);
                 patch.transform.position = corner;
                 var lod = patch.GetComponent<LODGroup>();
                 var close = Draw(near,patch.transform,material,"Crowned trees");
-                var distant = Draw(far,patch.transform,material,"Ridge silhouettes");
-                lod.SetLODs(new[]{new LOD(.32f,new[]{close}),new LOD(.052f,new[]{distant})});
+                var levels=new LOD[far.Empty ? 1 : 2];
+                levels[0]=new LOD(.55f,new[]{close});
+                if (!far.Empty)
+                    levels[1]=new LOD(.062f,new[]{Draw(far,patch.transform,material,"Ridge silhouettes")});
+                lod.SetLODs(levels);
                 lod.RecalculateBounds();
             }
-        }
-
-        private static bool Excluded(float x, float z, Vector3[] route, Vector3 launch)
-        {
-            // Includes the cultivated area from bake_landscape.py, outlying farms, pasture and both yards.
-            if (x > -57 && x < 171 && z > 128 && z < 286) return true;
-            if (Mathf.Abs(x-RoadX(z))<26f || (Mathf.Abs(x-launch.x)<43 && Mathf.Abs(z-launch.z)<46)) return true;
-            // Keep the full width of both avoidance gates clear, even where the bypass leaves the road.
-            for (int i=1;i<route.Length;i++)
-            {
-                var a = new Vector2(route[i-1].x,route[i-1].z);
-                var delta = new Vector2(route[i].x,route[i].z)-a;
-                var offset = new Vector2(x,z)-a;
-                float t = Mathf.Clamp01(Vector2.Dot(offset,delta)/Mathf.Max(.01f,delta.sqrMagnitude));
-                if ((offset-delta*t).sqrMagnitude < 38*38) return true;
-            }
-            return false;
         }
 
         private MeshRenderer Draw(Canopies source, Transform parent, Material material, string label)
@@ -111,24 +92,61 @@ namespace AirBridge.Environment.Mountain
             private readonly List<int> indices = new();
             public bool Empty => vertices.Count == 0;
 
-            public void Add(Vector3 foot, float size, Vector3 right, int column, bool top)
+            public void Add(WoodlandSites.Plant plant,Vector3 corner,bool top)
             {
-                var center = foot + Vector3.up*(size*.5f);
-                var across = right*(size*.5f);
-                var forward = Vector3.Cross(right,Vector3.up)*(size*.5f);
-                var up = Vector3.up*(size*.5f);
-                Quad(center,across,up,column,0);
-                Quad(center,forward,up,column^1,0);
-                if (top)
-                {
-                    // Fold the overhead view down the crown. A flat sheet cuts across the silhouette
-                    // when the operator looks along a slope.
-                    Quad(center-up*.46f,across*.88f,forward*.88f,column,1);
-                }
+                var up=plant.axis*.5f;
+                var center=plant.foot-corner+up;
+                var across=plant.across;
+                var forward=Vector3.Cross(across,Vector3.up);
+                int column=plant.column;
+                Quad(center,across,up,column,0,plant.shrub);
+                Quad(center,forward,up,column^1,0,plant.shrub);
+                if (!top) return;
+                // A folded cap follows the elevated pine canopy or the shorter elm crown.
+                float baseFraction=plant.shrub ? .33f : column<2 ? .41f : .61f;
+                Quad(plant.foot-corner+plant.axis*baseFraction,across*.82f,forward*.82f,
+                    Mathf.Min(column,2),1,false,plant.axis*(.95f-baseFraction));
             }
 
-            private void Quad(Vector3 p,Vector3 a,Vector3 b,int column,int row)
+            // A broken lip and two unequal shelves, in the same close draw as the trees.
+            public void Rock(WoodlandSites.Stone stone,Vector3 corner)
             {
+                int start=vertices.Count;
+                var p=stone.center-corner;
+                var a=stone.along;
+                var b=stone.across;
+                var up=Vector3.up*stone.height;
+                float drop=b.magnitude*2.9f;
+                void Point(Vector3 offset, float u, float v)
+                {
+                    vertices.Add(p+offset);
+                    normals.Add((Vector3.up*.7f+offset.normalized).normalized);
+                    uv.Add(new Vector2(.77f+u*.21f,.54f+v*.42f));
+                }
+                Point(-a-up*.9f,0,.50f);
+                Point(-a*.59f-b-Vector3.up*drop,.23f,0);
+                Point(a*.45f-b*1.12f-Vector3.up*drop,.78f,.02f);
+                Point(a-up,.99f,.43f);
+                Point(b, .5f,1);
+                Point(-a*.55f-b*.23f+up*.51f,.27f,.54f);
+                Point(a*.37f-b*.16f+up,.74f,.65f);
+                Point(-a*.08f-b*.86f+up*.07f,.48f,.22f);
+                void Face(int u,int v,int w)
+                {
+                    indices.Add(start+u); indices.Add(start+v); indices.Add(start+w);
+                }
+                Face(0,1,5); Face(1,7,5); Face(1,2,7); Face(2,6,7);
+                Face(2,3,6); Face(3,4,6); Face(4,5,6); Face(4,0,5); Face(5,7,6);
+            }
+
+            private void Quad(Vector3 p,Vector3 a,Vector3 b,int column,int row,bool shrub,Vector3 peak=default)
+            {
+                // The trunks in the four side tiles originate at different x pixels.
+                // Centre the crossing on bark and trim transparent sides to reduce overdraw.
+                float mid=shrub || row==1 ? .5f : column switch {
+                    0 => 129.5f/256, 1 => 127.5f/256, 2 => 110f/256, _ => 123f/256 };
+                float halfSpan = row==1 ? .494f : .345f;
+                a*=2*halfSpan;
                 int i=vertices.Count;
                 vertices.Add(p-a-b); vertices.Add(p+a-b); vertices.Add(p+a+b); vertices.Add(p-a+b);
                 // Round the lighting over the crown instead of lighting the cards as flat walls.
@@ -137,17 +155,20 @@ namespace AirBridge.Environment.Mountain
                 normals.Add((baseNormal-side).normalized); normals.Add((baseNormal+side).normalized);
                 normals.Add((Vector3.up+side).normalized); normals.Add((Vector3.up-side).normalized);
                 const float inset=.006f;
-                uv.Add(new Vector2((column+inset)/4,(row+inset)/2));
-                uv.Add(new Vector2((column+1-inset)/4,(row+inset)/2));
-                uv.Add(new Vector2((column+1-inset)/4,(row+1-inset)/2));
-                uv.Add(new Vector2((column+inset)/4,(row+1-inset)/2));
+                // Exclude the transparent border below each trunk. Shrub cards
+                // start in the leafy part of the elm, without an exposed bole.
+                float bottom=row==1 ? row+inset : shrub ? .54f : column==3 ? .07f : .019f;
+                uv.Add(new Vector2((column+mid-halfSpan)/4,bottom/2));
+                uv.Add(new Vector2((column+mid+halfSpan)/4,bottom/2));
+                uv.Add(new Vector2((column+mid+halfSpan)/4,(row+1-inset)/2));
+                uv.Add(new Vector2((column+mid-halfSpan)/4,(row+1-inset)/2));
                 if (row == 0)
                 {
                     indices.Add(i); indices.Add(i+2); indices.Add(i+1);
                     indices.Add(i); indices.Add(i+3); indices.Add(i+2);
                     return;
                 }
-                vertices.Add(p+Vector3.up*(a.magnitude*1.43f));
+                vertices.Add(p+peak);
                 normals.Add(Vector3.up);
                 uv.Add(new Vector2((column+.5f)/4,.75f));
                 for (int j=0;j<4;j++)

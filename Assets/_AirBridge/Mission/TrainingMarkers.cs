@@ -70,7 +70,7 @@ namespace AirBridge.Mission
                 gate.transform.SetPositionAndRotation(drill.GateCenter,drill.GateRotation);
                 Tint(gate, drill.Observing ? Green : Orange);
             }
-            bool visible = (flying || drill.Step == PadDrill.Complete) && (drill.ShowRing || drill.Monitor && drill.Landing);
+            bool visible = (flying || drill.Step == PadDrill.Complete) && drill.ShowRing;
             if (!visible)
             {
                 rim.enabled = projection.enabled = false;
@@ -86,7 +86,7 @@ namespace AirBridge.Mission
             var color = drill.InRing ? Green : Cyan;
             if (drill.Step == PadDrill.Complete) color.a = Mathf.Clamp01(1-drill.Idle*1.3f);
             Tint(rim,color);
-            rim.widthMultiplier = drill.Step == PadDrill.Align && drill.Observing ? .22f : .12f;
+            rim.widthMultiplier = drill.CheckingHover && drill.Observing ? .22f : .12f;
             for (int i=0;i<marks.Length;i++)
             {
                 var mark = marks[i];

@@ -57,7 +57,6 @@ namespace AirBridge.VR
         internal string TargetSupplyPurpose { get; private set; }
         internal bool EditingSettings => preflight?.EditingSettings == true;
         internal Transform PilotEye => Eyes.transform;
-        internal Transform MonitorEye => StationLink.MonitorCamera.transform;
         internal void EndTraining() => StationLink.FinishTraining();
         public bool Connecting => StationLink && StationLink.Linking;
         internal bool ResetHeld => resetPressedAt >= 0f;

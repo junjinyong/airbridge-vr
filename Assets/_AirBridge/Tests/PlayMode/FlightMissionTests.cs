@@ -33,8 +33,12 @@ namespace AirBridge.Tests
                 Assert.That(mission.controller.Command.y,Is.EqualTo(.2f).Within(.01f));
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.C));yield return null;yield return null;
                 Assert.That(view.IsThirdPerson,Is.True);Assert.That(view.visual.activeSelf,Is.True);
+                float elevation=view.Pitch;
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.UpArrow));yield return new WaitForSeconds(.2f);
-                Assert.That(view.Pitch,Is.LessThan(15));
+                Assert.That(view.Pitch,Is.GreaterThan(elevation+5));
+                float raised=view.Pitch;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.DownArrow));yield return new WaitForSeconds(.2f);
+                Assert.That(view.Pitch,Is.LessThan(raised-5));
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));yield return new WaitForSeconds(1.2f);
                 Assert.That(Vector2.Distance(new Vector2(start.x,start.z),new Vector2(mission.transform.position.x,mission.transform.position.z)),Is.GreaterThan(.5f));
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));yield return null;yield return null;

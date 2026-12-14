@@ -14,6 +14,7 @@ namespace AirBridge.VR
         private InputAction move,height,yaw,pitch,precision,brake,start,reset,view;
         private InputAction look, freeLook, roll, centerView, orbitModifier;
         private bool stickReserved;
+        internal Vector2 FlightStick => stickReserved ? Vector2.zero : PilotStick;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
         internal bool BrakePressed => brake.WasPressedThisFrame();
@@ -74,7 +75,7 @@ namespace AirBridge.VR
             // Look, head tracking and reset stay live throughout a lesson. Never queue a
             // button held over the instructor's last word as the next piloting action.
             var lesson = mission.Training;
-            if (lesson is { Guided: true } && lesson.ControlsLocked)
+            if (lesson?.ControlsLocked == true)
             {
                 keyDirection = 0;
                 triggerDownAt = -1f;
@@ -84,7 +85,7 @@ namespace AirBridge.VR
                 mission.controller.YawCommand = 0;
                 return;
             }
-            if(viewRequested && (lesson?.Guided != true || lesson.Step is PadDrill.View or PadDrill.Onboard))
+            if(viewRequested && (!mission.Practicing || lesson.Step is PadDrill.View or PadDrill.Onboard))
             {
                 viewRequested=false;
                 cameraView.ToggleView();
@@ -118,24 +119,20 @@ namespace AirBridge.VR
             if (mission.AwaitingLift)
                 mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
             mission.ResumeAfterDelivery(lift);
+            if (mission.CanPilot && Precision && lift < 0f) lift = mission.PrecisionDescent(lift);
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand = ReadTurn() * scale;
-            if (mission.Practicing)
-            {
-                mission.controller.Command = mission.Training.TrainingCommand(mission.controller.Command);
-                if (lesson.Guided) lesson.GuideInput(mission.controller.Command,mission.controller.YawCommand);
-                else if (mission.Drill == PadDrill.Orient || mission.Drill == PadDrill.Complete) mission.controller.YawCommand = 0;
-            }
+            if (mission.Practicing) lesson.GuideInput(mission.controller.Command,mission.controller.YawCommand);
         }
 
         private void ReadChaseStick()
         {
-            bool orbit = cameraView.UsesHeadTracking && (cameraView.IsThirdPerson || cameraView.Monitoring) && orbitModifier.IsPressed();
+            bool orbit = cameraView.UsesHeadTracking && cameraView.IsThirdPerson && orbitModifier.IsPressed();
             if (orbit)
             {
                 stickReserved = true;
                 // Keep gravity vertical in VR. Only move the observer's position.
-                cameraView.AdjustPitch(-PilotStick.y * 35f * Time.deltaTime);
+                cameraView.AdjustPitch(PilotStick.y * 35f * Time.deltaTime);
             }
             // Releasing the modifier or switching to first person mid-gesture must
             // not turn the remainder of the gesture into a climb, yaw or relaunch.

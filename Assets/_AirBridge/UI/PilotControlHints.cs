@@ -59,9 +59,8 @@ namespace AirBridge.UI
 
             bool view = flight.Drill is PadDrill.View or PadDrill.Onboard;
             bool replay = flight.Drill == PadDrill.Replay;
-            bool monitor = flight.Training?.Monitor == true;
-            bool showTouch = platform.IsQuest && (view || replay || monitor || unload || depart || (airbornePhase && resetCue));
-            transmitter.SetActive(!monitor && airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
+            bool showTouch = platform.IsQuest && (view || replay || unload || depart || (airbornePhase && resetCue));
+            transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
             hands.SetFlightCue(showTouch);
 
             string glyph;

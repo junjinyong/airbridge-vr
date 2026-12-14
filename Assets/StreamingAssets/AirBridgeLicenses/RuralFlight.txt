@@ -11,6 +11,7 @@ textures/skins/gaia/pine.dds
 LICENSE.txt
 Flight scenery uses scaled and rotated instances, cutout materials and a static cattle pose. Adaptations of this art carry the same license.
 MeadowDetail.png derives from textures/terrain/types/alpine_grass_b_wild.png, resampled and converted to a neutral detail map. PineCanopy.png is the pine.dds atlas converted to PNG.
+SolgaeCanopy.png renders the pine and elms for the mountain course. See MountainDispatch.txt for modifications and the separate CC0 rock source.
 The files in this directory are Copyright (C) 2009 Wildfire Games.
 
 These files are licensed under the Creative Commons Attribution-Share Alike 3.0

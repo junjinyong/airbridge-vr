@@ -82,7 +82,7 @@ namespace AirBridge.UI
                 Bar(mesh, shoulder + edge, tip, 2.5f * scale, PilotUi.Amber);
                 Bar(mesh, shoulder - edge, tip, 2.5f * scale, PilotUi.Amber);
             }
-            bool brake = lesson == PilotLesson.Brake || drill is PadDrill.Brake or PadDrill.Align;
+            bool brake = lesson == PilotLesson.Brake || drill == PadDrill.Brake;
             if (brake || lesson == PilotLesson.Precision || drill is PadDrill.Precision or PadDrill.Settle)
             {
                 float grip = brake ? .915f : .085f;

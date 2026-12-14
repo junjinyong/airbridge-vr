@@ -177,8 +177,8 @@ namespace AirBridge.UI
             lens.SetAsFirstSibling();
             var hints=gameObject.AddComponent<PilotControlHints>();
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
-            tutorial=new PilotTrainingPanel(canvas,false);
-            inputs=PilotInputOverlay.Create(canvas,false);
+            tutorial=new PilotTrainingPanel(canvas);
+            inputs=PilotInputOverlay.Create(canvas);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -275,7 +275,8 @@ namespace AirBridge.UI
             if (flight.State == FlightState.Ready || flight.AwaitingLift)
                 tookOff = practicedBrake = practicedDescent = false;
             var lesson = CurrentLesson(flight);
-            transmitter.SetDrill(flight.State == FlightState.Flying && flight.Training?.ControlsLocked != true ? flight.Drill : PadDrill.Off);
+            var cue = flight.Training?.PromptBrake == true ? PadDrill.Brake : flight.Drill;
+            transmitter.SetDrill(flight.State == FlightState.Flying && flight.Training?.ControlsLocked != true ? cue : PadDrill.Off);
             bool quest = presentation.IsQuest;
             if (shownLesson == lesson && lessonForQuest == quest) return;
             shownLesson = lesson;
@@ -324,8 +325,7 @@ namespace AirBridge.UI
             var phase=mission.Phase;
             paintedPhase=phase;
             paintedFlightState=flight.State;
-            bool monitoring=flight.Training?.Monitor==true;
-            bool air=phase==RescuePhase.Flying && !monitoring;
+            bool air=phase==RescuePhase.Flying;
             bool firstReceipt=phase==RescuePhase.WitnessFirstCollection;
             bool observing=firstReceipt || phase is RescuePhase.WitnessCollection or RescuePhase.Complete;
             bool failed=air && flight.State==FlightState.Failed;
@@ -406,10 +406,10 @@ namespace AirBridge.UI
                 supplyName.text=prompt;
                 supplyPurpose.text=player.TargetSupplyPurpose;
             }
-            context.gameObject.SetActive(!monitoring && !air && !observing && phase!=RescuePhase.PilotBriefing &&
+            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing &&
                 !inspectingSupply && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
-            reticle.gameObject.SetActive(!monitoring && !presentation.IsQuest && !air && !observing && phase is not
+            reticle.gameObject.SetActive(!presentation.IsQuest && !air && !observing && phase is not
                 (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));
             map.gameObject.SetActive(air && !failed && !flight.Practicing);
             instruments.gameObject.SetActive(air && !failed);

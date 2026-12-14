@@ -85,7 +85,7 @@ namespace AirBridge.Mission
             if (!mountain) return;
             order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
             mountain.InitializeRadio(order);
-            flight.Training = new PilotTraining(flight,player,order);
+            flight.Training = new PilotTraining(flight,player);
             StartScenario();
         }
 
@@ -236,24 +236,25 @@ namespace AirBridge.Mission
         {
             if (!mountain || Phase != RescuePhase.ChooseExercise) return;
             player.ClosePreflight();
-            BeginTraining(false);
+            BeginTraining(inMission: false);
         }
 
-        private void BeginTraining(bool check)
+        private void BeginTraining(bool inMission)
         {
             var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
             mountain.ResetSortie();
-            mountain.ShowLoadedKits(check ? RequestedQuantity : 0);
+            mountain.ShowLoadedKits(inMission ? loaded : 0);
             Phase = RescuePhase.Flying;
-            flight.BeginTraining(apron, check);
-            player.ResetMissionView(tutorial: !check);
-            player.Exit(centerFlightView: !check);
+            flight.BeginTraining(apron, inMission);
+            // The lesson starts onboard. The sortie restores the operator's preferred view.
+            player.ResetMissionView(tutorial: true);
+            player.Exit(centerFlightView: true);
         }
 
         internal void FinishTraining()
         {
             if (!flight.Practicing) return;
-            if (!flight.Training.Monitor) { StartScenario(); return; }
+            if (!flight.Training.InMission) { StartScenario(); return; }
             PrepareSortie();
         }
 
@@ -278,7 +279,7 @@ namespace AirBridge.Mission
                 return true;
             }
             if (Phase != (mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly)) return false;
-            if (mountain) { BeginTraining(true); return true; }
+            if (mountain) { BeginTraining(inMission: true); return true; }
             if (practice == 1)
             {
                 Phase = RescuePhase.Complete;
@@ -297,8 +298,8 @@ namespace AirBridge.Mission
             {
                 if (player.Connecting) return false;
                 if (!flight.Practicing) PrepareSortie();
-                else if (flight.State == FlightState.Failed || flight.Training.Monitor)
-                    BeginTraining(flight.Training.Monitor);
+                else if (flight.State == FlightState.Failed || flight.Training.InMission)
+                    BeginTraining(flight.Training.InMission);
                 else StartScenario();
                 return true;
             }

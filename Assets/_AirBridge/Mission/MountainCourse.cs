@@ -141,7 +141,8 @@ namespace AirBridge.Mission
             var woodland = new GameObject("Slope and ridge woodland");
             woodland.transform.SetParent(transform,false);
             woodland.AddComponent<AirBridge.Environment.Mountain.SolgaeWoodland>()
-                .Populate(flight.heightfield, corridor, flight.launch.position);
+                .Populate(flight.heightfield, corridor, flight.launch.position, valleyCheckpoint.z,
+                    wireBypassMarker ? wireBypassMarker.transform.position.z : float.PositiveInfinity);
             aircraftMass = flight.Body.mass;
             flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)

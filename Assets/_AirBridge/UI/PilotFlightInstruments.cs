@@ -113,7 +113,7 @@ namespace AirBridge.UI
             if (!course) return;
             var flight = course.flight;
             bool active = course.scenario.Phase == RescuePhase.Flying && flight.State == FlightState.Flying &&
-                !flight.AwaitingDeparture && flight.Training?.Monitor != true && (flight.controller.Running || flight.AwaitingLift);
+                !flight.AwaitingDeparture && (flight.controller.Running || flight.AwaitingLift || flight.DestinationContact);
             if (compass.gameObject.activeSelf != active)
             {
                 compass.gameObject.SetActive(active);

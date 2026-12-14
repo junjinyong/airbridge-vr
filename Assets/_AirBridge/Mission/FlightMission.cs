@@ -61,6 +61,9 @@ namespace AirBridge.Mission
         }
 
         private RigidbodyInterpolation flightInterpolation;
+        private Collider hull;
+        private bool motorsStoppedForLanding;
+        private float? supportLostAt;
         private bool intermediateDestination;
         private readonly HashSet<Collider> landingContacts = new();
         private float? contactSpeed;
@@ -68,6 +71,7 @@ namespace AirBridge.Mission
 
         public void Target(Transform point, Collider surface, bool intermediate)
         {
+            motorsStoppedForLanding = false;
             destination = point;
             destinationSurface = surface;
             intermediateDestination = intermediate;
@@ -87,6 +91,7 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            hull = GetComponent<Collider>();
             flightInterpolation = GetComponent<Rigidbody>().interpolation;
             ResetFlight();
         }
@@ -100,6 +105,7 @@ namespace AirBridge.Mission
 
         public void ResetFlight()
         {
+            motorsStoppedForLanding = false;
             liftReleased = AwaitingLift = false;
             controller.Running=false;
             var body=GetComponent<Rigidbody>();
@@ -118,12 +124,12 @@ namespace AirBridge.Mission
             Outcome="Ready at hospital";
         }
 
-        internal void BeginTraining(Collider apron, bool check)
+        internal void BeginTraining(Collider apron, bool inMission)
         {
             ResetFlight();
             Target(launch, apron, false);
             landingRadius = 3.8f;
-            Training.Begin(check);
+            Training.Begin(inMission);
             BeginFlight();
         }
 
@@ -156,6 +162,33 @@ namespace AirBridge.Mission
             Outcome="Fly to the destination";
         }
 
+        // The Solgae launch marker is above the apron, but the two yard markers
+        // are on the ground. Use the gap between the actual colliders for all three.
+        private bool OverAssignedPad => Training != null && LandingCleared &&
+            State == FlightState.Flying && !AwaitingDeparture && Distance <= landingRadius;
+
+        internal float PrecisionDescent(float lift)
+        {
+            if (!OverAssignedPad) return lift;
+            if (DestinationContact) return 0;
+            float gap = hull.bounds.min.y - destinationSurface.bounds.max.y;
+            if (gap >= 1f) return lift;
+            controller.ClearClimbIntegral();
+            return lift * Mathf.SmoothStep(.3f, 1f, Mathf.Clamp01(gap));
+        }
+
+        private void FixedUpdate()
+        {
+            // A slightly tilted hull touches one edge first. Model damping in the
+            // landing gear so gravity does not trip the speed limit as it levels.
+            // Never arrest a hard arrival, pull the drone down or add lift.
+            if (!motorsStoppedForLanding || State != FlightState.Flying || controller.Command.y > 0) return;
+            float descent = -Body.linearVelocity.y;
+            if (descent <= 0f) return;
+            float damping = Mathf.Min(-Physics.gravity.y, descent * 32f);
+            Body.AddForce(Vector3.up * damping, ForceMode.Acceleration);
+        }
+
         private void Update()
         {
             if(AwaitingLift || State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
@@ -168,11 +201,28 @@ namespace AirBridge.Mission
             else if(HeightAboveGround>maximumHeight)
                 Fail(FlightFailureCause.AltitudeLimit, "Above the 150 m training ceiling");
             if(State!=FlightState.Flying)return;
+            if (supportLostAt.HasValue)
+            {
+                // A chassis settling on another corner can lose a contact pair for
+                // a physics tick. Neither restart thrust nor count that gap as a landing.
+                if (StillSettlingOnPad()) return;
+                EndContact(destinationSurface);
+            }
             bool stable=LandingCleared && DestinationContact && Distance<=landingRadius && Speed<=landingSpeed
                 && Vector3.Angle(transform.up,Vector3.up)<=15f;
+            // The pilot can abandon a mission touchdown during the confirmation
+            // window. Never leave a displaced aircraft with its motors off.
+            if (motorsStoppedForLanding && (!stable || controller.Command.y > 0))
+            {
+                motorsStoppedForLanding = false;
+                Body.WakeUp();
+                controller.Running = true;
+                stable = false;
+            }
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
+                motorsStoppedForLanding = false;
                 if (Practicing)
                 {
                     controller.Running = false;
@@ -233,7 +283,21 @@ namespace AirBridge.Mission
                     if(Vector3.Dot(contact.normal,Vector3.up)<0.45f && impact>1f)
                     { Fail(FlightFailureCause.ObstacleCollision, "Obstacle collision");break; }
             }
-            if(pad)DestinationContact=true;
+            if (!pad) return;
+            supportLostAt = null;
+            DestinationContact = true;
+            // Cut thrust only after impact checks. Keep the body dynamic for
+            // the full contact window, both in training and on delivery.
+            if (!OverAssignedPad || !controller.Running || controller.Command.y > 0 ||
+                Speed > landingSpeed || Vector3.Angle(transform.up, Vector3.up) > 15f) return;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (collision.GetContact(i).normal.y < .6f) continue;
+                motorsStoppedForLanding = true;
+                controller.Running = false;
+                controller.ResetController();
+                break;
+            }
         }
 
         private void RecordLandingContact(Collider surface, float impact)
@@ -251,12 +315,17 @@ namespace AirBridge.Mission
 
         private void ClearLandingContacts()
         {
+            supportLostAt = null;
             landingContacts.Clear();
             contactSpeed = null;
         }
         private void OnCollisionStay(Collision collision)
         {
-            if (collision.collider == destinationSurface) DestinationContact = true;
+            if (collision.collider == destinationSurface)
+            {
+                supportLostAt = null;
+                DestinationContact = true;
+            }
             if (!CanPilot || controller.Command.y > 0) return;
             for (int i = 0; i < collision.contactCount; i++)
             {
@@ -277,8 +346,35 @@ namespace AirBridge.Mission
         }
         private void OnCollisionExit(Collision collision)
         {
-            if (collision.collider == destinationSurface) DestinationContact = false;
-            if (landingContacts.Remove(collision.collider) && landingContacts.Count == 0) contactSpeed = null;
+            if (collision.collider == destinationSurface && motorsStoppedForLanding && OverAssignedPad)
+            {
+                supportLostAt = Time.fixedTime;
+                return;
+            }
+            EndContact(collision.collider);
+        }
+
+        private bool StillSettlingOnPad()
+        {
+            // Only bridge a brief gap after real, safe contact. A climb, a shove
+            // off the surface or a missing pad immediately cancels the hold.
+            if (!OverAssignedPad || controller.Command.y > 0 || Speed > landingSpeed ||
+                Vector3.Angle(transform.up, Vector3.up) > 15f ||
+                Time.fixedTime - supportLostAt.Value > .08f || !destinationSurface) return false;
+            var bounds = hull.bounds;
+            float clearance = Mathf.Min(.02f, hull.contactOffset + destinationSurface.contactOffset);
+            return destinationSurface.Raycast(new Ray(bounds.center, Vector3.down),
+                out var hit, bounds.extents.y + clearance) && hit.normal.y >= .6f;
+        }
+
+        private void EndContact(Collider surface)
+        {
+            if (surface == destinationSurface)
+            {
+                supportLostAt = null;
+                DestinationContact = false;
+            }
+            if (landingContacts.Remove(surface) && landingContacts.Count == 0) contactSpeed = null;
         }
     }
 }

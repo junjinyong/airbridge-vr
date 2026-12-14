@@ -23,7 +23,7 @@ namespace AirBridge.UI
         private readonly bool[] pressed = new bool[Total];
         private readonly Color[] faces = new Color[Total], edges = new Color[Total];
         private readonly Hand left = new(), right = new();
-        private bool station,quest,ground,shown;
+        private bool quest,ground,shown;
         private Vector2 leftStick,rightStick,leftCue,rightCue;
         private static readonly Color Base = new Color32(13,31,42,209), Edge = new Color32(175,219,221,143),
             Active = new Color32(95,245,218,255), Good = new Color32(122,255,141,255), Wrong = new Color32(255,114,95,255);
@@ -55,11 +55,10 @@ namespace AirBridge.UI
             }
         }
 
-        internal static PilotInputOverlay Create(Transform parent,bool station)
+        internal static PilotInputOverlay Create(Transform parent)
         {
             var bounds = PilotUi.Rect(parent,"Input overlay",BottomLeft,0,0,280,131);
             var overlay = bounds.gameObject.AddComponent<PilotInputOverlay>();
-            overlay.station = station;
             overlay.raycastTarget = false;
             void Keycap(Part part,string name,float x,float y,float w=31,float h=30,int size=16)
             {
@@ -88,9 +87,8 @@ namespace AirBridge.UI
         private void Layout(bool touch,bool walking)
         {
             quest=touch; ground=walking;
-            rectTransform.anchoredPosition = station ? new Vector2(15,184) :
-                touch ? new Vector2(157,238) : new Vector2(66,208);
-            rectTransform.localScale = Vector3.one * (station ? .69f : touch ? 1.06f : 1f);
+            rectTransform.anchoredPosition = touch ? new Vector2(157,238) : new Vector2(66,208);
+            rectTransform.localScale = Vector3.one * (touch ? 1.06f : 1f);
             for (int i=0;i<Total;i++)
             {
                 var part=(Part)i;
@@ -114,11 +112,10 @@ namespace AirBridge.UI
         {
             var flight=scenario.mountain.flight;
             var drill=flight.Training;
-            bool monitor=drill?.Monitor == true;
             bool walking=scenario.Phase!=RescuePhase.Flying;
             bool available = scenario.Phase is not (RescuePhase.ChooseExercise or RescuePhase.Complete or
                 RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection) && !scenario.mountain.ReleasingKit;
-            bool visible=station==monitor && available && (flight.Practicing || scenario.Options.AlwaysShowInputs);
+            bool visible=available && (flight.Practicing || scenario.Options.AlwaysShowInputs);
             if (shown!=visible)
             {
                 shown=visible;
@@ -156,7 +153,6 @@ namespace AirBridge.UI
                 PadDrill.Left or PadDrill.YawLeft => Vector2.left,
                 PadDrill.Right or PadDrill.YawRight => Vector2.right,
                 PadDrill.TurnHome => drill.TurnToPad > 0 ? Vector2.right : Vector2.left,
-                PadDrill.Find when station => Vector2.down,
                 _ => Vector2.zero };
             bool translate=step is >= PadDrill.Forward and <= PadDrill.Right || step==PadDrill.RunUp;
             Vector2 lc=locked || !translate ? Vector2.zero : dir;
@@ -168,6 +164,7 @@ namespace AirBridge.UI
                 var part=(Part)i;
                 bool down=value[i]>.05f;
                 bool suggested=flight.State == FlightState.Failed ? part is Part.AButton or Part.R : step switch {
+                    PadDrill.Orient => part is Part.Up or Part.Down,
                     PadDrill.Lift => part is Part.E or Part.RStick,
                     PadDrill.Forward or PadDrill.RunUp => part is Part.W or Part.LStick,
                     PadDrill.Back => part is Part.S or Part.LStick,
@@ -179,9 +176,9 @@ namespace AirBridge.UI
                     PadDrill.Brake => part is Part.Space or Part.RG,
                     PadDrill.Replay => part is Part.T or Part.RT,
                     PadDrill.View or PadDrill.Onboard => part is Part.C or Part.BButton,
-                    PadDrill.Find => part==Part.Down || station && (part is Part.LT or Part.RStick),
-                    PadDrill.Align when drill.InRing => part is Part.Space or Part.RG,
-                    PadDrill.Align or PadDrill.Gate or PadDrill.Return => part is Part.W or Part.A or Part.S or Part.D or Part.LStick,
+                    PadDrill.Find => part==Part.Down,
+                    PadDrill.Return when drill.InRing => drill.PromptBrake && part is (Part.Space or Part.RG),
+                    PadDrill.Gate or PadDrill.Return => part is Part.W or Part.A or Part.S or Part.D or Part.LStick,
                     PadDrill.Descend => part is Part.Q or Part.RStick,
                     PadDrill.Precision or PadDrill.Settle => part is Part.Shift or Part.Q or Part.LG or Part.RStick,
                     _=>false };
