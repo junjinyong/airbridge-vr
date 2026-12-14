@@ -67,7 +67,7 @@ namespace AirBridge.UI
                 view ? new Color32(126, 252, 221, 255) : new Color32(154, 160, 155, 255));
             var direction = drill switch
             {
-                PadDrill.Forward or PadDrill.Lift => Vector2.up,
+                PadDrill.RunUp or PadDrill.Forward or PadDrill.Lift => Vector2.up,
                 PadDrill.Back or PadDrill.Descend or PadDrill.Precision or PadDrill.Settle => Vector2.down,
                 PadDrill.Left or PadDrill.YawLeft => Vector2.left,
                 PadDrill.Right or PadDrill.YawRight => Vector2.right,
@@ -75,7 +75,7 @@ namespace AirBridge.UI
             };
             if (direction != Vector2.zero)
             {
-                var socket = drill is >= PadDrill.Forward and <= PadDrill.Right ? moveSocket : liftSocket;
+                var socket = drill is (>= PadDrill.Forward and <= PadDrill.Right) or PadDrill.RunUp ? moveSocket : liftSocket;
                 Vector2 tip = socket + direction * (28f * scale);
                 Vector2 shoulder = tip - direction * (7f * scale);
                 Vector2 edge = Vector2.Perpendicular(direction) * (7f * scale);

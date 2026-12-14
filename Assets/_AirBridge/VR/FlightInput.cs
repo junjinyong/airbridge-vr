@@ -17,6 +17,7 @@ namespace AirBridge.VR
         internal Vector2 FlightStick => stickReserved ? Vector2.zero : PilotStick;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
+        internal float OrbitInput => pitch.ReadValue<float>();
         internal bool BrakePressed => brake.WasPressedThisFrame();
         public bool Braking => enabled && brake != null && brake.IsPressed();
         public bool Precision => enabled && precision != null && precision.IsPressed();

@@ -8,9 +8,9 @@ namespace AirBridge.Mission
         private const float WrongSeconds = 2f, HintSeconds = 10f, RetrySeconds = 20f;
         private const float StickThreshold = .12f, DirectionTolerance = 15f;
         private float stalled, wrongTime, best;
-        private bool gateFlown, approached, recovering;
+        private bool recovering;
         public bool OfferRetry => Active && stalled >= RetrySeconds && !ControlsLocked && !Observing;
-        public bool AtApproachHeight => Height >= 4.5f && Height <= 8f;
+        public bool AtApproachHeight => Height > 0f && Height <= 10f && !flight.DestinationContact;
         private bool OutsideField => flight.Distance > 105f || Height > 58f;
         private Vector3 MoveAxis => Step switch
         {
@@ -30,7 +30,6 @@ namespace AirBridge.Mission
         private void ResetAssistance()
         {
             stalled = wrongTime = 0;
-            gateFlown = approached = false;
             best = float.NegativeInfinity;
         }
 
@@ -45,7 +44,7 @@ namespace AirBridge.Mission
                 _ when Turning => motion,
                 _ when AtGate => -GateOffset.magnitude,
                 PadDrill.Lift => Height,
-                PadDrill.RunUp => motion,
+                PadDrill.RunUp => ForwardSpeed,
                 PadDrill.Brake => -flight.Speed,
                 PadDrill.TurnHome => -Mathf.Abs(TurnToPad),
                 PadDrill.Return => -new Vector2(flight.Distance,Height-6).magnitude + stable,
@@ -72,12 +71,13 @@ namespace AirBridge.Mission
             else if (stalled >= HintSeconds)
                 Correct(Step switch
                 {
-                    _ when AtGate => "Match the gate height first. Cross from the approach side through the orange frame.",
-                    PadDrill.TurnHome => voice.Quest ? "Turn the aircraft with the right stick. Looking around only moves your view." :
-                        "Hold the left arrow until the angle to the pad approaches zero.",
-                    PadDrill.Return when !InRing => "Follow the pad arrows. Place the aircraft's ground marker inside the ring.",
-                    PadDrill.Return when !AtApproachHeight => "Use small vertical inputs to reach six metres above the pad.",
-                    PadDrill.Return => "Brake and stay inside the ring for one second below 0.3 m/s.",
+                    PadDrill.Orient => LookExplored ? "Bring the white marker back into view and pause." :
+                        voice.Quest ? "Look to one side, then face the white marker again." : "Use both up and down arrows to explore the view.",
+                    _ when AtGate => "Find the orange frame. Line up with the opening from either side.",
+                    PadDrill.TurnHome => "Turn the aircraft toward the pad. Follow the turn indicator and let the nose settle.",
+                    PadDrill.Return when !InRing => "Place the aircraft's ground marker inside the ring.",
+                    PadDrill.Return when Height > 10 => "Ease down toward six metres above the pad.",
+                    PadDrill.Return => "Slow down and hold still inside the ring.",
                     _ => voice.Line(LessonLine)
                 });
         }
@@ -111,9 +111,15 @@ namespace AirBridge.Mission
                 PadDrill.Replay or PadDrill.View or PadDrill.TurnHome or PadDrill.Return => Gates[2],
                 _ => new(0,6,0)
             };
-            if (next == PadDrill.GateDescent) yaw = -27;
-            if (next is PadDrill.Replay or PadDrill.View or PadDrill.TurnHome) yaw = -150;
-            if (next == PadDrill.Return) yaw = 122;
+            if (next is PadDrill.Gate or PadDrill.GateClimb or PadDrill.GateDescent)
+            {
+                int index = next == PadDrill.Gate ? 0 : next == PadDrill.GateClimb ? 1 : 2;
+                Vector3 leg = Gates[index] - point;
+                yaw = Mathf.Atan2(leg.x,leg.z) * Mathf.Rad2Deg;
+            }
+            if (next is PadDrill.Replay or PadDrill.View or PadDrill.TurnHome)
+                yaw = Quaternion.LookRotation(Gates[2]-Gates[1]).eulerAngles.y;
+            if (next == PadDrill.Return) yaw = Mathf.Atan2(-point.x,-point.z) * Mathf.Rad2Deg;
             bool onboard = next is PadDrill.Gate or PadDrill.GateClimb or PadDrill.GateDescent or PadDrill.Replay or PadDrill.View;
 
             ResetLesson();

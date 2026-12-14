@@ -152,7 +152,7 @@ namespace AirBridge.UI
                 PadDrill.Back or PadDrill.Descend or PadDrill.Precision or PadDrill.Settle => Vector2.down,
                 PadDrill.Left or PadDrill.YawLeft => Vector2.left,
                 PadDrill.Right or PadDrill.YawRight => Vector2.right,
-                PadDrill.TurnHome => drill.TurnToPad > 0 ? Vector2.right : Vector2.left,
+                PadDrill.TurnHome => Vector2.right * drill.PadTurn,
                 _ => Vector2.zero };
             bool translate=step is >= PadDrill.Forward and <= PadDrill.Right || step==PadDrill.RunUp;
             Vector2 lc=locked || !translate ? Vector2.zero : dir;
@@ -164,7 +164,7 @@ namespace AirBridge.UI
                 var part=(Part)i;
                 bool down=value[i]>.05f;
                 bool suggested=flight.State == FlightState.Failed ? part is Part.AButton or Part.R : step switch {
-                    PadDrill.Orient => part is Part.Up or Part.Down,
+                    PadDrill.Orient => part == Part.Up && drill.LookUpNeeded || part == Part.Down && drill.LookDownNeeded,
                     PadDrill.Lift => part is Part.E or Part.RStick,
                     PadDrill.Forward or PadDrill.RunUp => part is Part.W or Part.LStick,
                     PadDrill.Back => part is Part.S or Part.LStick,
@@ -172,16 +172,15 @@ namespace AirBridge.UI
                     PadDrill.Right => part is Part.D or Part.LStick,
                     PadDrill.YawLeft => part is Part.Left or Part.RStick,
                     PadDrill.YawRight => part is Part.Right or Part.RStick,
-                    PadDrill.TurnHome => part is Part.RStick or Part.Left,
+                    PadDrill.TurnHome => drill.PadTurn != 0 &&
+                        (part == Part.RStick || part == (drill.PadTurn < 0 ? Part.Left : Part.Right)),
                     PadDrill.Brake => part is Part.Space or Part.RG,
                     PadDrill.Replay => part is Part.T or Part.RT,
                     PadDrill.Onboard or PadDrill.View => part is Part.C or Part.BButton,
-                    PadDrill.Return when drill.InRing && !drill.AtApproachHeight => part is Part.Q or Part.E or Part.RStick,
+                    PadDrill.Return when drill.InRing && drill.ApproachHeight > 10 => part is Part.Q or Part.RStick,
                     PadDrill.Return when drill.InRing => drill.PromptBrake && part is (Part.Space or Part.RG),
-                    PadDrill.GateClimb or PadDrill.GateDescent => part is Part.LStick or Part.RStick ||
-                        part == (Mathf.Abs(drill.TurnToGate) > 12 ? (drill.TurnToGate < 0 ? Part.Left : Part.Right) :
-                            Mathf.Abs(drill.GateOffset.y) > 1.5f ? (drill.GateOffset.y > 0 ? Part.E : Part.Q) : Part.W),
-                    PadDrill.Gate or PadDrill.Return => part is Part.W or Part.A or Part.S or Part.D or Part.LStick,
+                    // Free flight accepts any route. Show the pilot's real inputs, not a prescribed sequence.
+                    PadDrill.Gate or PadDrill.GateClimb or PadDrill.GateDescent or PadDrill.Return => false,
                     PadDrill.Descend => part is Part.Q or Part.RStick,
                     PadDrill.Precision or PadDrill.Settle => part is Part.Shift or Part.Q or Part.LG or Part.RStick,
                     _=>false };

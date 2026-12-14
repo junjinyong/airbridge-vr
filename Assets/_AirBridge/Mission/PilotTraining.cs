@@ -33,7 +33,7 @@ namespace AirBridge.Mission
         // Space / right grip is also the brake. Never arm a skip during flight or on return.
         public bool CanSkip => InMission && !Transferring && !wasAirborne && !player.ResetHeld &&
             Step is (PadDrill.Orient or PadDrill.Lift) && flight.State == FlightState.Flying && Height < .24f;
-        public bool NeedsHeading => offAxis > 1.1f && !(Step == PadDrill.Orient && (Listening || Idle < 2f));
+        public bool NeedsHeading => offAxis > 1.1f && Step != PadDrill.Orient;
         public bool Detailed => !ControlsLocked && (stalled >= HintSeconds || mistakes >= 2);
         public float Idle => ControlsLocked && Step != PadDrill.Complete ? 0 : Time.unscaledTime - entered;
         public string Correction => Listening ? null : NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
@@ -58,7 +58,7 @@ namespace AirBridge.Mission
         private string Explanation => flight.State == FlightState.Failed ? "Crash" : Step == PadDrill.Complete
             ? Skipped ? "Skip" : InMission ? "Passed" : "Complete" : LessonLine;
 
-        public Vector3 PadOffset => Quaternion.Euler(0,-flight.transform.eulerAngles.y,0) *
+        public Vector3 PadOffset => Quaternion.Euler(0,-FlightCamera.HorizontalYaw(flight.transform.rotation),0) *
             (flight.launch.position - flight.Body.position);
 
         internal PilotTraining(FlightMission mission, GroundRescuePlayer ground)
@@ -101,7 +101,10 @@ namespace AirBridge.Mission
             correctedUntil = stable = motion = offAxis = secondsMoving = 0;
             lastError = -10;
             mistakes = 0;
-            flight.LandingCleared = step == PadDrill.Settle;
+            // Early, safe contact during the return uses the same pad, speed, tilt
+            // and contact time as a landing after the precision prompt.
+            flight.LandingCleared = step is PadDrill.TurnHome or PadDrill.Return || Landing;
+            BeginManeuver();
             if (step != PadDrill.Complete) Introduce();
         }
 
@@ -172,7 +175,11 @@ namespace AirBridge.Mission
 
         private void Finish(bool skip)
         {
-            if (!skip) { MarkDone(PadDrill.Settle); voice.Confirm(); }
+            if (!skip)
+            {
+                foreach (var action in Lesson) MarkDone(action);
+                voice.Confirm();
+            }
             Skipped = skip;
             skipStart = -1f;
             flight.controller.Running = false;

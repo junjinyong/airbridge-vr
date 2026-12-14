@@ -37,6 +37,7 @@ namespace AirBridge.UI
         private FlightInput pilot;
         private PilotTransmitter transmitter;
         private PilotTrainingPanel tutorial;
+        private TrainingGateCue gateCue;
         private PilotInputOverlay inputs;
         private RectTransform lessonPanel;
         private Text lessonInput, lessonPayload;
@@ -179,6 +180,11 @@ namespace AirBridge.UI
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
             tutorial=new PilotTrainingPanel(canvas);
             inputs=PilotInputOverlay.Create(canvas);
+            var cue = Rect(canvas,"Tutorial gate bearing",screenCenter,0,0,48,48);
+            cue.pivot = screenCenter;
+            gateCue = cue.gameObject.AddComponent<TrainingGateCue>();
+            gateCue.Bind(hazardCanvas,tutorial.Header,tutorial.Data,inputs.rectTransform,instruments,rateTape,
+                radioDeck,canvas.Find("Aircraft heading") as RectTransform);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -460,6 +466,7 @@ namespace AirBridge.UI
         private void LateUpdate()
         {
             if (!hazardCanvas) return;
+            gateCue.Track(course.flight,presentation);
             var camera=presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
             bool flying=course.scenario.Phase==RescuePhase.Flying && course.flight.State==FlightState.Flying;
             if (flying && course.FlockWarningActive)

@@ -1,6 +1,6 @@
 {
   "lines": [
-    {"id":"Orient","pc":"Welcome, pilot. You're in chase view. The up arrow raises the camera. The down arrow lowers it. Find the white nose marker.","quest":"Look around. Turning your head won't turn the drone. In chase view, hold the left trigger and move the right stick to adjust your view."},
+    {"id":"Orient","pc":"The white nose marker shows where the drone points. Raise and lower your camera with the up and down arrows. Then bring the marker back into view.","quest":"The white marker shows the drone's heading. Look around, then face the marker. Moving your head won't steer the drone. To adjust the camera, hold the left trigger and move the right stick."},
     {"id":"Lift","pc":"Hold E to climb to five meters, then release to hover.","quest":"Push the right stick up to climb to five meters, then release to hover."},
     {"id":"Forward","pc":"Hold W to move forward for five seconds. Watch the drone move. Release the key at the chime.","quest":"Push the left stick forward for five seconds. Watch the drone move. Center the stick at the chime."},
     {"id":"Back","pc":"Hold S to fly backward for five seconds. Release at the chime.","quest":"Pull the left stick back for five seconds. Center it at the chime."},
@@ -18,15 +18,15 @@
     {"id":"Crash","pc":"Training paused. Tap R to return to the last checkpoint.","quest":"Training paused. Tap A on the right controller to return to the last checkpoint."},
     {"id":"Face","pc":"Follow the white arrow back to the nose. V resets your camera.","quest":"Turn your head toward the white arrow to find the nose marker."},
     {"id":"Slow","pc":"Use precision mode before you get any closer to the ground."},
-    {"id":"RunUp","pc":"Build speed with W. When the brake lights up, release W and hold Space.","quest":"Push the left stick forward. When the brake lights up, center the stick and squeeze the right grip."},
-    {"id":"Gate","pc":"Free flight. Avoid hazards in red boxes. Fly through the orange gates. Use W to move and E or Q for height.","quest":"Free flight. Avoid hazards in red boxes. Fly through the orange gates. Move with the left stick. Adjust height with the right."},
-    {"id":"GateClimb","pc":"Turn left toward the second gate. Climb with E, then fly through the opening with W.","quest":"Turn left toward the second gate. Push the right stick up to climb, then fly through with the left stick."},
-    {"id":"GateDescent","pc":"Turn left to find the last gate. Lower the drone with Q, then fly through with W.","quest":"Turn left to find the last gate. Pull the right stick down to descend. Fly through with the left stick."},
+    {"id":"RunUp","pc":"Hold W to reach five meters per second. At the chime, release W and hold Space until you stop.","quest":"Push the left stick forward to reach five meters per second. At the chime, center the stick and hold the right grip until you stop."},
+    {"id":"Gate","pc":"Free flight. Avoid hazards marked in red. Fly through the orange gate. If it's out of sight, follow the orange arrow.","quest":"Free flight. Avoid hazards marked in red. Fly through the orange gate. If it's out of sight, follow the orange arrow."},
+    {"id":"GateClimb","pc":"Find the second gate. Line up your heading and height, then fly through.","quest":"Find the second gate. Line up your heading and height, then fly through."},
+    {"id":"GateDescent","pc":"One more gate. Take your time and fly through the opening.","quest":"One more gate. Take your time and fly through the opening."},
     {"id":"Onboard","pc":"Press C for the onboard camera. You can switch views during free flight.","quest":"Press B on the right controller for the onboard camera. You can switch views during free flight."},
     {"id":"View","pc":"Press C to return to chase view for the approach.","quest":"Press B on the right controller to return to chase view for the approach."},
-    {"id":"TurnHome","pc":"Hold the left arrow to turn toward the landing pad. Release when the nose points at the pad.","quest":"Move the right stick sideways to turn toward the landing pad. Follow the turn indicator."},
-    {"id":"Return","pc":"Fly back to the landing pad. Use Q to lower to about six meters. Center the dot inside the ring and brake with Space for one second.","quest":"Fly back to the landing pad. Ease the right stick down to about six meters. Center the dot inside the ring and brake with the right grip for one second."},
-    {"id":"Lower","pc":"Hold Q to descend. At four meters, add left Shift. Hold both until landing is confirmed.","quest":"Pull the right stick down to descend. At four meters, squeeze the left grip too. Hold both until landing is confirmed."},
+    {"id":"TurnHome","pc":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone.","quest":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone."},
+    {"id":"Return","pc":"Return to the landing pad. Aim for about six meters on approach. Bring the dot inside the ring and hover briefly.","quest":"Return to the landing pad. Aim for about six meters on approach. Bring the dot inside the ring and hover briefly."},
+    {"id":"Lower","pc":"Descend with Q. Below four meters, hold left Shift with Q until you land.","quest":"Ease the right stick down. Below four meters, hold the left grip as you descend until you land."},
     {"id":"Final","pc":"Hold left Shift and Q together to land gently.","quest":"Hold the left grip and keep the right stick down to land gently."}
   ]
 }

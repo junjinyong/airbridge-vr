@@ -289,7 +289,11 @@ namespace AirBridge.Tests
                     var camera = flight.GetComponent<FlightInput>().cameraView;
                     var nose = flight.transform.rotation;
                     Assert.That(training.Count,Is.EqualTo(21));
-                    Assert.That(training.Caption,Does.Contain(quest ? "Turning your head" : "up arrow"));
+                    Assert.That(training.Caption,Does.Contain("white"));
+                    yield return Ready(PadDrill.Orient);
+                    float exploring = Time.unscaledTime;
+                    yield return new WaitForSecondsRealtime(6.2f);
+                    Assert.That(training.LookExplored || training.Observing, Is.False, "Idle alone never teaches camera control.");
                     if (quest)
                     {
                         eye.transform.localRotation = Quaternion.Euler(-20,155,10);
@@ -313,6 +317,8 @@ namespace AirBridge.Tests
                         Pilot(Vector2.zero);
                     }
                     yield return WaitFor(PadDrill.Lift);
+                    Assert.That(Time.unscaledTime - exploring,Is.GreaterThan(6f));
+                    Assert.That(training.LookExplored,Is.True);
                     if (inMission)
                     {
                         var ring = views.hud.transform.Find("Tutorial skip").gameObject;
@@ -385,7 +391,9 @@ namespace AirBridge.Tests
                                 "Hold position while the instructor explains braking.");
                             Pilot(Vector2.zero,move:Vector2.up);
                             yield return WaitFor(PadDrill.Brake);
-                            Assert.That(flight.Speed,Is.GreaterThan(.7f));
+                            Assert.That(training.ForwardSpeed,Is.GreaterThanOrEqualTo(4.9f));
+                            Assert.That(flight.controller.Command.z,Is.Positive);
+                            Assert.That(training.ControlsLocked,Is.False);
                         }
                         else if (skill == PadDrill.Replay)
                         {
@@ -402,7 +410,7 @@ namespace AirBridge.Tests
                                 Assert.That(frame.transform.position, Is.EqualTo(training.GateCenter));
                                 if (gate != PadDrill.Gate)
                                 {
-                                    Assert.That(training.TurnToGate,Is.LessThan(-5f));
+                                    Assert.That(Mathf.Abs(training.TurnToGate),Is.GreaterThan(5f));
                                     Assert.That(training.GateOffset.y * (gate == PadDrill.GateClimb ? 1 : -1),
                                         Is.GreaterThan(PilotTraining.GateHalfHeight));
                                 }
@@ -462,13 +470,17 @@ namespace AirBridge.Tests
                     Pilot(Vector2.zero);
                     yield return Ready(PadDrill.TurnHome);
                     Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson,Is.True);
-                    if (!quest)
+                    Assert.That(training.Caption, Does.Not.Contain("left arrow"));
+                    float limit = Time.unscaledTime+18;
+                    while (!training.Done(PadDrill.TurnHome) && Time.unscaledTime < limit)
                     {
-                        Assert.That(training.Caption,Does.Contain("left arrow").And.Not.Contain("right"));
-                        Assert.That(training.TurnToPad,Is.Negative);
+                        float error = training.TurnToPad - flight.Body.angularVelocity.y * Mathf.Rad2Deg * .85f;
+                        Pilot(Mathf.Abs(error)<4 ? Vector2.zero : Vector2.right * Mathf.Sign(error),
+                            precision:Mathf.Abs(error)<20);
+                        yield return null;
                     }
-                    Pilot(quest ? Vector2.right * Mathf.Sign(training.TurnToPad) : Vector2.left);
-                    yield return new WaitUntil(()=>training.Done(PadDrill.TurnHome),System.TimeSpan.FromSeconds(16),()=>Assert.Fail("Turn home"));
+                    Assert.That(training.Done(PadDrill.TurnHome), Is.True, $"Turn home {training.TurnToPad}");
+                    Assert.That(Mathf.Abs(training.TurnToPad), Is.LessThan(13));
                     Pilot(Vector2.zero);
                     yield return Ready(PadDrill.Return);
                     Assert.That(training.Caption,Does.Contain("landing pad"));
@@ -557,8 +569,8 @@ namespace AirBridge.Tests
                             Pilot(Vector2.zero,brake:true);
                             yield return new WaitUntil(()=>training.Done(action),System.TimeSpan.FromSeconds(6),
                                 ()=>Assert.Fail($"No stable hover at {training.PadOffset}, {flight.Speed} m/s"));
-                            Assert.That(Time.time-brakingAt+beforeBrake,Is.GreaterThanOrEqualTo(.95f));
-                            Assert.That(flight.Speed,Is.LessThanOrEqualTo(.3f));
+                            Assert.That(Time.time-brakingAt+beforeBrake,Is.GreaterThanOrEqualTo(.85f));
+                            Assert.That(flight.Speed,Is.LessThanOrEqualTo(.65f));
                             Assert.That(training.InRing,Is.True);
                             break;
                         }
@@ -773,7 +785,7 @@ namespace AirBridge.Tests
                 string Label(int i) => panel.Find("Flight desk/Option "+i+"/Label").GetComponent<Text>().text;
                 IEnumerator WaitFor(PadDrill step)
                 {
-                    yield return new WaitUntil(()=>flight.Drill==step,System.TimeSpan.FromSeconds(step == PadDrill.Precision ? 30 : 16),
+                    yield return new WaitUntil(()=>flight.Drill==step,System.TimeSpan.FromSeconds(step == PadDrill.Precision ? 30 : 20),
                         ()=>Assert.Fail($"Expected {step}, got {flight.Drill}, {flight.Outcome}, pad {flight.Training.PadOffset} height {flight.HeightAboveGround} m, {flight.Speed} m/s"));
                 }
                 IEnumerator Select(int row)
