@@ -36,6 +36,8 @@ namespace AirBridge.UI
         private FlightCamera cameraView;
         private FlightInput pilot;
         private PilotTransmitter transmitter;
+        private PilotTrainingPanel tutorial;
+        private PilotInputOverlay inputs;
         private RectTransform lessonPanel;
         private Text lessonInput, lessonPayload;
         private PilotLesson shownLesson;
@@ -175,6 +177,8 @@ namespace AirBridge.UI
             lens.SetAsFirstSibling();
             var hints=gameObject.AddComponent<PilotControlHints>();
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
+            tutorial=new PilotTrainingPanel(canvas,false);
+            inputs=PilotInputOverlay.Create(canvas,false);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -199,7 +203,7 @@ namespace AirBridge.UI
             deliveredResult = Metric("Deliveries", "DELIVERIES", 18, -61, 144);
             timeResult = Metric("Mission time", "MISSION TIME", 162, -61, 164);
             batteryResult = Metric("Final battery", "FINAL BATTERY", 326, -61, 144);
-            CenteredLabel(success, "Mission time interval", 147, -108, 194, 17, 13, Muted).text = "Arm to final stable landing";
+            CenteredLabel(success, "Mission time interval", 147, -108, 194, 17, 13, Muted).text = "Liftoff to final landing";
             Line(success, "Touchdown divider", 18, -132, 452, 1, Muted);
             firstTouchdown = Metric("First touchdown speed", "YARD 01 TOUCHDOWN", 18, -139, 226);
             finalTouchdown = Metric("Final touchdown speed", "FINAL YARD TOUCHDOWN", 244, -139, 226);
@@ -238,7 +242,7 @@ namespace AirBridge.UI
                     FlightFailureCause.AltitudeLimit => (flight.Outcome, "Stay below the training ceiling."),
                     FlightFailureCause.ObstacleCollision or FlightFailureCause.Collision =>
                         (flight.Outcome, "Slow down and leave room around obstacles."),
-                    _ => (flight.Outcome, "Retry from the pilot console.")
+                    _ => (flight.Outcome, "Retry from the launch pad.")
                 };
             }
             if (!completed) return;
@@ -256,6 +260,8 @@ namespace AirBridge.UI
         {
             if (!objective) return;
             dispatchHold.Show(player.DispatchSkipProgress, presentation.IsQuest, course.scenario.Phase == RescuePhase.ListenToReport);
+            inputs.Paint(course.scenario,presentation.IsQuest);
+            tutorial.Paint(course.flight,presentation.IsQuest,course.scenario.Options.LargeCaptions);
             PaintLesson();
             if (Time.unscaledTime < nextPaint && paintedPhase == course.scenario.Phase &&
                 paintedFlightState == course.flight.State) return;
@@ -266,9 +272,10 @@ namespace AirBridge.UI
         private void PaintLesson()
         {
             var flight = course.flight;
-            if (flight.State == FlightState.Ready)
+            if (flight.State == FlightState.Ready || flight.AwaitingLift)
                 tookOff = practicedBrake = practicedDescent = false;
             var lesson = CurrentLesson(flight);
+            transmitter.SetDrill(flight.State == FlightState.Flying && flight.Training?.ControlsLocked != true ? flight.Drill : PadDrill.Off);
             bool quest = presentation.IsQuest;
             if (shownLesson == lesson && lessonForQuest == quest) return;
             shownLesson = lesson;
@@ -292,12 +299,7 @@ namespace AirBridge.UI
                 flight.AwaitingDeparture || course.DeliveredCount > 0 || player.ResetHeld)
                 return PilotLesson.None;
 
-            if (flight.Practicing) return flight.Drill switch
-            {
-                PadDrill.Lift => PilotLesson.Lift,
-                PadDrill.Brake => PilotLesson.Brake,
-                _ => PilotLesson.Precision
-            };
+            if (flight.Practicing) return PilotLesson.None;
             if (course.Searching && !practicedDescent && flight.Distance <= 28f && flight.HeightAboveGround < 14f)
             {
                 practicedDescent = pilot.Precision && flight.controller.Command.y < -.02f;
@@ -322,7 +324,8 @@ namespace AirBridge.UI
             var phase=mission.Phase;
             paintedPhase=phase;
             paintedFlightState=flight.State;
-            bool air=phase==RescuePhase.Flying;
+            bool monitoring=flight.Training?.Monitor==true;
+            bool air=phase==RescuePhase.Flying && !monitoring;
             bool firstReceipt=phase==RescuePhase.WitnessFirstCollection;
             bool observing=firstReceipt || phase is RescuePhase.WitnessCollection or RescuePhase.Complete;
             bool failed=air && flight.State==FlightState.Failed;
@@ -330,7 +333,7 @@ namespace AirBridge.UI
             bool parked=air && flight.State==FlightState.ParkedForDelivery;
             bool staged=air && flight.AwaitingDeparture;
             LandingMode=air && !failed && !parked && !staged && (flight.Practicing
-                ? flight.Drill is PadDrill.Descend or PadDrill.Settle
+                ? flight.Training.Landing
                 : course.Searching && flight.HeightAboveGround<14);
             bool showingControls=pilot && (shownLesson!=PilotLesson.None || pilot.Precision || pilot.Braking || pilot.RadioHold > 0f || staged || parked);
             radioOpacity.alpha=showingControls ? .9f : .59f;
@@ -341,7 +344,7 @@ namespace AirBridge.UI
             Color32 clockTint=seconds<=30 ? Amber : White;
             clockTint.a=seconds<=30 ? (byte)220 : (byte)184;
             timeValue.color=clockTint;
-            PaintResult(flight, failed, phase==RescuePhase.Complete);
+            PaintResult(flight, failed && !flight.Practicing, phase==RescuePhase.Complete);
             string caption=null;
             string title=phase switch {
                 RescuePhase.ChooseExercise=>"Emergency Drone Center",
@@ -353,7 +356,7 @@ namespace AirBridge.UI
                 RescuePhase.LoadSupply=>"Load the aircraft",
                 RescuePhase.ReadyToFly=>"Take the pilot seat",
                 RescuePhase.PilotBriefing=>"Connect to aircraft",
-                RescuePhase.Flying when failed=>"Retry from the console",
+                RescuePhase.Flying when failed=>"Retry from launch",
                 RescuePhase.Flying when parked=>course.ReleasingKit ? "Lowering blanket kit" : "Unload the first kit",
                 RescuePhase.Flying when staged=>"Lift off for delivery 02",
                 RescuePhase.Flying when course.ReturningToValley=>"Return to the valley gate",
@@ -369,26 +372,13 @@ namespace AirBridge.UI
                 RescuePhase.Complete=>"Replay or return to start",
                 _=>"Delivery confirmed"
             };
-            if (flight.Practicing) title = failed ? "Return to flight desk" : flight.Drill switch
-            {
-                PadDrill.Lift => "Climb above 1.5 m",
-                PadDrill.Brake => "Hold brake to hover",
-                _ when flight.Distance > flight.landingRadius => "Return to launch pad",
-                PadDrill.Settle when flight.DestinationContact => "Hold steady on the pad",
-                _ => "Land gently on the pad"
-            };
-            objective.transform.parent.gameObject.SetActive(phase != RescuePhase.ChooseExercise);
+            objective.transform.parent.gameObject.SetActive(phase != RescuePhase.ChooseExercise && !flight.Practicing);
             objective.text=title;
             int step=observing ? 4 :
                 air && course.Searching ? 3 : air || phase==RescuePhase.PilotBriefing ? 2 : 1;
             string stage=step==1 ? "DISPATCH" : step==3 ? "VISUAL SEARCH" : step==4 ? "RECEIPT" :
                 air ? "FLIGHT" : "PILOT LINK";
             phaseName.text=$"AIRBRIDGE  |  {stage}  |  {course.DeliveredCount}/{course.scenario.RequestedQuantity}";
-            if (flight.Practicing)
-            {
-                string exit = presentation.IsQuest ? "A" : "R";
-                phaseName.text = $"PRACTICE   |   {exit} → RETURN";
-            }
             if (phase==RescuePhase.ListenToReport) caption=mission.ReportSubtitle;
             else if (phase==RescuePhase.CollectSupply) caption=mission.Feedback;
             else if (phase==RescuePhase.OperatorBriefing) caption=course.Radio?.Caption;
@@ -416,10 +406,10 @@ namespace AirBridge.UI
                 supplyName.text=prompt;
                 supplyPurpose.text=player.TargetSupplyPurpose;
             }
-            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing &&
+            context.gameObject.SetActive(!monitoring && !air && !observing && phase!=RescuePhase.PilotBriefing &&
                 !inspectingSupply && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
-            reticle.gameObject.SetActive(!presentation.IsQuest && !air && !observing && phase is not
+            reticle.gameObject.SetActive(!monitoring && !presentation.IsQuest && !air && !observing && phase is not
                 (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));
             map.gameObject.SetActive(air && !failed && !flight.Practicing);
             instruments.gameObject.SetActive(air && !failed);

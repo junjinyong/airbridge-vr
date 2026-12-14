@@ -8,7 +8,7 @@ namespace AirBridge.Mission
     // Session settings belong to the operator, not the current attempt.
     internal sealed class PreflightOptions
     {
-        internal bool GentleTurn, ChaseView, LargeCaptions;
+        internal bool GentleTurn, ChaseView, LargeCaptions, AlwaysShowInputs;
     }
 
     public enum RescuePhase
@@ -85,8 +85,11 @@ namespace AirBridge.Mission
             if (!mountain) return;
             order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
             mountain.InitializeRadio(order);
+            flight.Training = new PilotTraining(flight,player,order);
             StartScenario();
         }
+
+        private void OnDestroy() { if (flight) flight.Training?.Dispose(); }
 
         public void StartScenario()
         {
@@ -229,15 +232,41 @@ namespace AirBridge.Mission
             player.Enter(hospitalSpawn.position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, target.position);
         }
 
-        internal void BeginPadPractice()
+        internal void BeginTutorial()
         {
             if (!mountain || Phase != RescuePhase.ChooseExercise) return;
-            var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
             player.ClosePreflight();
-            player.ResetMissionView();
+            BeginTraining(false);
+        }
+
+        private void BeginTraining(bool check)
+        {
+            var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
+            mountain.ResetSortie();
+            mountain.ShowLoadedKits(check ? RequestedQuantity : 0);
             Phase = RescuePhase.Flying;
+            flight.BeginTraining(apron, check);
+            player.ResetMissionView(tutorial: !check);
+            player.Exit(centerFlightView: !check);
+        }
+
+        internal void FinishTraining()
+        {
+            if (!flight.Practicing) return;
+            if (!flight.Training.Monitor) { StartScenario(); return; }
+            PrepareSortie();
+        }
+
+        private void PrepareSortie()
+        {
+            flight.Training.Clear();
+            mountain.ResetSortie();
+            loaded = RequestedQuantity;
+            mountain.ShowLoadedKits(loaded);
+            flight.PrepareLaunch();
+            Phase = RescuePhase.Flying;
+            player.ResetMissionView();
             player.Exit(centerFlightView: true);
-            flight.BeginPadDrill(apron);
         }
 
         public bool BeginFlight()
@@ -249,6 +278,7 @@ namespace AirBridge.Mission
                 return true;
             }
             if (Phase != (mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly)) return false;
+            if (mountain) { BeginTraining(true); return true; }
             if (practice == 1)
             {
                 Phase = RescuePhase.Complete;
@@ -263,26 +293,31 @@ namespace AirBridge.Mission
         public bool ResetFlight()
         {
             if (Phase != RescuePhase.Flying) return false;
-            if (flight.Practicing) { StartScenario(); return true; }
-            flight.ResetFlight();
             if (mountain)
             {
-                mountain.ResetSortie();
-                player.ResetMissionView();
-                loaded = RequestedQuantity;
-                mountain.ShowLoadedKits(loaded);
+                if (player.Connecting) return false;
+                if (!flight.Practicing) PrepareSortie();
+                else if (flight.State == FlightState.Failed || flight.Training.Monitor)
+                    BeginTraining(flight.Training.Monitor);
+                else StartScenario();
+                return true;
             }
-            Phase = mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly;
+            flight.ResetFlight();
+            Phase = RescuePhase.ReadyToFly;
             if (practice == 2) return BeginFlight();
-            if (mountain) player.FaceConsole(station);
-            else LookAtHospital(station);
+            LookAtHospital(station);
             return true;
         }
 
         private void Update()
         {
-            if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
-            if (flight.Practicing) { StartScenario(); return; }
+            if (Phase != RescuePhase.Flying) return;
+            if (flight.Practicing)
+            {
+                if (flight.Training.Finished && !player.Connecting) player.EndTraining();
+                return;
+            }
+            if (flight.State != FlightState.Succeeded) return;
             if (mountain)
             {
                 mountain.Radio.Stop();

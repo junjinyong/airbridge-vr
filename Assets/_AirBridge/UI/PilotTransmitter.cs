@@ -1,4 +1,5 @@
 using AirBridge.VR;
+using AirBridge.Mission;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,6 +21,14 @@ namespace AirBridge.UI
             controls = input;
             face = radioFace;
             raycastTarget = false;
+        }
+
+        private PadDrill drill;
+        internal void SetDrill(PadDrill step)
+        {
+            if (drill == step) return;
+            drill = step;
+            SetVerticesDirty();
         }
 
         internal void SetLesson(PilotLesson cue)
@@ -48,24 +57,35 @@ namespace AirBridge.UI
             Rect r = rectTransform.rect;
             float scale = r.width / 268f;
             // Centres of the two empty sockets in PilotRadio.png, measured from its lower left.
-            Gimbal(mesh, r.min + Vector2.Scale(r.size, new Vector2(.272f, .445f)), Translation, scale);
+            Vector2 moveSocket = r.min + Vector2.Scale(r.size, new Vector2(.272f, .445f));
+            Gimbal(mesh, moveSocket, Translation, scale);
             Vector2 liftSocket = r.min + Vector2.Scale(r.size, new Vector2(.727f, .445f));
             Gimbal(mesh, liftSocket, TurnLift, scale);
             Vector2 cameraKey = r.min + Vector2.Scale(r.size, new Vector2(.5f, .32f));
             Disc(mesh, cameraKey, new Vector2(4, 3) * scale, new Color32(45, 47, 47, 255));
             Disc(mesh, cameraKey + Vector2.up * scale, new Vector2(2.5f, 1.7f) * scale,
                 view ? new Color32(126, 252, 221, 255) : new Color32(154, 160, 155, 255));
-            if (lesson is PilotLesson.Lift or PilotLesson.Precision)
+            var direction = drill switch
             {
-                Vector2 direction = lesson == PilotLesson.Lift ? Vector2.up : Vector2.down;
-                Vector2 tip = liftSocket + direction * (28f * scale);
+                PadDrill.Forward or PadDrill.Lift => Vector2.up,
+                PadDrill.Back or PadDrill.Descend or PadDrill.Precision or PadDrill.Settle => Vector2.down,
+                PadDrill.Left or PadDrill.YawLeft => Vector2.left,
+                PadDrill.Right or PadDrill.YawRight => Vector2.right,
+                _ => lesson == PilotLesson.Lift ? Vector2.up : lesson == PilotLesson.Precision ? Vector2.down : Vector2.zero
+            };
+            if (direction != Vector2.zero)
+            {
+                var socket = drill is >= PadDrill.Forward and <= PadDrill.Right ? moveSocket : liftSocket;
+                Vector2 tip = socket + direction * (28f * scale);
                 Vector2 shoulder = tip - direction * (7f * scale);
-                Bar(mesh, shoulder + Vector2.left * (7f * scale), tip, 2.5f * scale, PilotUi.Amber);
-                Bar(mesh, shoulder + Vector2.right * (7f * scale), tip, 2.5f * scale, PilotUi.Amber);
+                Vector2 edge = Vector2.Perpendicular(direction) * (7f * scale);
+                Bar(mesh, shoulder + edge, tip, 2.5f * scale, PilotUi.Amber);
+                Bar(mesh, shoulder - edge, tip, 2.5f * scale, PilotUi.Amber);
             }
-            if (lesson is PilotLesson.Brake or PilotLesson.Precision)
+            bool brake = lesson == PilotLesson.Brake || drill is PadDrill.Brake or PadDrill.Align;
+            if (brake || lesson == PilotLesson.Precision || drill is PadDrill.Precision or PadDrill.Settle)
             {
-                float grip = lesson == PilotLesson.Brake ? .915f : .085f;
+                float grip = brake ? .915f : .085f;
                 Vector2 center = r.min + Vector2.Scale(r.size, new Vector2(grip, .91f));
                 Vector2 left = center + Vector2.left * (16f * scale);
                 Vector2 right = center + Vector2.right * (16f * scale);

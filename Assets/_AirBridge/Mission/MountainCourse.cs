@@ -82,6 +82,7 @@ namespace AirBridge.Mission
         private Renderer[] parcelRenderers;
         private bool parcelHidden;
         private MountainLandingArea landingArea;
+        private TrainingMarkers trainingMarkers;
         public float VillageDistance => Vector2.Distance(Plan(flight.transform.position), Plan(village.position));
         public enum FlightAdvisory { None, Departure, Rain, Crosswind, EnRoute, Village, Search }
         public FlightAdvisory AdvisoryKind { get; private set; }
@@ -165,6 +166,7 @@ namespace AirBridge.Mission
             }
             route = new MountainGuidancePath(corridor, guidance);
             landingArea = new MountainLandingArea(transform, guidance.sharedMaterial);
+            trainingMarkers = new TrainingMarkers(transform,guidance.sharedMaterial);
             var wires = GetComponentInChildren<PowerLineHazard>();
             if (!wires) wires = FindFirstObjectByType<PowerLineHazard>();
             if (wires)
@@ -196,7 +198,9 @@ namespace AirBridge.Mission
 
         private void LateUpdate()
         {
-            if ((flight.State is FlightState.Flying or FlightState.ParkedForDelivery) && ValleyCleared)
+            if (flight.Practicing) trainingMarkers.Paint(flight);
+            else trainingMarkers.Hide();
+            if ((flight.State is FlightState.Flying or FlightState.ParkedForDelivery) && ValleyCleared && !flight.Practicing)
                 landingArea.Show(flight);
             else
                 landingArea.Hide();
@@ -219,6 +223,7 @@ namespace AirBridge.Mission
         {
             SetParcelHidden(false);
             landingArea?.Hide();
+            trainingMarkers?.Hide();
         }
 
         public void ResetCourse()
@@ -372,9 +377,10 @@ namespace AirBridge.Mission
             if (arc && arc.enabled && Time.time >= arcUntil) arc.enabled = false;
             if (flight.Practicing)
             {
-                flight.SampleDrill(pilot.Braking, pilot.Precision);
+                flight.Training.Sample();
                 return;
             }
+            if (flight.AwaitingLift) return;
             if (flight.State is (FlightState.Flying or FlightState.ParkedForDelivery or FlightState.Succeeded)
                 && flight.Elapsed > telemetryElapsed)
             {
@@ -466,7 +472,8 @@ namespace AirBridge.Mission
 
         private void FixedUpdate()
         {
-            if (flight.Practicing || flight.State != FlightState.Flying) return;
+            if (flight.Practicing) { flight.Training.Stabilize(); return; }
+            if (flight.AwaitingLift || flight.State != FlightState.Flying) return;
             // A crosswind rolls an uncompensated airframe and costs lift. Level the tracked view independently.
             Vector3 commanded = Quaternion.Euler(0,flight.transform.eulerAngles.y,0) * flight.controller.Command;
             bool braced = pilot && pilot.Braking;

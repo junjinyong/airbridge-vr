@@ -11,8 +11,8 @@ namespace AirBridge.UI
         private readonly RescueScenario scenario;
         private readonly RectTransform panel;
         private readonly Text title, subtitle, shortcut;
-        private readonly RectTransform[] rows = new RectTransform[4];
-        private readonly Text[] labels = new Text[4], values = new Text[4];
+        private readonly RectTransform[] rows = new RectTransform[5];
+        private readonly Text[] labels = new Text[5], values = new Text[5];
         private static readonly Color Navy = new Color32(10, 28, 40, 253);
         private static readonly Color Slate = new Color32(36, 62, 76, 250);
         private bool settings;
@@ -76,20 +76,23 @@ namespace AirBridge.UI
             var options = scenario.Options;
             shortcut.text = quest ? "POINT + R TRIGGER" : "HOLD RMB → LOOK";
             title.text = settings ? "Flight settings" : "Solgae Village";
-            subtitle.text = settings ? "Select a setting to change it for practice and the mission." :
+            subtitle.text = settings ? "Select a setting to change it for the tutorial and mission." :
                 "Emergency delivery    |    2 stops    |    4 min";
             rows[3].gameObject.SetActive(settings);
+            rows[4].gameObject.SetActive(settings);
+            shortcut.gameObject.SetActive(!settings);
             if (settings)
             {
                 Option(0,30,110,430,"Turn sensitivity",options.GentleTurn ? "Gentle" : "Standard");
                 Option(1,30,201,430,"Starting view",options.ChaseView ? "Third person" : "First person");
                 Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
-                Option(3,474,201,276,"Back","‹");
+                Option(3,610,20,140,"Back","‹");
+                Option(4,474,201,276,"Input overlay",options.AlwaysShowInputs ? "Always" : "Training only");
             }
             else
             {
                 Option(0,30,110,720,"Start Mission",quest ? "X" : "ENTER");
-                Option(1,30,201,353,"Practice","Untimed");
+                Option(1,30,201,353,"Tutorial","Untimed");
                 Option(2,397,201,353,"Settings","›");
             }
             Highlight(-1);
@@ -97,14 +100,23 @@ namespace AirBridge.UI
 
         private void Option(int i,float x,float y,float width,string label,string value)
         {
-            rows[i].sizeDelta = new Vector2(width,77);
+            float h = i == 3 ? 58 : 77;
+            rows[i].sizeDelta = new Vector2(width,h);
             rows[i].anchoredPosition = new Vector2(x,-y);
             labels[i].text = label;
             values[i].text = value;
             labels[i].rectTransform.anchoredPosition = new Vector2(23,0);
             values[i].rectTransform.anchoredPosition = new Vector2(width-179,0);
-            labels[i].rectTransform.sizeDelta = new Vector2(width-40,77);
-            values[i].rectTransform.sizeDelta = new Vector2(156,77);
+            labels[i].rectTransform.sizeDelta = new Vector2(width-40,h);
+            values[i].rectTransform.sizeDelta = new Vector2(156,h);
+            if (i == 4)
+            {
+                labels[i].fontSize = values[i].fontSize = 20;
+                labels[i].alignment = values[i].alignment = TextAnchor.MiddleLeft;
+                labels[i].rectTransform.sizeDelta = values[i].rectTransform.sizeDelta = new Vector2(width-40,32);
+                labels[i].rectTransform.anchoredPosition = new Vector2(23,-6);
+                values[i].rectTransform.anchoredPosition = new Vector2(23,-38);
+            }
         }
 
         private void Highlight(int selected)
@@ -147,7 +159,7 @@ namespace AirBridge.UI
             if (!settings)
             {
                 if (hover==0) { scenario.BeginExercise(); return; }
-                if (hover==1) { scenario.BeginPadPractice(); return; }
+                if (hover==1) { scenario.BeginTutorial(); return; }
                 settings=true;
             }
             else
@@ -159,6 +171,7 @@ namespace AirBridge.UI
                     case 1: options.ChaseView = !options.ChaseView; break;
                     case 2: options.LargeCaptions = !options.LargeCaptions; break;
                     case 3: settings=false; break;
+                    case 4: options.AlwaysShowInputs = !options.AlwaysShowInputs; break;
                 }
             }
             Refresh(quest);

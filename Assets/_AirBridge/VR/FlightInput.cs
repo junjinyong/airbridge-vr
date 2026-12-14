@@ -16,6 +16,7 @@ namespace AirBridge.VR
         private bool stickReserved;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
+        internal bool BrakePressed => brake.WasPressedThisFrame();
         public bool Braking => enabled && brake != null && brake.IsPressed();
         public bool Precision => enabled && precision != null && precision.IsPressed();
         public bool ViewHeld => enabled && view != null && view.IsPressed();
@@ -64,9 +65,32 @@ namespace AirBridge.VR
         }
         private static InputAction Button(string name,string keyboard,string xr)
         { var a=new InputAction(name,InputActionType.Button);a.AddBinding(keyboard);a.AddBinding(xr);return a; }
+        internal bool FlightNeutral => MoveStick == Vector2.zero && PilotStick == Vector2.zero &&
+            !Braking && !Precision && !ViewHeld && !radioTrigger.IsPressed() &&
+            !repeatOrder.IsPressed() && !requestHint.IsPressed() && !orbitModifier.IsPressed();
+
         private void Update()
         {
-            if(viewRequested){ viewRequested=false;cameraView.ToggleView(); }
+            // Look, head tracking and reset stay live throughout a lesson. Never queue a
+            // button held over the instructor's last word as the next piloting action.
+            var lesson = mission.Training;
+            if (lesson is { Guided: true } && lesson.ControlsLocked)
+            {
+                keyDirection = 0;
+                triggerDownAt = -1f;
+                viewRequested = startRequested = false;
+                if (!cameraView.UsesHeadTracking) ReadDesktopLook();
+                mission.controller.Command = Vector3.zero;
+                mission.controller.YawCommand = 0;
+                return;
+            }
+            if(viewRequested && (lesson?.Guided != true || lesson.Step is PadDrill.View or PadDrill.Onboard))
+            {
+                viewRequested=false;
+                cameraView.ToggleView();
+                if (mission.Practicing) mission.Training.SwitchView();
+            }
+            viewRequested = false;
             if(resetRequested)
             {
                 keyDirection = 0;
@@ -91,14 +115,22 @@ namespace AirBridge.VR
             float lift=braking || stickReserved ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
             float scale=precision.IsPressed()?0.2f:1f;
+            if (mission.AwaitingLift)
+                mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
             mission.ResumeAfterDelivery(lift);
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand = ReadTurn() * scale;
+            if (mission.Practicing)
+            {
+                mission.controller.Command = mission.Training.TrainingCommand(mission.controller.Command);
+                if (lesson.Guided) lesson.GuideInput(mission.controller.Command,mission.controller.YawCommand);
+                else if (mission.Drill == PadDrill.Orient || mission.Drill == PadDrill.Complete) mission.controller.YawCommand = 0;
+            }
         }
 
         private void ReadChaseStick()
         {
-            bool orbit = cameraView.UsesHeadTracking && cameraView.IsThirdPerson && orbitModifier.IsPressed();
+            bool orbit = cameraView.UsesHeadTracking && (cameraView.IsThirdPerson || cameraView.Monitoring) && orbitModifier.IsPressed();
             if (orbit)
             {
                 stickReserved = true;
@@ -151,13 +183,15 @@ namespace AirBridge.VR
         private void ReadRadio()
         {
             var radio = rescueScenario ? rescueScenario.mountain?.Radio : null;
-            if (mission.Practicing || !radio || mission.State != FlightState.Flying || !mission.controller.Running)
+            if (!radio || mission.State != FlightState.Flying || !mission.controller.Running)
             {
                 triggerDownAt = -1f;
                 return;
             }
-            if (repeatOrder.WasPressedThisFrame()) radio.ReplayOrder();
-            if (requestHint.WasPressedThisFrame()) radio.RequestHint();
+            void Replay() { if (mission.Practicing) mission.Training.Replay(); else radio.ReplayOrder(); }
+            void Hint() { if (mission.Practicing) mission.Training.Hint(); else radio.RequestHint(); }
+            if (repeatOrder.WasPressedThisFrame()) Replay();
+            if (requestHint.WasPressedThisFrame()) Hint();
             if (radioTrigger.WasPressedThisFrame())
             {
                 triggerDownAt = Time.unscaledTime;
@@ -166,12 +200,12 @@ namespace AirBridge.VR
             if (triggerDownAt < 0f) return;
             if (RadioHold >= 1f && !hintSent)
             {
-                radio.RequestHint();
+                Hint();
                 hintSent = true;
             }
             if (radioTrigger.WasReleasedThisFrame())
             {
-                if (!hintSent) radio.ReplayOrder();
+                if (!hintSent) Replay();
                 triggerDownAt = -1f;
             }
         }

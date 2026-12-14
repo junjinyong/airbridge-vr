@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
-    public enum PadDrill { Off, Lift, Brake, Descend, Settle }
     public enum FlightState { Ready, Flying, Succeeded, Failed, ParkedForDelivery }
     internal enum FlightFailureCause
     {
@@ -27,10 +26,13 @@ namespace AirBridge.Mission
         public float landingSpeed = 0.8f;
         public float landingHoldSeconds = 1.5f;
         [Min(1)] public float timeLimitSeconds = 180f;
-        public PadDrill Drill { get; private set; }
+        public PilotTraining Training { get; internal set; }
+        public PadDrill Drill => Training?.Step ?? PadDrill.Off;
+        public bool AwaitingLift { get; private set; }
+        private bool liftReleased;
         internal bool Practicing => Drill != PadDrill.Off;
         public float TimeLeft => Mathf.Max(0, timeLimitSeconds - Elapsed);
-        public bool CanPilot => State == FlightState.Flying || State == FlightState.Succeeded;
+        public bool CanPilot => !AwaitingLift && (State == FlightState.Flying || State == FlightState.Succeeded);
         public float crashImpact = 5f;
         public float maximumLandingImpact = 5f;
         public float maximumHeight = 150f;
@@ -91,13 +93,14 @@ namespace AirBridge.Mission
 
         public void ResetMission()
         {
-            Drill = PadDrill.Off;
+            Training?.Clear();
             RunNumber=0;
             ResetFlight();
         }
 
         public void ResetFlight()
         {
+            liftReleased = AwaitingLift = false;
             controller.Running=false;
             var body=GetComponent<Rigidbody>();
             if(!body.isKinematic) { body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero; }
@@ -115,28 +118,32 @@ namespace AirBridge.Mission
             Outcome="Ready at hospital";
         }
 
-        internal void BeginPadDrill(Collider apron)
+        internal void BeginTraining(Collider apron, bool check)
         {
+            ResetFlight();
             Target(launch, apron, false);
             landingRadius = 3.8f;
-            LandingCleared = false;
-            Drill = PadDrill.Lift;
+            Training.Begin(check);
             BeginFlight();
         }
 
-        internal void SampleDrill(bool brake, bool precision)
+        internal void PrepareLaunch()
         {
-            if (!Practicing || State != FlightState.Flying) return;
-            float height = Body.position.y - launch.position.y;
-            if (Drill == PadDrill.Lift && height >= 1.5f) Drill = PadDrill.Brake;
-            else if (Drill == PadDrill.Brake && brake && height > .5f && Speed < 1f)
-                Drill = PadDrill.Descend;
-            else if (Drill == PadDrill.Descend && precision && controller.Command.y < -.02f &&
-                height > .1f && Body.linearVelocity.y < -.1f)
-                Drill = PadDrill.Settle;
-            // An early landing should offer another attempt, never silently complete the drill.
-            if (DestinationContact && Drill != PadDrill.Settle) Drill = PadDrill.Lift;
-            LandingCleared = Drill == PadDrill.Settle;
+            ResetFlight();
+            State = FlightState.Flying;
+            AwaitingLift = true;
+            Outcome = "Lift off when ready";
+        }
+
+        internal void ReadLaunch(float climb, bool blocked)
+        {
+            if (!AwaitingLift) return;
+            if (blocked) { liftReleased = false; return; }
+            if (Mathf.Abs(climb) < .05f) liftReleased = true;
+            if (!liftReleased || climb < .15f) return;
+            AwaitingLift = false;
+            State = FlightState.Ready;
+            BeginFlight();
         }
 
         public void BeginFlight()
@@ -144,12 +151,14 @@ namespace AirBridge.Mission
             if(State!=FlightState.Ready)return;
             controller.ResetController();Body.isKinematic=false;
             Body.interpolation=flightInterpolation;Body.WakeUp();controller.Running=true;
-            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the destination";
+            State=FlightState.Flying;Elapsed=0;
+            if (!Practicing) RunNumber++;
+            Outcome="Fly to the destination";
         }
 
         private void Update()
         {
-            if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
+            if(AwaitingLift || State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             if (!Practicing) Elapsed+=Time.deltaTime;
             if (!Practicing && TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
@@ -186,7 +195,8 @@ namespace AirBridge.Mission
         internal void Fail(FlightFailureCause cause, string reason)
         {
             if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
-            State=FlightState.Failed;FailureCause=cause;Outcome=reason;LandingProgress=0;
+            AwaitingLift = false;
+            State=FlightState.Failed;FailureCause=Practicing ? FlightFailureCause.None : cause;Outcome=reason;LandingProgress=0;
             AwaitingDeparture = false;
             controller.Running=false;controller.Command=Vector3.zero;controller.YawCommand=0;
         }

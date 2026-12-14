@@ -194,6 +194,51 @@ namespace AirBridge.Tests
             Assert.That(Vector3.Distance(link.MonitorCamera.transform.position,pose.position),Is.LessThan(.001f));
         }
 
+        private IEnumerator SkipAndLaunch(bool launch = true)
+        {
+            var settings = InputSystem.settings;
+            var bg = settings.backgroundBehavior;
+            var route = settings.editorInputBehaviorInPlayMode;
+            Keyboard keys = null;
+            try
+            {
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                keys = InputSystem.AddDevice<Keyboard>();
+                InputSystem.EnableDevice(keys);
+                InputSystem.QueueStateEvent(keys,new KeyboardState());
+                yield return null;
+                var link = Object.FindFirstObjectByType<PilotStationLink>();
+                if (flight.Training.Monitor)
+                {
+                    yield return new WaitUntil(()=>flight.Training.CanSkip && !link.Linking,System.TimeSpan.FromSeconds(5),
+                        ()=>Assert.Fail($"Ground check unavailable: {flight.Drill}, contact {flight.DestinationContact}, {flight.HeightAboveGround} m"));
+                    InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Space));
+                    yield return new WaitUntil(()=>flight.Training.Skipped,System.TimeSpan.FromSeconds(4),()=>Assert.Fail("Ground skip timed out."));
+                    InputSystem.QueueStateEvent(keys,new KeyboardState(Key.E));
+                    yield return new WaitUntil(()=>flight.AwaitingLift && !link.Linking,System.TimeSpan.FromSeconds(7),()=>Assert.Fail("No full-screen handoff."));
+                    yield return null;
+                    Assert.That(flight.Elapsed,Is.Zero,"Holding climb through the handoff must not start the clock.");
+                    Assert.That(flight.TimeLeft,Is.EqualTo(flight.timeLimitSeconds));
+                    Assert.That(course.Telemetry.Battery,Is.EqualTo(1f));
+                    InputSystem.QueueStateEvent(keys,new KeyboardState());
+                    yield return null; yield return null;
+                }
+                if (!launch) yield break;
+                InputSystem.QueueStateEvent(keys,new KeyboardState(Key.E));
+                yield return new WaitUntil(()=>!flight.AwaitingLift && flight.controller.Running,System.TimeSpan.FromSeconds(3),
+                    ()=>Assert.Fail("A new climb must start the timed flight."));
+                InputSystem.QueueStateEvent(keys,new KeyboardState());
+                yield return null;
+            }
+            finally
+            {
+                if (keys != null) InputSystem.RemoveDevice(keys);
+                settings.backgroundBehavior = bg;
+                settings.editorInputBehaviorInPlayMode = route;
+            }
+        }
+
         private IEnumerator Dispatch()
         {
             yield return PrepareBriefing();
@@ -235,6 +280,8 @@ namespace AirBridge.Tests
                 }
             }
             yield return new WaitUntil(()=>!link.Linking,System.TimeSpan.FromSeconds(5),()=>Assert.Fail("Video link did not hand over"));
+            Assert.That(flight.Training.Monitor && link.FeedActive,Is.True);
+            yield return SkipAndLaunch();
             Assert.That(link.FeedActive,Is.False);
             Assert.That(link.MonitorCamera.targetTexture,Is.Null);
             Assert.That(link.FadeOpacity,Is.Zero);
@@ -510,7 +557,7 @@ namespace AirBridge.Tests
                 int seconds = Mathf.FloorToInt(landingTime);
                 Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2/2"));
                 Assert.That(Label(result, "Mission time/Mission time value"), Is.EqualTo($"{seconds / 60}:{seconds % 60:00}"));
-                Assert.That(Label(result, "Mission time interval"), Is.EqualTo("Arm to final stable landing"));
+                Assert.That(Label(result, "Mission time interval"), Is.EqualTo("Liftoff to final landing"));
                 Assert.That(Label(result, "Final battery/Final battery value"), Is.EqualTo($"{Mathf.RoundToInt(landingBattery * 100)}%"));
                 Assert.That(Label(result, "First touchdown speed/First touchdown speed value"), Is.EqualTo($"{flight.FirstTouchdownSpeed:0.00} m/s"));
                 Assert.That(Label(result, "Final touchdown speed/Final touchdown speed value"), Is.EqualTo($"{flight.FinalTouchdownSpeed:0.00} m/s"));
@@ -651,7 +698,7 @@ namespace AirBridge.Tests
                 yield return new WaitUntil(() => keyboard.rKey.isPressed, System.TimeSpan.FromSeconds(2),
                     () => Assert.Fail("The virtual keyboard did not deliver R."));
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                yield return new WaitUntil(() => scenario.Phase == RescuePhase.PilotBriefing,
+                yield return new WaitUntil(() => flight.AwaitingLift,
                     System.TimeSpan.FromSeconds(4), () => Assert.Fail("Desktop R did not retry."));
                 yield return new WaitForSecondsRealtime(.15f);
             }
@@ -697,10 +744,14 @@ namespace AirBridge.Tests
                     views.ConfigureForPlatform(quest);
                     yield return null;
                     yield return null;
-                    var monitor = GameObject.Find("Departure controls").GetComponent<UnityEngine.UI.Text>();
-                    Assert.That(monitor.text, Does.Contain(quest ? "Right stick up to lift" : "E to lift"));
-                    Assert.That(monitor.text, Does.Contain(quest ? "Right grip to brake" : "Space to brake"));
-                    Assert.That(scenario.BeginFlight(), Is.True);
+                    if (!quest)
+                    {
+                        var monitor = GameObject.Find("Departure controls").GetComponent<UnityEngine.UI.Text>();
+                        Assert.That(monitor.text, Does.Contain("E to lift").And.Contain("Space to brake"));
+                        Assert.That(scenario.BeginFlight(), Is.True);
+                        yield return SkipAndLaunch(false);
+                    }
+                    Assert.That(flight.AwaitingLift,Is.True);
                     Assert.That(flight.State, Is.EqualTo(FlightState.Flying));
                     Assert.That(flight.Elapsed, Is.Zero);
                     yield return Expect("LIFT OFF", quest ? "RIGHT STICK" : "E");
@@ -834,7 +885,7 @@ namespace AirBridge.Tests
                 yield return new WaitUntil(() => primary.isPressed, System.TimeSpan.FromSeconds(5),
                     () => Assert.Fail("The simulated right A press did not arrive."));
                 PressA(false);
-                yield return new WaitUntil(() => scenario.Phase == RescuePhase.PilotBriefing,
+                yield return new WaitUntil(() => flight.AwaitingLift,
                     System.TimeSpan.FromSeconds(5), () => Assert.Fail("Right A did not retry the sortie."));
                 yield return new WaitForSecondsRealtime(.2f);
                 Assert.That(scenario.LoadedCount, Is.EqualTo(2));
@@ -1253,13 +1304,13 @@ namespace AirBridge.Tests
             float startY=flight.Body.position.y;
             yield return new WaitForSeconds(.55f);
             Assert.That(flight.Body.position.y,Is.LessThan(startY-.4f),"Motors must cut and the drone must fall.");
-            Retry();
+            yield return Retry();
             var cable=Object.FindFirstObjectByType<PowerLineHazard>().GetComponentsInChildren<BoxCollider>();
             Vector3 wireMid=System.Array.FindLast(cable,c=>c.isTrigger).bounds.center;
             MoveTo(wireMid,Vector3.zero);yield return new WaitForSeconds(.18f);
             Assert.That(flight.Outcome,Does.Contain("Power line"));
             AssertFailureResult("Power line encounter", "Use the bypass to the right of the towers.");
-            Retry();
+            yield return Retry();
             // Command the same unassisted full descent available on Q or the right stick.
             flight.GetComponent<FlightInput>().enabled=false;
             MoveTo(flight.destination.position+Vector3.up*7,Vector3.zero);
@@ -1274,7 +1325,7 @@ namespace AirBridge.Tests
             Assert.That(flight.Outcome,Does.Contain("Hard landing"));
             yield return new WaitForSecondsRealtime(.15f);
             AssertFailureResult("Touchdown speed exceeded the limit", "Brake and descend in precision mode.");
-            Retry();
+            yield return Retry();
             flight.GetComponent<FlightInput>().enabled=false;
             MoveTo(new Vector3(-52,71,-72),Vector3.zero);
             var entry=flight.Body.position;
@@ -1309,10 +1360,11 @@ namespace AirBridge.Tests
             MoveTo(flight.launch.position+Vector3.up*20,Vector3.zero);yield return null;
             Assert.That(course.Guiding,Is.False,"A search sortie cannot reveal the house by leaving the village.");
 
-            void Retry()
+            IEnumerator Retry()
             {
                 Assert.That(scenario.ResetFlight(),Is.True);Assert.That(course.Searching,Is.False);
-                Assert.That(scenario.HasCargo,Is.True);scenario.BeginFlight();
+                Assert.That(scenario.HasCargo,Is.True);
+                yield return SkipAndLaunch();
             }
             void MoveTo(Vector3 p,Vector3 velocity)
             {
@@ -1455,7 +1507,21 @@ namespace AirBridge.Tests
                 yield return new WaitUntil(()=>scenario.Phase==RescuePhase.Flying,System.TimeSpan.FromSeconds(4),
                     ()=>Assert.Fail("Touch X did not connect the cockpit monitor"));
                 Set("primaryButton",0);
+                yield return new WaitUntil(()=>flight.Training.CanSkip && !link.Linking,System.TimeSpan.FromSeconds(5),
+                    ()=>Assert.Fail("Quest check did not settle on the pad"));
+                SetRightButton("gripPressed",1f);
+                yield return new WaitUntil(()=>flight.AwaitingLift && !link.Linking,System.TimeSpan.FromSeconds(8),
+                    ()=>Assert.Fail("Right grip did not skip the check"));
+                SetRightButton("gripPressed",0f);
+                // Allow the 90 ms brake lever animation to return before sampling the neutral mesh.
+                yield return new WaitForSecondsRealtime(.15f);
+                Assert.That(flight.GetComponent<FlightInput>().Braking,Is.False);
                 CheckFlightView();
+                SetStick(right,Vector2.up);
+                yield return null;
+                SetStick(right,Vector2.zero);
+                yield return null;
+                Assert.That(flight.AwaitingLift,Is.False);
                 eye.localRotation=turnedHead*Quaternion.Euler(0,27,0);
                 yield return null; yield return null;
                 Assert.That(Vector2.Angle(MountainCourse.Plan(eye.forward),MountainCourse.Plan(view.TakeoffView(true).forward)),Is.GreaterThan(20f),
@@ -1822,11 +1888,10 @@ namespace AirBridge.Tests
                 SetRightButton("primaryButton",1f); yield return null; yield return null;
                 Assert.That(flight.State,Is.EqualTo(FlightState.Failed),"Pressing A must leave time to distinguish a hold.");
                 SetRightButton("primaryButton",0f); yield return null; yield return null;
-                Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.PilotBriefing));
+                Assert.That(flight.AwaitingLift,Is.True);
+                Assert.That(flight.Training.Active,Is.False);
                 AssertUprightHeadFrame(eye,views.questOrigin.transform,turnedHead);
-                Assert.That(hand.gameObject.activeInHierarchy,Is.True,"The pilot briefing restores the left hand even if right-hand tracking was lost.");
                 Assert.That(scenario.LoadedCount,Is.EqualTo(2));
-                Assert.That(scenario.BeginFlight(),Is.True);
                 Set("primaryButton",0f);
                 SetStick(right,Vector2.zero);
                 yield return null;

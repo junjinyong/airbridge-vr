@@ -34,13 +34,13 @@ namespace AirBridge.UI
             }
         }
 
-        internal void Show(float fraction, bool quest, bool available)
+        internal void Show(float fraction, bool quest, bool available, float bottom = 0f)
         {
             bool holding = available && fraction > 0f;
             if (!holding && !gameObject.activeSelf) return;
             if (holding)
             {
-                rectTransform.anchoredPosition = new Vector2(0f, quest ? 105f : 58f);
+                rectTransform.anchoredPosition = new Vector2(0f, bottom > 0 ? bottom : quest ? 105f : 58f);
                 rectTransform.localScale = Vector3.one * (quest ? 1.12f : 1f);
                 if (!gameObject.activeSelf) gameObject.SetActive(true);
                 progress = Mathf.Clamp01(fraction);

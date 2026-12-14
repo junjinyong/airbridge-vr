@@ -57,8 +57,11 @@ namespace AirBridge.UI
             bool resetCue = failed || ground.ResetHeld;
             bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete);
 
-            bool showTouch = platform.IsQuest && (unload || depart || (airbornePhase && resetCue));
-            transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
+            bool view = flight.Drill is PadDrill.View or PadDrill.Onboard;
+            bool replay = flight.Drill == PadDrill.Replay;
+            bool monitor = flight.Training?.Monitor == true;
+            bool showTouch = platform.IsQuest && (view || replay || monitor || unload || depart || (airbornePhase && resetCue));
+            transmitter.SetActive(!monitor && airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
             hands.SetFlightCue(showTouch);
 
             string glyph;
@@ -66,14 +69,16 @@ namespace AirBridge.UI
             {
                 var eye = platform.questCamera;
                 bool leftVisible = left.Draw(eye,hands.ContactPoint(true,TouchPart.Primary),leftPrimary);
-                TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick : TouchPart.None;
+                TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick :
+                    flight.Training?.ControlsLocked == true ? TouchPart.None :
+                    view ? TouchPart.Secondary : replay ? TouchPart.Trigger : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
-                string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : "A";
+                string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : next==TouchPart.Secondary ? "B" : next==TouchPart.Trigger ? null : "A";
                 glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X or A" : rightGlyph;
             }
             else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R or ENTER" : null;
 
-            missionInput.gameObject.SetActive(!start && glyph!=null);
+            missionInput.gameObject.SetActive(!start && !flight.Practicing && glyph!=null);
             if (glyph!=null) missionInput.text=glyph;
             resetProgress.parent.gameObject.SetActive(hold>0f);
             resetProgress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,96f*hold);

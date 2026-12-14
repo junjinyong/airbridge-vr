@@ -95,10 +95,12 @@ namespace AirBridge.Tests
             }
         }
 
-        [UnityTest] public IEnumerator DesktopPreflight() => Run(false);
-        [UnityTest] public IEnumerator TouchPreflight() => Run(true);
+        [UnityTest] public IEnumerator DesktopPreflight() => Run(false,false);
+        [UnityTest, Timeout(300000)] public IEnumerator DesktopTutorial() => Run(false,true);
+        [UnityTest, Timeout(300000)] public IEnumerator TouchTutorial() => Run(true,true);
+        [UnityTest] public IEnumerator TouchPreflight() => Run(true,false);
 
-        private static IEnumerator Run(bool quest)
+        private static IEnumerator Run(bool quest,bool tutorial)
         {
             var settings = InputSystem.settings;
             var background = settings.backgroundBehavior;
@@ -115,7 +117,7 @@ namespace AirBridge.Tests
                 {
                     InputSystem.RegisterLayout(@"{""name"":""AirBridgePreflightTouch"",""extend"":""XRController"",""controls"":[
                       {""name"":""pointerPosition"",""layout"":""Vector3""},{""name"":""pointerRotation"",""layout"":""Quaternion""},
-                      {""name"":""primaryButton"",""layout"":""Button""},{""name"":""triggerPressed"",""layout"":""Button""},
+                      {""name"":""secondaryButton"",""layout"":""Button""},{""name"":""primaryButton"",""layout"":""Button""},{""name"":""triggerPressed"",""layout"":""Button""},
                       {""name"":""gripPressed"",""layout"":""Button""},{""name"":""primary2DAxis"",""layout"":""Vector2""}]}");
                     left=InputSystem.AddDevice(layout);
                     right=InputSystem.AddDevice(layout);
@@ -158,46 +160,58 @@ namespace AirBridge.Tests
                     yield return null;
                     Assert.That(Cursor.lockState,Is.EqualTo(CursorLockMode.None));
                 }
-                // Sample both curves with the same physical inputs.
+                var diagram = views.hud.transform.Find("Input overlay");
+                Assert.That(diagram.gameObject.activeSelf,Is.False);
                 yield return Select(1);
+                Assert.That(flight.Training.Listening,Is.True);
+                Assert.That(diagram.gameObject.activeSelf,Is.True);
+                Assert.That(views.hud.transform.Find("Tutorial coach/Training header/Highlighted control/Button").GetComponent<Text>().text,Is.Not.EqualTo("V"));
+                Canvas.ForceUpdateCanvases();
+                var drawing = diagram.GetComponent<CanvasRenderer>();
+                Assert.That(drawing,Is.Not.Null,"Input diagram requires its own renderer.");
+                Assert.That(drawing.GetMesh().vertexCount,Is.GreaterThan(200));
+                Assert.That(diagram.Find(quest ? "BButton" : "W").gameObject.activeSelf,Is.True);
+                flight.ResetMission();
+                // Isolate unassisted yaw away from the instructor and the contact surface.
+                flight.BeginFlight();
+                flight.Body.position = flight.launch.position + Vector3.up * 5f;
                 yield return Turn(false);
-                yield return Button(false);
+                scenario.StartScenario();
+                yield return null; yield return null;
                 yield return Select(2);
                 Assert.That(Label(0), Is.EqualTo("Turn sensitivity"));
                 for (int i=0;i<3;i++) yield return Select(i);
                 Assert.That(panel.Find("Flight desk/Option 0/Value").GetComponent<Text>().text,Is.EqualTo("Gentle"));
                 Assert.That(panel.position, Is.EqualTo(fixedPoint));
+                Assert.That(Label(4), Is.EqualTo("Input overlay"));
+                Assert.That(panel.Find("Flight desk/Option 4/Value").GetComponent<Text>().text,Is.EqualTo("Training only"));
+                yield return Select(4);
+                Assert.That(panel.Find("Flight desk/Option 4/Value").GetComponent<Text>().text,Is.EqualTo("Always"));
                 yield return Select(3);
-                Assert.That(Label(1), Is.EqualTo("Practice"));
-                yield return Select(1);
-                Assert.That(flight.Drill, Is.EqualTo(PadDrill.Lift));
-                Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson, Is.True);
-                Assert.That(panel.gameObject.activeSelf || course.Guiding, Is.False);
-                yield return CheckOrbit();
-                yield return Turn(true);
-                Pilot(Vector2.up);
-                yield return WaitFor(PadDrill.Brake);
-                Pilot(Vector2.zero,brake:true);
-                yield return WaitFor(PadDrill.Descend);
-                Assert.That(flight.Elapsed, Is.Zero);
-                Assert.That(views.hud.transform.Find("Flight clock").gameObject.activeSelf, Is.False);
-                Pilot(Vector2.down,precision:true);
-                yield return WaitFor(PadDrill.Settle);
-                yield return WaitFor(PadDrill.Off);
-                Pilot(Vector2.zero);
-                yield return null;
-                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ChooseExercise));
-                Assert.That(panel.gameObject.activeInHierarchy, Is.True);
-                Assert.That(flight.RunNumber + scenario.LoadedCount + course.DeliveredCount, Is.Zero);
-                Assert.That(flight.destination, Is.EqualTo(course.firstDestination));
-                Assert.That(flight.TimeLeft, Is.EqualTo(240f));
-                Assert.That(course.Radio.Caption, Is.Null);
-                // Abort a second practice, then start by pointer and once more via the shortcut.
-                yield return Select(1);
-                Assert.That(flight.Drill, Is.EqualTo(PadDrill.Lift));
-                yield return Button(false);
-                Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ChooseExercise));
-                Assert.That(flight.TimeLeft, Is.EqualTo(240f));
+                Assert.That(Label(1), Is.EqualTo("Tutorial"));
+                if (tutorial)
+                {
+                    yield return Select(1);
+                    Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson, Is.False);
+                    Assert.That(panel.gameObject.activeSelf || course.Guiding, Is.False);
+                    flight.Fail("Tutorial crash");
+                    yield return null;
+                    yield return Button(false);
+                    yield return Exercise(false);
+                    Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ChooseExercise));
+                    Assert.That(panel.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(flight.RunNumber + scenario.LoadedCount + course.DeliveredCount, Is.Zero);
+                    Assert.That(flight.destination, Is.EqualTo(course.firstDestination));
+                    Assert.That(flight.TimeLeft, Is.EqualTo(240f));
+                    Assert.That(course.Radio.Caption, Is.Null);
+                    // Exit a fresh tutorial from the introduction.
+                    yield return Select(1);
+                    Assert.That(flight.Drill, Is.EqualTo(PadDrill.Orient));
+                    yield return Button(false);
+                    Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ChooseExercise));
+                    Assert.That(flight.TimeLeft, Is.EqualTo(240f));
+                    yield break;
+                }
                 yield return Select(0);
                 Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.OperatorBriefing));
                 scenario.StartScenario();
@@ -207,7 +221,258 @@ namespace AirBridge.Tests
                 Assert.That(course.Radio.Caption, Does.Contain("Solgae Village"));
                 Assert.That(views.hud.transform.Find("Dispatch caption/Radio message").GetComponent<Text>().resizeTextMaxSize,Is.EqualTo(23));
                 Assert.That(flight.Elapsed, Is.Zero);
+                Assert.That(diagram.gameObject.activeSelf,Is.True);
                 yield return CheckPhone();
+                yield return CheckConsole();
+
+                IEnumerator Exercise(bool station)
+                {
+                    var training = flight.Training;
+                    var link = Object.FindFirstObjectByType<AirBridge.UI.PilotStationLink>();
+                    Assert.That(training.Monitor, Is.EqualTo(station));
+                    Assert.That(link.FeedActive,Is.EqualTo(station));
+                    Assert.That(scenario.LoadedCount,Is.EqualTo(station ? 2 : 0));
+                    var pose = eye.transform.position;
+                    var tracked = eye.transform.localRotation;
+                    if (!station && quest)
+                    {
+                        eye.transform.localRotation = Quaternion.Euler(0,80,0);
+                        yield return new WaitForSecondsRealtime(1.4f);
+                        Assert.That(training.NeedsHeading,Is.True);
+                        eye.transform.localRotation = tracked;
+                    }
+                    yield return WaitFor(PadDrill.Lift);
+                    if (station)
+                    {
+                        Assert.That(link.MonitorCamera.targetTexture.width,Is.GreaterThanOrEqualTo(1024));
+                        Assert.That(training.CanSkip,Is.True,$"contact {flight.DestinationContact}, altitude {flight.HeightAboveGround}");
+                        Pilot(Vector2.zero,brake:true);
+                        yield return new WaitForSecondsRealtime(.45f);
+                        Assert.That(training.HoldProgress,Is.InRange(.18f,.55f));
+                        Pilot(Vector2.zero);
+                        yield return null; yield return null;
+                        Assert.That(training.HoldProgress,Is.Zero);
+                    }
+                    if (!station)
+                    {
+                        Pilot(Vector2.up);
+                        yield return new WaitUntil(()=>training.ReleaseRequired,System.TimeSpan.FromSeconds(10),
+                            ()=>Assert.Fail("A held key bypassed the instructor."));
+                        Assert.That(flight.controller.Command,Is.EqualTo(Vector3.zero));
+                        Assert.That(flight.DestinationContact,Is.True);
+                        Pilot(Vector2.zero);
+                        yield return Ready(PadDrill.Lift);
+                    }
+                    Pilot(Vector2.up);
+                    if (!station)
+                    {
+                        yield return WaitFor(PadDrill.View);
+                        Pilot(Vector2.zero);
+                        yield return Ready(PadDrill.View);
+                        Pilot(Vector2.zero,view:true);
+                        yield return null; yield return null;
+                        Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson,Is.True);
+                        Pilot(Vector2.zero);
+                    }
+                    yield return Ready(PadDrill.Forward);
+                    Pilot(Vector2.zero);
+                    yield return new WaitForSeconds(.25f);
+                    if (!station)
+                    {
+                        Pilot(Vector2.zero,move:Vector2.down);
+                        yield return new WaitForSeconds(.8f);
+                        Assert.That(training.Correction, Does.Contain("W").Or.Contain("STICK"));
+                        Assert.That(training.Step,Is.EqualTo(PadDrill.Forward));
+                        Pilot(Vector2.zero,brake:true);
+                        yield return new WaitForSecondsRealtime(7.2f);
+                        Assert.That(training.Detailed,Is.True);
+                        Assert.That(training.Assistance,Does.Contain("nose"));
+                    }
+                    else
+                    {
+                        // Airborne braking cannot skip, even if held for the full interval.
+                        Pilot(Vector2.zero,brake:true);
+                        yield return new WaitForSecondsRealtime(1.7f);
+                        Assert.That(training.Done(PadDrill.Brake),Is.True);
+                        Assert.That(training.HoldProgress,Is.Zero);
+                        Assert.That(Vector3.Distance(pose,eye.transform.position),Is.LessThan(.05f));
+                    }
+                    if (!station) Pilot(Vector2.zero);
+                    foreach (var skill in new[]{PadDrill.Forward, PadDrill.Back, PadDrill.Left, PadDrill.Right,
+                        PadDrill.YawLeft, PadDrill.YawRight, PadDrill.Brake, PadDrill.Replay, PadDrill.View})
+                    {
+                        if (training.Done(skill)) continue;
+                        if (!station)
+                        {
+                            if (skill == PadDrill.Brake)
+                            {
+                                yield return Ready(PadDrill.RunUp);
+                                Pilot(Vector2.zero,move:Vector2.up);
+                                yield return WaitFor(PadDrill.Brake);
+                                Assert.That(flight.Speed,Is.GreaterThan(.7f));
+                            }
+                            else if (skill == PadDrill.Replay)
+                            {
+                                yield return Ready(PadDrill.Gate);
+                                Assert.That(GameObject.Find("Practice gate").GetComponent<LineRenderer>().enabled,Is.True);
+                                yield return Approach(true);
+                                yield return Ready(PadDrill.Replay);
+                            }
+                            else yield return Ready(skill);
+                        }
+                        Vector2 move = skill switch {
+                            PadDrill.Forward => Vector2.up, PadDrill.Back => Vector2.down,
+                            PadDrill.Left => Vector2.left, PadDrill.Right => Vector2.right, _ => Vector2.zero };
+                        Vector2 yaw = skill==PadDrill.YawLeft ? Vector2.left : skill==PadDrill.YawRight ? Vector2.right : Vector2.zero;
+                        Pilot(yaw,brake:skill==PadDrill.Brake,move:move,radio:skill==PadDrill.Replay,view:skill==PadDrill.View);
+                        yield return null; yield return null;
+                        if (skill==PadDrill.Replay)
+                        {
+                            Pilot(Vector2.zero);
+                            yield return null; yield return null;
+                            Assert.That(training.RadioText,Does.Contain(station ? "119 dispatch" : "Training flight"));
+                        }
+                        yield return new WaitUntil(()=>training.Done(skill),System.TimeSpan.FromSeconds(9),
+                            ()=>Assert.Fail($"Missing {skill} at {training.Step}, {training.Correction}, {flight.Outcome}, {flight.Distance}m"));
+                        Pilot(Vector2.zero);
+                        yield return null;
+                    }
+                    if (!station)
+                    {
+                        yield return Ready(PadDrill.Onboard);
+                        Pilot(Vector2.zero,view:true);
+                        yield return null; yield return null;
+                        Pilot(Vector2.zero);
+                        yield return Ready(PadDrill.TurnHome);
+                        Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson,Is.False);
+                        Pilot(Vector2.right * Mathf.Sign(training.TurnToPad));
+                        yield return WaitFor(PadDrill.Return);
+                        Pilot(Vector2.zero);
+                        yield return Ready(PadDrill.Return);
+                        yield return Approach(false);
+                    }
+                    yield return Ready(PadDrill.Find);
+                    if (quest && !station) eye.transform.localRotation = Quaternion.Euler(84,14,0);
+                    else Pilot(Vector2.down,orbit:true);
+                    yield return WaitFor(PadDrill.Align);
+                    Pilot(Vector2.zero);
+                    yield return Ready(PadDrill.Align);
+                    if (!station) Assert.That(training.AlignRadius,Is.EqualTo(flight.landingRadius));
+                    yield return null; yield return null;
+                    float end = Time.time + 12;
+                    while (flight.Distance > (station ? 1.55f : 3.28f) && Time.time < end)
+                    {
+                        var offset = training.PadOffset;
+                        Pilot(Vector2.zero,move:new Vector2(offset.x,offset.z).normalized);
+                        yield return null;
+                    }
+                    Pilot(Vector2.zero,brake:true);
+                    yield return WaitFor(PadDrill.Descend);
+                    Pilot(Vector2.zero);
+                    yield return Ready(PadDrill.Descend);
+                    Pilot(Vector2.down);
+                    yield return WaitFor(PadDrill.Precision);
+                    Pilot(Vector2.zero);
+                    yield return Ready(PadDrill.Precision);
+                    if (!station) Assert.That(flight.Body.position.y-flight.launch.position.y,Is.InRange(1.55f,2.45f));
+                    Pilot(Vector2.down,precision:true);
+                    yield return WaitFor(PadDrill.Settle);
+                    yield return new WaitUntil(()=>flight.DestinationContact,System.TimeSpan.FromSeconds(14),
+                        ()=>Assert.Fail($"No contact, {training.Step}, offset {training.PadOffset}, {flight.Outcome}"));
+                    Pilot(Vector2.zero);
+                    yield return WaitFor(PadDrill.Complete);
+                    Assert.That(training.Skipped,Is.False);
+                    Assert.That(training.Completed,Is.EqualTo(training.Count));
+                    Assert.That(flight.Elapsed, Is.Zero);
+                    Assert.That(flight.RunNumber,Is.Zero);
+                    Assert.That(course.Telemetry.Battery,Is.EqualTo(1));
+                    Assert.That(views.hud.transform.Find("Flight clock").gameObject.activeSelf, Is.False);
+                    if (quest) eye.transform.localRotation = tracked;
+                    yield return WaitFor(PadDrill.Off);
+                    yield return new WaitUntil(()=>!link.Linking,System.TimeSpan.FromSeconds(4),()=>Assert.Fail("No fade"));
+                    yield return null;
+                }
+
+                IEnumerator Ready(PadDrill action)
+                {
+                    yield return WaitFor(action);
+                    yield return new WaitUntil(()=>!flight.Training.ControlsLocked,System.TimeSpan.FromSeconds(14),
+                        ()=>Assert.Fail($"Input remained locked at {action}, {flight.Drill}, release {flight.Training.ReleaseRequired}"));
+                }
+
+                IEnumerator Approach(bool gate)
+                {
+                    var training = flight.Training;
+                    float end = Time.unscaledTime+22;
+                    var action = gate ? PadDrill.Gate : PadDrill.Return;
+                    while (training.Step==action && !training.Observing && Time.unscaledTime<end)
+                    {
+                        Vector3 offset = gate ? training.GateOffset : training.PadOffset;
+                        var command = new Vector2(Mathf.Abs(offset.x)>.8f ? Mathf.Sign(offset.x) : 0, 1);
+                        Pilot(Vector2.zero,move:command.normalized);
+                        yield return null;
+                    }
+                    Pilot(Vector2.zero);
+                    Assert.That(training.Done(action),Is.True,$"{action} missed at {training.GateOffset}, pad {training.PadOffset}, {flight.Outcome}");
+                }
+
+                IEnumerator CheckConsole()
+                {
+                    scenario.Interact(GameObject.Find("Sealed medicine kit").transform);
+                    scenario.Interact(flight.transform);
+                    scenario.Interact(GameObject.Find("Console display").transform);
+                    yield return null; yield return null;
+                    Assert.That(scenario.BeginFlight(),Is.True);
+                    yield return WaitFor(PadDrill.Lift);
+                    Assert.That(GameObject.Find("Pilot monitor").transform.Find("Input overlay").gameObject.activeSelf,Is.True);
+                    Assert.That(diagram.gameObject.activeSelf,Is.False);
+                    // Brake before contact and keep holding on the pad. Only a fresh press may skip.
+                    Pilot(Vector2.up);
+                    yield return new WaitUntil(()=>flight.HeightAboveGround > 1f,System.TimeSpan.FromSeconds(4),
+                        ()=>Assert.Fail("No ascent during brake test"));
+                    Pilot(Vector2.zero,brake:true);
+                    yield return null; yield return null;
+                    Assert.That(flight.Training.CanSkip,Is.False);
+                    // Stage a repeatable low-energy touchdown with the brake still held.
+                    flight.Body.position = flight.launch.position - Vector3.up * .038f;
+                    flight.controller.ClearClimbIntegral();
+                    flight.Body.linearVelocity = Vector3.down * .52f;
+                    yield return new WaitUntil(()=>flight.Training.CanSkip,System.TimeSpan.FromSeconds(4),
+                        ()=>Assert.Fail("The staged landing did not reach the apron."));
+                    yield return new WaitForSecondsRealtime(1.65f);
+                    Assert.That(flight.Training.HoldProgress,Is.Zero);
+                    Assert.That(flight.Training.Skipped,Is.False);
+                    Pilot(Vector2.zero);
+                    yield return null;
+                    flight.Fail("Training crash");
+                    yield return null;
+                    yield return Button(false);
+                    Assert.That(flight.State,Is.EqualTo(FlightState.Flying));
+                    yield return Exercise(true);
+                    Assert.That(scenario.LoadedCount,Is.EqualTo(2));
+                    Assert.That(flight.AwaitingLift,Is.True);
+                    Assert.That(flight.TimeLeft,Is.EqualTo(240));
+                    Assert.That(flight.destination,Is.EqualTo(course.firstDestination));
+                    Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson, Is.True);
+                    yield return CheckOrbit();
+                    Pilot(Vector2.right);
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.Zero,"The sortie still awaits a deliberate climb.");
+                    Assert.That(flight.Elapsed,Is.Zero);
+                    Pilot(Vector2.up);
+                    yield return new WaitUntil(()=>flight.HeightAboveGround > 2f,System.TimeSpan.FromSeconds(5),
+                        ()=>Assert.Fail("The actual flight did not lift off."));
+                    Assert.That(flight.Elapsed,Is.GreaterThan(.1f));
+                    Pilot(Vector2.zero);
+                    yield return null;
+                    yield return Turn(true);
+                    flight.Fail("Mission crash");
+                    yield return Button(false);
+                    Assert.That(flight.Drill,Is.EqualTo(PadDrill.Off));
+                    Assert.That(flight.AwaitingLift,Is.True);
+                    Assert.That(flight.Elapsed,Is.Zero);
+                }
+
 
                 IEnumerator CheckOrbit()
                 {
@@ -363,13 +628,13 @@ namespace AirBridge.Tests
                 IEnumerator WaitFor(PadDrill step)
                 {
                     yield return new WaitUntil(()=>flight.Drill==step,System.TimeSpan.FromSeconds(16),
-                        ()=>Assert.Fail($"Expected {step}, got {flight.Drill}, {flight.Outcome}, {flight.HeightAboveGround} m, {flight.Speed} m/s"));
+                        ()=>Assert.Fail($"Expected {step}, got {flight.Drill}, {flight.Outcome}, pad {flight.Training.PadOffset} height {flight.HeightAboveGround} m, {flight.Speed} m/s"));
                 }
                 IEnumerator Select(int row)
                 {
                     var target = (RectTransform)panel.Find("Flight desk/Option "+row);
                     Vector3 point = target.TransformPoint(target.rect.center);
-                    // Capture the mouse target before pressing. Practice moves the camera
+                    // Capture the mouse target before pressing. Tutorial moves the camera
                     // on press, so release at the same pixel without projecting a hidden panel.
                     Vector3 pixel = eye.WorldToScreenPoint(point);
                     if (!quest) Assert.That(pixel.z > 0 && eye.pixelRect.Contains(pixel),Is.True,Label(row)+" outside screen at "+pixel);
@@ -398,23 +663,28 @@ namespace AirBridge.Tests
                         yield return null;
                     }
                 }
-                void Pilot(Vector2 stick,bool brake=false,bool precision=false,bool orbit=false)
+                void Pilot(Vector2 stick,bool brake=false,bool precision=false,bool orbit=false,Vector2 move=default,bool radio=false,bool view=false)
                 {
                     if (!quest)
                     {
                         var state = new KeyboardState();
+                        if (move.x!=0) state.Press(move.x>0 ? Key.D : Key.A);
+                        if (move.y!=0) state.Press(move.y>0 ? Key.W : Key.S);
+                        if (radio) state.Press(Key.T);
+                        if (view) state.Press(Key.C);
                         if (brake) state.Press(Key.Space);
                         if (precision) state.Press(Key.LeftShift);
                         if (stick.x!=0) state.Press(stick.x>0 ? Key.RightArrow : Key.LeftArrow);
-                        if (stick.y!=0) state.Press(stick.y>0 ? Key.E : Key.Q);
+                        if (stick.y!=0) state.Press(orbit ? Key.DownArrow : stick.y>0 ? Key.E : Key.Q);
                         InputSystem.QueueStateEvent(keys, state);
                         return;
                     }
                     foreach (var device in new[]{left,right})
                     using (StateEvent.From(device,out var e))
                     {
-                        if (device==right) ((Vector2Control)device["primary2DAxis"]).WriteValueIntoEvent(stick,e);
-                        else ((ButtonControl)device["triggerPressed"]).WriteValueIntoEvent(orbit?1f:0f,e);
+                        ((Vector2Control)device["primary2DAxis"]).WriteValueIntoEvent(device==right ? stick : move,e);
+                        ((ButtonControl)device["triggerPressed"]).WriteValueIntoEvent((device==right ? radio : orbit)?1f:0f,e);
+                        ((ButtonControl)device["secondaryButton"]).WriteValueIntoEvent(device==right && view ? 1f : 0f,e);
                         ((ButtonControl)device["gripPressed"]).WriteValueIntoEvent((device==right ? brake : precision)?1f:0f,e);
                         InputSystem.QueueEvent(e);
                     }
