@@ -233,8 +233,8 @@ namespace AirBridge.Editor
             rect.position = new Vector3(0f, 2.6f, 2.7f);
             rect.localScale = Vector3.one * 0.006f;
             board.AddComponent<Image>().color = new Color(0.025f, 0.055f, 0.09f, 0.96f);
-            AddText(board.transform, "AIRBRIDGE / WORKFLOW DEMO", 95f, 60, Color.white);
-            AddText(board.transform, "PC: WASD / arrows move | Q/E height | R reset\nQuest: left stick move | right stick height | A reset", 0f, 34, new Color(0.75f, 0.85f, 0.95f));
+            AddText(board.transform, "AIRBRIDGE | WORKFLOW DEMO", 95f, 60, Color.white);
+            AddText(board.transform, "PC: WASD or arrows → move | Q ↓ E ↑ | R → reset\nQuest: left stick → move | right stick → height | A → reset", 0f, 34, new Color(0.75f, 0.85f, 0.95f));
             var output = AddText(board.transform, "Press Play to start the demo", -100f, 34, new Color(0.3f, 0.8f, 1f));
             board.AddComponent<WorkflowDemoReadout>().Configure(drone, output);
         }

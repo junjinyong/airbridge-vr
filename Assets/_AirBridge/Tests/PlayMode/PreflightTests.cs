@@ -57,6 +57,44 @@ namespace AirBridge.Tests
             Assert.That(edge,Is.GreaterThan(2000));
         }
 
+        [UnityTest]
+        public IEnumerator LensSamplesOnceForBothEyesAndClearsAfterRain()
+        {
+            var canvas = new GameObject("Lens test",typeof(Canvas)).GetComponent<Canvas>();
+            var lens = new GameObject("Lens",typeof(RectTransform)).AddComponent<AirBridge.UI.CameraRain>();
+            lens.transform.SetParent(canvas.transform,false);
+            lens.rectTransform.sizeDelta = new Vector2(1280,720);
+            try
+            {
+                lens.Sample(1f);
+                yield return null;
+                var first = Vertices();
+                Assert.That(first.Length,Is.InRange(32,22*67));
+                Assert.That(Vertices(),Is.EqualTo(first),"A second draw must not resample the lens");
+                // Exercise multiple showers, not a fixed position in a random frame.
+                bool central = false;
+                for (int i=0; i<16 && !central; i++)
+                {
+                    foreach (var vertex in Vertices()) central |= Mathf.Abs(vertex.x) < 100f;
+                    lens.Sample(0f);
+                    lens.Sample(1f);
+                }
+                Assert.That(central,Is.True,"The area behind the instruments must also get wet.");
+                lens.Sample(0f);
+                Assert.That(lens.enabled,Is.False);
+                lens.Sample(1f);
+                Assert.That(Vertices(),Is.Not.EqualTo(first),"A new shower must not repeat the layout");
+            }
+            finally { Object.Destroy(canvas.gameObject); }
+
+            Vector3[] Vertices()
+            {
+                lens.SetVerticesDirty();
+                lens.Rebuild(CanvasUpdate.PreRender);
+                return lens.canvasRenderer.GetMesh().vertices;
+            }
+        }
+
         [UnityTest] public IEnumerator DesktopPreflight() => Run(false);
         [UnityTest] public IEnumerator TouchPreflight() => Run(true);
 
@@ -103,7 +141,27 @@ namespace AirBridge.Tests
                 var panel = GameObject.Find("Solgae preflight").transform;
                 Assert.That(panel.GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.WorldSpace));
                 var fixedPoint = panel.position;
+                Assert.That(Vector3.Angle(panel.up, Vector3.up), Is.LessThan(.1f));
                 if (quest) eye.transform.localRotation = Quaternion.Euler(0,14,0);
+                else
+                {
+                    var orientation = eye.transform.rotation;
+                    var position = eye.transform.position;
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
+                    InputSystem.QueueStateEvent(mouse, new MouseState{delta=new Vector2(54,20)}.WithButton(MouseButton.Right));
+                    yield return null;
+                    yield return null;
+                    Assert.That(Quaternion.Angle(orientation,eye.transform.rotation),Is.GreaterThan(3));
+                    Assert.That(eye.transform.position,Is.EqualTo(position),"No walking before dispatch");
+                    InputSystem.QueueStateEvent(mouse, new MouseState());
+                    InputSystem.QueueStateEvent(keys, new KeyboardState());
+                    yield return null;
+                    Assert.That(Cursor.lockState,Is.EqualTo(CursorLockMode.None));
+                }
+                // Sample both curves with the same physical inputs.
+                yield return Select(1);
+                yield return Turn(false);
+                yield return Button(false);
                 yield return Select(2);
                 Assert.That(Label(0), Is.EqualTo("Turn sensitivity"));
                 for (int i=0;i<3;i++) yield return Select(i);
@@ -115,9 +173,8 @@ namespace AirBridge.Tests
                 Assert.That(flight.Drill, Is.EqualTo(PadDrill.Lift));
                 Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson, Is.True);
                 Assert.That(panel.gameObject.activeSelf || course.Guiding, Is.False);
-                Pilot(Vector2.right);
-                yield return null; yield return null;
-                Assert.That(flight.controller.YawCommand, Is.EqualTo(.6f).Within(.01f));
+                yield return CheckOrbit();
+                yield return Turn(true);
                 Pilot(Vector2.up);
                 yield return WaitFor(PadDrill.Brake);
                 Pilot(Vector2.zero,brake:true);
@@ -150,7 +207,140 @@ namespace AirBridge.Tests
                 Assert.That(course.Radio.Caption, Does.Contain("Solgae Village"));
                 Assert.That(views.hud.transform.Find("Dispatch caption/Radio message").GetComponent<Text>().resizeTextMaxSize,Is.EqualTo(23));
                 Assert.That(flight.Elapsed, Is.Zero);
+                yield return CheckPhone();
 
+                IEnumerator CheckOrbit()
+                {
+                    var camera = flight.GetComponent<FlightInput>().cameraView;
+                    var hud = views.hud.transform;
+                    Assert.That(hud.Find("FPV lens rain").GetSiblingIndex(),Is.Zero);
+                    var start = camera.Pitch;
+                    if (quest) Assert.That(start,Is.InRange(0f,6f),"Keep the aircraft above the transmitter for a level headset.");
+                    var head = views.questCamera.transform;
+                    var trackedPose = head.localRotation;
+                    if (quest) Pilot(new Vector2(.45f,-1f),orbit:true);
+                    else InputSystem.QueueStateEvent(keys,new KeyboardState(Key.DownArrow));
+                    yield return new WaitForSeconds(.25f);
+                    Assert.That(camera.Pitch,Is.GreaterThan(start+3f));
+                    Assert.That(flight.controller.Command.y,Is.Zero);
+                    Assert.That(flight.controller.YawCommand,Is.Zero);
+                    Assert.That(camera.transform.position.y-flight.transform.position.y,
+                        Is.GreaterThan(quest ? 1f : 3.2f));
+                    Assert.That(Vector3.Angle(camera.transform.forward,flight.transform.position-camera.transform.position),
+                        Is.LessThan(.2f),"The drone stays centred during chase orbit.");
+                    if (quest)
+                    {
+                        Assert.That(Quaternion.Angle(head.localRotation,trackedPose),Is.LessThan(.05f));
+                        Assert.That(Vector3.Angle(views.questOrigin.transform.up,Vector3.up),Is.LessThan(.05f));
+                        Pilot(Vector2.up);
+                        yield return null; yield return null;
+                        Assert.That(flight.controller.Command.y,Is.Zero,"Return to neutral before climbing.");
+                    }
+                    else
+                    {
+                        float pastPitch=camera.Pitch;
+                        InputSystem.QueueStateEvent(keys,new KeyboardState(Key.C));
+                        yield return null; yield return null;
+                        Assert.That(camera.Pitch,Is.Zero);
+                        InputSystem.QueueStateEvent(keys,new KeyboardState(Key.UpArrow));
+                        yield return new WaitForSeconds(.18f);
+                        Assert.That(camera.Pitch,Is.LessThan(-2f));
+                        InputSystem.QueueStateEvent(keys,new KeyboardState(Key.C));
+                        yield return null; yield return null;
+                        Assert.That(camera.Pitch,Is.EqualTo(pastPitch).Within(.01f));
+                    }
+                    Pilot(Vector2.zero);
+                    yield return null; yield return null;
+                }
+
+                IEnumerator CheckPhone()
+                {
+                    var ring=views.hud.transform.Find("Dispatch hold").gameObject;
+                    var phone=GameObject.Find("Dispatch phone").transform;
+                    Pilot(Vector2.zero,brake:true);
+                    yield return new WaitUntil(()=>scenario.Phase==RescuePhase.AnswerPhone,
+                        System.TimeSpan.FromSeconds(12),()=>Assert.Fail("119 did not ring"));
+                    scenario.Interact(phone);
+                    yield return new WaitForSecondsRealtime(.25f);
+                    Assert.That(ring.activeSelf,Is.False,"A pre-held input cannot skip a new call.");
+                    Pilot(Vector2.zero);
+                    yield return null; yield return null;
+                    Pilot(Vector2.zero,brake:true);
+                    yield return new WaitForSecondsRealtime(.3f);
+                    Assert.That(ring.activeSelf,Is.True);
+                    Canvas.ForceUpdateCanvases();
+                    var label=ring.transform.Find("Action").GetComponent<Text>();
+                    Assert.That(label.text,Is.EqualTo("SKIP"));
+                    Assert.That(label.color,Is.EqualTo(Color.white));
+                    Assert.That(ring.GetComponentInChildren<Outline>(),Is.Null);
+                    var cue=(RectTransform)ring.transform;
+                    Assert.That(cue.anchorMin,Is.EqualTo(new Vector2(.5f,0f)));
+                    Assert.That(cue.anchoredPosition.x,Is.Zero);
+                    Assert.That(cue.anchoredPosition.y,quest ? Is.InRange(90f,125f) : Is.InRange(40f,75f));
+                    Assert.That(ring.GetComponent<CanvasGroup>().alpha,Is.EqualTo(1f));
+                    var renderer=ring.GetComponent<CanvasRenderer>();
+                    int arcStart=renderer.GetMesh().vertexCount;
+                    yield return new WaitForSecondsRealtime(.25f);
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(renderer.GetMesh().vertexCount,Is.GreaterThan(arcStart),"The visible arc must advance.");
+                    Pilot(Vector2.zero);
+                    yield return new WaitForSecondsRealtime(.2f);
+                    Assert.That(ring.activeSelf,Is.False);
+                    Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ListenToReport));
+                    yield return Skip();
+                    scenario.Interact(GameObject.Find("Thermal blanket").transform);
+                    scenario.Interact(flight.transform);
+                    Assert.That(scenario.PromptFor(phone),Is.EqualTo("Replay dispatch"));
+                    scenario.Interact(phone);
+                    Assert.That(scenario.ReportSubtitle,Does.Contain("119 dispatch"));
+                    Assert.That(scenario.HasCargo,Is.True);
+                    yield return Skip();
+                    Assert.That(scenario.LoadedCount,Is.EqualTo(1));
+                    Assert.That(course.firstParcel.activeSelf,Is.True);
+
+                    IEnumerator Skip()
+                    {
+                        Pilot(Vector2.zero,brake:true);
+                        yield return new WaitForSecondsRealtime(1.1f);
+                        Assert.That(scenario.HoldingHandset && ring.activeSelf,Is.True);
+                        yield return new WaitForSecondsRealtime(.6f);
+                        Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.CollectSupply));
+                        Assert.That(scenario.ReportSubtitle,Is.Null);
+                        Assert.That(phone.GetComponent<AudioSource>().isPlaying || ring.activeSelf,Is.False);
+                        Pilot(Vector2.zero);
+                        yield return null; yield return null;
+                    }
+                }
+
+                IEnumerator Turn(bool gentle)
+                {
+                    Assert.That(flight.controller.yawSpeed,Is.EqualTo(45f));
+                    // .575 is half-scale after the existing .20–.95 stick deadzone.
+                    Pilot(Vector2.right * (quest ? .575f : 1f));
+                    yield return null;
+                    float first = quest ? (gentle ? .45f : .5f) : (gentle ? .35f : 1f);
+                    Assert.That(flight.controller.YawCommand, Is.EqualTo(first).Within(.01f));
+                    yield return new WaitForSeconds(.26f);
+                    Assert.That(flight.controller.YawCommand,Is.EqualTo(quest ? first : 1).Within(.01f));
+                    Pilot(Vector2.right);
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.EqualTo(1).Within(.01f));
+                    Pilot(Vector2.right,precision:true);
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.EqualTo(.2f).Within(.01f));
+                    Pilot(Vector2.left);
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.EqualTo(quest ? -1 : -first).Within(.01f));
+                    Pilot(Vector2.zero);
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.Zero);
+                    Pilot(Vector2.left * (quest ? .575f : 1f));
+                    yield return null;
+                    Assert.That(flight.controller.YawCommand,Is.EqualTo(-first).Within(.01f),
+                        "A fresh turn after release must not inherit the previous hold.");
+                    Pilot(Vector2.zero);
+                    yield return null;
+                }
                 IEnumerator Button(bool start)
                 {
                     foreach (bool down in new[]{true,false})
@@ -179,12 +369,14 @@ namespace AirBridge.Tests
                 {
                     var target = (RectTransform)panel.Find("Flight desk/Option "+row);
                     Vector3 point = target.TransformPoint(target.rect.center);
+                    // Capture the mouse target before pressing. Practice moves the camera
+                    // on press, so release at the same pixel without projecting a hidden panel.
+                    Vector3 pixel = eye.WorldToScreenPoint(point);
+                    if (!quest) Assert.That(pixel.z > 0 && eye.pixelRect.Contains(pixel),Is.True,Label(row)+" outside screen at "+pixel);
                     foreach (bool click in new[]{false,true,false})
                     {
                         if (!quest)
                         {
-                            Vector3 pixel = eye.WorldToScreenPoint(point);
-                            Assert.That(eye.pixelRect.Contains(pixel),Is.True,Label(row)+" outside screen at "+pixel);
                             InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel}.WithButton(MouseButton.Left,click));
                         }
                         else
@@ -206,18 +398,23 @@ namespace AirBridge.Tests
                         yield return null;
                     }
                 }
-                void Pilot(Vector2 stick,bool brake=false,bool precision=false)
+                void Pilot(Vector2 stick,bool brake=false,bool precision=false,bool orbit=false)
                 {
                     if (!quest)
                     {
-                        InputSystem.QueueStateEvent(keys, new KeyboardState(brake ? new[]{Key.Space} : precision ?
-                            new[]{Key.LeftShift,Key.Q} : stick.x>0 ? new[]{Key.RightArrow} : stick.y>0 ? new[]{Key.E} : new Key[0]));
+                        var state = new KeyboardState();
+                        if (brake) state.Press(Key.Space);
+                        if (precision) state.Press(Key.LeftShift);
+                        if (stick.x!=0) state.Press(stick.x>0 ? Key.RightArrow : Key.LeftArrow);
+                        if (stick.y!=0) state.Press(stick.y>0 ? Key.E : Key.Q);
+                        InputSystem.QueueStateEvent(keys, state);
                         return;
                     }
                     foreach (var device in new[]{left,right})
                     using (StateEvent.From(device,out var e))
                     {
                         if (device==right) ((Vector2Control)device["primary2DAxis"]).WriteValueIntoEvent(stick,e);
+                        else ((ButtonControl)device["triggerPressed"]).WriteValueIntoEvent(orbit?1f:0f,e);
                         ((ButtonControl)device["gripPressed"]).WriteValueIntoEvent((device==right ? brake : precision)?1f:0f,e);
                         InputSystem.QueueEvent(e);
                     }

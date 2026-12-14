@@ -32,6 +32,7 @@ namespace AirBridge.UI
         private RectTransform reticle;
         private MountainChart chart;
         private CameraRain droplets;
+        private SkipPrompt dispatchHold;
         private FlightCamera cameraView;
         private FlightInput pilot;
         private PilotTransmitter transmitter;
@@ -132,13 +133,13 @@ namespace AirBridge.UI
             firstCaption=Text(instruments,"Motion units",12,-24,122,16,13,Muted,true);
             firstValue=Text(instruments,"Motion value",12,-38,114,35,28,White,true);
             Line(instruments,"Divider one",111,-24,1,43,Muted);
-            Text(instruments,"Altitude units",122,-24,91,16,13,Muted,true).text="HEIGHT  /  m";
+            Text(instruments,"Altitude units",122,-24,91,16,13,Muted,true).text="HEIGHT (m)";
             heightValue=Text(instruments,"Height above ground",122,-38,90,35,28,White,true);
             settle=Line(instruments,"Stable ground contact",9,-77,0,3,Mint);
             telemetry=Text(instruments,"Simulated battery and signal",8,-83,200,19,12,White,true);
 
             rateTape=Panel(canvas,"Vertical speed scale",new Vector2(0,.5f),151,-48,217,31,Glass);
-            Text(rateTape,"Scale legend",8,-3,96,24,12,Mint,true).text="DESCENT  m/s";
+            Text(rateTape,"Scale legend",8,-3,96,24,12,Mint,true).text="DESCENT (m/s)";
             Line(rateTape,"Scale",103,-17,101,2,Muted);
             for (int i=0;i<=8;i++)
                 Line(rateTape,"Tick",103+i*12.625f,-11,1,i%2==0 ? 12 : 7,i<4 ? Mint : Amber);
@@ -168,7 +169,10 @@ namespace AirBridge.UI
             Line(reticle,"Horizontal stroke",-14,2,28,4,Color.white);
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
+            dispatchHold=SkipPrompt.Create(canvas, "Dispatch hold");
             gameObject.AddComponent<PilotFlightInstruments>().Initialize((RectTransform)canvas,course,presentation,cameraView);
+            // Instruments insert the attitude ladder at the back. The lens is behind that too.
+            lens.SetAsFirstSibling();
             var hints=gameObject.AddComponent<PilotControlHints>();
             hints.Initialize(course,player,presentation,radioDeck.gameObject);
             StationLink=gameObject.AddComponent<PilotStationLink>();
@@ -239,7 +243,7 @@ namespace AirBridge.UI
             }
             if (!completed) return;
             int seconds = Mathf.FloorToInt(flight.Elapsed);
-            deliveredResult.text = $"{course.DeliveredCount} / {course.scenario.RequestedQuantity}";
+            deliveredResult.text = $"{course.DeliveredCount}/{course.scenario.RequestedQuantity}";
             timeResult.text = $"{seconds / 60}:{seconds % 60:00}";
             batteryResult.text = $"{Mathf.RoundToInt(course.Telemetry.Battery * 100)}%";
             firstTouchdown.text = TouchdownText(flight.FirstTouchdownSpeed);
@@ -251,6 +255,7 @@ namespace AirBridge.UI
         private void Update()
         {
             if (!objective) return;
+            dispatchHold.Show(player.DispatchSkipProgress, presentation.IsQuest, course.scenario.Phase == RescuePhase.ListenToReport);
             PaintLesson();
             if (Time.unscaledTime < nextPaint && paintedPhase == course.scenario.Phase &&
                 paintedFlightState == course.flight.State) return;
@@ -274,9 +279,9 @@ namespace AirBridge.UI
             lessonPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, lessonPayload.gameObject.activeSelf ? 57 : 32);
             lessonInput.text = lesson switch
             {
-                PilotLesson.Lift => quest ? "RIGHT STICK ↑   /   LIFT OFF" : "E   /   LIFT OFF",
-                PilotLesson.Brake => quest ? "RIGHT GRIP   /   BRAKE TO HOVER" : "SPACE   /   BRAKE TO HOVER",
-                PilotLesson.Precision => quest ? "LEFT GRIP + RIGHT STICK ↓   /   SLOW DESCENT" : "LEFT SHIFT + Q   /   SLOW DESCENT",
+                PilotLesson.Lift => quest ? "RIGHT STICK ↑  →  LIFT OFF" : "E  →  LIFT OFF",
+                PilotLesson.Brake => quest ? "RIGHT GRIP  →  BRAKE TO HOVER" : "SPACE  →  BRAKE TO HOVER",
+                PilotLesson.Precision => quest ? "LEFT GRIP + RIGHT STICK ↓  →  SLOW DESCENT" : "LEFT SHIFT + Q  →  SLOW DESCENT",
                 _ => string.Empty
             };
         }
@@ -378,11 +383,11 @@ namespace AirBridge.UI
                 air && course.Searching ? 3 : air || phase==RescuePhase.PilotBriefing ? 2 : 1;
             string stage=step==1 ? "DISPATCH" : step==3 ? "VISUAL SEARCH" : step==4 ? "RECEIPT" :
                 air ? "FLIGHT" : "PILOT LINK";
-            phaseName.text=$"AIRBRIDGE 119   /   {stage}   /   {course.DeliveredCount}/2";
+            phaseName.text=$"AIRBRIDGE  |  {stage}  |  {course.DeliveredCount}/{course.scenario.RequestedQuantity}";
             if (flight.Practicing)
             {
                 string exit = presentation.IsQuest ? "A" : "R";
-                phaseName.text = $"PRACTICE    /    {exit} TO RETURN";
+                phaseName.text = $"PRACTICE   |   {exit} → RETURN";
             }
             if (phase==RescuePhase.ListenToReport) caption=mission.ReportSubtitle;
             else if (phase==RescuePhase.CollectSupply) caption=mission.Feedback;
@@ -424,9 +429,9 @@ namespace AirBridge.UI
             bool flock=showAdvisory && course.FlockWarningActive;
             bool wires=showAdvisory && course.WireWarningActive;
             bool hazardClose=flock || wires;
-            string advisory=showAdvisory && !course.Searching ? course.Advisory : null;
-            bool windy=advisory=="CROSSWIND  FROM WEST" && !hazardClose;
-            bool showWeather=windy || advisory=="RAIN  /  LOW VISIBILITY";
+            var advisory=showAdvisory && !course.Searching ? course.AdvisoryKind : MountainCourse.FlightAdvisory.None;
+            bool windy=advisory==MountainCourse.FlightAdvisory.Crosswind && !hazardClose;
+            bool showWeather=windy || advisory==MountainCourse.FlightAdvisory.Rain;
             weather.gameObject.SetActive(showWeather || hazardClose);
             windArrow.gameObject.SetActive(windy);
             if (showWeather || hazardClose)
@@ -435,8 +440,8 @@ namespace AirBridge.UI
                     course.FlockBounds.SqrDistance(flight.transform.position)<=course.WireBounds.SqrDistance(flight.transform.position));
                 weatherText.rectTransform.anchoredPosition=new Vector2(windy ? 27 : 0,-3);
                 weatherText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,windy ? 230 : 257);
-                weatherText.text=hazardClose ? (flockFirst ? "FLOCK NEARBY   /   CROSS BELOW" : "WIRES NEARBY   /   PASS RIGHT") :
-                    windy ? (course.GustLoad>.65f ? "LIFT LOSS   /   BRAKE" : course.Crosswind>2 ? "CROSSWIND   /   STRONG" : "CROSSWIND   /   LIGHT") : advisory;
+                weatherText.text=hazardClose ? (flockFirst ? "FLOCK NEARBY   |   CROSS BELOW" : "WIRES NEARBY   |   PASS RIGHT") :
+                    windy ? (course.GustLoad>.65f ? "LIFT LOSS   |   BRAKE" : course.Crosswind>2 ? "CROSSWIND   |   STRONG" : "CROSSWIND   |   LIGHT") : course.Advisory;
                 windArrow.localRotation=Quaternion.Euler(0,0,flight.transform.eulerAngles.y-90);
             }
             if (!air || failed) return;
@@ -444,16 +449,16 @@ namespace AirBridge.UI
             var signal=course.Telemetry;
             heading.text=signal.MapFix switch
             {
-                MountainMapFix.Unavailable=>"N ↑  /  NO RELIABLE FIX",
-                MountainMapFix.Estimated=>"N ↑  /  POSITION EST.",
-                _ when signal.LinkWeak=>$"N ↑  /  LINK WEAK  {Mathf.FloorToInt(flight.Elapsed-signal.MapSampleTime)}s",
-                _=>"N ↑  /  SOLGAE"
+                MountainMapFix.Unavailable=>"N ↑  |  NO RELIABLE FIX",
+                MountainMapFix.Estimated=>"N ↑  |  POSITION EST.",
+                _ when signal.LinkWeak=>$"N ↑  |  LINK WEAK  {Mathf.FloorToInt(flight.Elapsed-signal.MapSampleTime)}s",
+                _=>"N ↑  |  SOLGAE"
             };
             telemetry.color=signal.LinkWeak || signal.Battery<=.24f || signal.Satellites<6 ? Amber : White;
             telemetry.text=$"{(signal.Battery<=.24f ? "LOW" : "BAT")} {Mathf.RoundToInt(signal.Battery*100)}%   GPS {signal.Satellites}   LINK {Mathf.RoundToInt(signal.Strength)}";
             var velocity=flight.Body.linearVelocity;
-            modeLabel.text=LandingMode ? "APPROACH    /    PRECISION" : "AIRCRAFT 01    /    TELEMETRY";
-            firstCaption.text=LandingMode ? "VERTICAL  /  m/s" : "SPEED  /  m/s";
+            modeLabel.text=LandingMode ? "APPROACH    |    PRECISION" : "AIRCRAFT 01    |    TELEMETRY";
+            firstCaption.text=LandingMode ? "VERTICAL (m/s)" : "SPEED (m/s)";
             firstValue.text=LandingMode ? velocity.y.ToString("+0.0;-0.0;0.0") : new Vector2(velocity.x,velocity.z).magnitude.ToString("0.0");
             firstValue.color=LandingMode && -velocity.y>flight.maximumLandingImpact ? Amber : White;
             heightValue.text=flight.HeightAboveGround.ToString("0.0");

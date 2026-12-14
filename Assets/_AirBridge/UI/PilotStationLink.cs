@@ -47,7 +47,7 @@ namespace AirBridge.UI
             picture.color = Color.black;
             var header = PilotUi.Panel(rect,"Link header",PilotUi.TopLeft,0,0,704,53,PilotUi.Dark);
             callsign = PilotUi.Text(header,"Call sign",20,-4,665,47,28,PilotUi.Mint,true);
-            callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
+            callsign.text = "AIRBRIDGE    |    CAMERA STANDBY";
             introductoryMessage = PilotUi.Text(rect,"Centre briefing",23,-83,658,202,33,PilotUi.White);
             introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae Village while the ambulance is on its way.\nStart at the dispatch phone.";
             var footer = PilotUi.Panel(rect,"Link prompt",PilotUi.TopLeft,0,-330,704,66,PilotUi.Dark);
@@ -115,15 +115,15 @@ namespace AirBridge.UI
                 : "E to lift   ·   Space to brake";
             if (!preview)
             {
-                callsign.text=briefing ? "AIRBRIDGE 119    /    SHIFT BRIEFING" : "AIRBRIDGE    /    CAMERA STANDBY";
-                prompt.text=briefing ? "SOLGAE VILLAGE    /    TWO DELIVERIES" : "PILOT STATION";
+                callsign.text=briefing ? "AIRBRIDGE 119    |    SHIFT BRIEFING" : "AIRBRIDGE    |    CAMERA STANDBY";
+                prompt.text=briefing ? "SOLGAE VILLAGE    |    TWO DELIVERIES" : "PILOT STATION";
             }
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
-            callsign.text = readyToBoard ? "CARGO LOADED    /    AIRCRAFT READY" : "CAM 01    /    LIVE DOWNLINK";
+            callsign.text = readyToBoard ? "CARGO LOADED    |    AIRCRAFT READY" : "CAM 01    |    LIVE DOWNLINK";
             prompt.text = pilotBriefing
-                ? (presentation.IsQuest ? "X    /    ARM AIRCRAFT" : "ENTER    /    ARM AIRCRAFT")
+                ? (presentation.IsQuest ? "X  →  ARM AIRCRAFT" : "ENTER  →  ARM AIRCRAFT")
                 : "TAKE THE PILOT SEAT";
         }
 

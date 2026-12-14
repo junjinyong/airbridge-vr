@@ -6591,8 +6591,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "OSM contributors / ODbL  |  Copernicus DEM  |  Innerscene, Kenney, Quaternius
-    / CC0  |  Art: Wildfire Games \u2022 wildfiregames.com \u2022 creativecommons.org/licenses/by-sa/3.0"
+  m_Text: "OSM contributors (ODbL)  |  Copernicus DEM  |  Innerscene, Kenney, Quaternius
+    (CC0)  |  Art: Wildfire Games \u2022 wildfiregames.com \u2022 creativecommons.org/licenses/by-sa/3.0"
 --- !u!222 &1632665838
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7545,7 +7545,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: AIRBRIDGE / FLIGHT TRAINING
+  m_Text: AIRBRIDGE | FLIGHT TRAINING
 --- !u!222 &1923306062
 CanvasRenderer:
   m_ObjectHideFlags: 0

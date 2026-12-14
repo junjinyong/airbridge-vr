@@ -216,7 +216,7 @@ namespace AirBridge.Mission
                 groundContact = collision.GetContact(i).normal.y > .6f;
             if(groundContact && impact>maximumLandingImpact)
                 Fail(FlightFailureCause.HardLanding, "Hard landing: use precision descent");
-            else if(impact>crashImpact)Fail(FlightFailureCause.Collision, "Collision / crash");
+            else if(impact>crashImpact)Fail(FlightFailureCause.Collision, "Collision");
             else
             {
                 foreach(var contact in collision.contacts)

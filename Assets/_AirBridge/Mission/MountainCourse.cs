@@ -83,7 +83,18 @@ namespace AirBridge.Mission
         private bool parcelHidden;
         private MountainLandingArea landingArea;
         public float VillageDistance => Vector2.Distance(Plan(flight.transform.position), Plan(village.position));
-        public string Advisory { get; private set; }
+        public enum FlightAdvisory { None, Departure, Rain, Crosswind, EnRoute, Village, Search }
+        public FlightAdvisory AdvisoryKind { get; private set; }
+        public string Advisory => AdvisoryKind switch
+        {
+            FlightAdvisory.Departure => "DEPARTURE",
+            FlightAdvisory.Rain => "RAIN  |  LOW VISIBILITY",
+            FlightAdvisory.Crosswind => "CROSSWIND  FROM WEST",
+            FlightAdvisory.EnRoute => "EN ROUTE",
+            FlightAdvisory.Village => "VILLAGE AHEAD",
+            FlightAdvisory.Search => "VISUAL SEARCH",
+            _ => null
+        };
         private Vector3[] birdHomes;
         private Transform[] port, starboard;
         private Renderer[][] birdRenderers;
@@ -251,7 +262,7 @@ namespace AirBridge.Mission
             if (firstResident) firstResident.gameObject.SetActive(false);
             rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             UpdateFlock(0,false);
-            Advisory = null;
+            AdvisoryKind = FlightAdvisory.None;
         }
 
         public void SelectDepartureTarget()
@@ -416,9 +427,9 @@ namespace AirBridge.Mission
             emission.rateOverTime = RainIntensity * 290;
             if (RainIntensity > .02f && !rain.isPlaying) rain.Play();
             if (RainIntensity <= .02f && rain.isEmitting) rain.Stop();
-            Advisory = Searching ? "VISUAL SEARCH" : z < -230 ? "DEPARTURE" :
-                RainIntensity > .12f ? "RAIN  /  LOW VISIBILITY" : Crosswind > .2f ? "CROSSWIND  FROM WEST" :
-                z < 127 ? "EN ROUTE" : "VILLAGE AHEAD";
+            AdvisoryKind = Searching ? FlightAdvisory.Search : z < -230 ? FlightAdvisory.Departure :
+                RainIntensity > .12f ? FlightAdvisory.Rain : Crosswind > .2f ? FlightAdvisory.Crosswind :
+                z < 127 ? FlightAdvisory.EnRoute : FlightAdvisory.Village;
             if (wireVolumes != null && wireVolumes.Length > 0 && Time.time >= wireSampleAt)
             {
                 wireSampleAt=Time.time+.10f;

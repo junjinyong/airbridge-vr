@@ -121,6 +121,11 @@ namespace AirBridge.Tests
                 player.Enter(position, yaw, point);
                 yield return new WaitForSecondsRealtime(.13f);
                 Assert.That(player.TargetPrompt, Is.Not.Null, $"The PC reticle should reach {target.name}.");
+                if (target == flight.transform)
+                {
+                    Assert.That(OutlineVisible(flight.GetComponent<FlightInput>().cameraView.visual.transform), Is.True);
+                    Assert.That(card.activeSelf || OutlineVisible(course.firstParcel.transform), Is.False);
+                }
                 if (purpose != null)
                 {
                     Assert.That(card.activeSelf && OutlineVisible(target), Is.True);
@@ -136,6 +141,8 @@ namespace AirBridge.Tests
                     InputSystem.QueueStateEvent(mouse, new MouseState());
                 }
                 yield return new WaitForSecondsRealtime(.13f);
+                if (target == flight.transform)
+                    Assert.That(OutlineVisible(target), Is.False, "Loading clears the airframe cue.");
             }
         }
 
@@ -421,7 +428,14 @@ namespace AirBridge.Tests
                         sawWireBypass = true;
                     }
                     sawLandingTape|=hud.LandingMode && GameObject.Find("Vertical speed scale")!=null;
-                    sawRainOnCamera|=lens.enabled && RenderSettings.skybox.GetFloat("_Storm")>.5f;
+                    if (!sawRainOnCamera && lens.enabled && RenderSettings.skybox.GetFloat("_Storm")>.5f)
+                    {
+                        Assert.That(course.AdvisoryKind,Is.EqualTo(MountainCourse.FlightAdvisory.Rain));
+                        var advisory = presentation.hud.transform.Find("Flight advisory/Advisory").GetComponent<UnityEngine.UI.Text>();
+                        Assert.That(advisory.gameObject.activeInHierarchy,Is.True);
+                        Assert.That(advisory.text,Is.EqualTo("RAIN  |  LOW VISIBILITY"));
+                        sawRainOnCamera=true;
+                    }
                     sawCrosswindGauge|=course.Crosswind>1 && GameObject.Find("Wind bearing")!=null;
                     if(course.Searching && !guidanceEnded)
                     {
@@ -494,7 +508,7 @@ namespace AirBridge.Tests
                 yield return new WaitForSecondsRealtime(.15f);
                 Transform result = GameObject.Find("Delivery result").transform;
                 int seconds = Mathf.FloorToInt(landingTime);
-                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2 / 2"));
+                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2/2"));
                 Assert.That(Label(result, "Mission time/Mission time value"), Is.EqualTo($"{seconds / 60}:{seconds % 60:00}"));
                 Assert.That(Label(result, "Mission time interval"), Is.EqualTo("Arm to final stable landing"));
                 Assert.That(Label(result, "Final battery/Final battery value"), Is.EqualTo($"{Mathf.RoundToInt(landingBattery * 100)}%"));
@@ -504,7 +518,7 @@ namespace AirBridge.Tests
                 presentation.ConfigureForPlatform(true);
                 yield return null;
                 Assert.That(result.IsChildOf(presentation.questCamera.transform), Is.True);
-                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2 / 2"));
+                Assert.That(Label(result, "Deliveries/Deliveries value"), Is.EqualTo("2/2"));
                 AssertResultFits(result, presentation.questCamera);
                 presentation.ConfigureForPlatform(false);
                 Time.timeScale=1;
@@ -1646,8 +1660,19 @@ namespace AirBridge.Tests
                 Assert.That(InkBounds(green).size,Is.EqualTo(Vector3.zero),"Hide a horizon outside the display.");
                 view.ToggleView();
                 yield return null; yield return null;
-                Assert.That(InkBounds(green).size.x,Is.InRange(170f,205f),"Chase view uses the compact aircraft instrument.");
+                Assert.That(InkBounds(green).size,Is.EqualTo(Vector3.zero),"Changing view cannot bring an offscreen horizon back.");
                 Assert.That(pitch.gameObject.activeSelf && roll.gameObject.activeSelf,Is.True);
+                eye.rotation=Quaternion.Euler(9f,359f,0);
+                yield return null; yield return null;
+                Assert.That(InkBounds(green).center.y,Is.GreaterThan(100f));
+                Assert.That(InkBounds(green).size.y,Is.LessThan(4f),"The chase horizon stays level despite aircraft bank.");
+                eye.rotation=Quaternion.Euler(-9f,359f,17f);
+                yield return null; yield return null;
+                Assert.That(InkBounds(green).center.y,Is.LessThan(-100f));
+                Assert.That(InkBounds(green).size.y,Is.GreaterThan(110f));
+                Assert.That(pitch.text,Is.EqualTo("P +11°"));
+                Assert.That(roll.text,Is.EqualTo("R +16°"));
+                eye.rotation=Quaternion.Euler(70f,359f,0);
                 view.ToggleView();
                 SetAircraftAttitude(1f);
                 yield return null; yield return null;
@@ -1697,6 +1722,20 @@ namespace AirBridge.Tests
                     Assert.That(Mathf.Abs(views.desktopCamera.ViewportPointToRay(viewport).direction.y),Is.LessThan(.004f));
                 }
                 view.AdjustPitch(-14f);
+                view.ToggleView();
+                yield return null; yield return null;
+                float horizonHeight=Mathf.Tan(view.Pitch*Mathf.Deg2Rad)*views.desktopCamera.projectionMatrix.m11*hudRect.rect.height*.5f;
+                Assert.That(InkBounds(green).center.y,Is.EqualTo(horizonHeight).Within(1f),"Chase view projects zero elevation through the orbit camera.");
+                Assert.That(InkBounds(white).center.y,Is.EqualTo(horizonHeight).Within(4f),"A level nose remains on the zero row in chase view.");
+                float orbitPitch=view.Pitch;
+                view.AdjustPitch(65f);
+                yield return null; yield return null;
+                Assert.That(InkBounds(green).size,Is.EqualTo(Vector3.zero),"Looking down at the aircraft clears the zero line.");
+                Assert.That(InkBounds(white).max.y,Is.InRange(125f,160f),"The return arrow clears the advisory.");
+                Assert.That(pitch.text,Is.EqualTo("P 0°"));
+                Assert.That(roll.text,Is.EqualTo("R 0°"));
+                view.AdjustPitch(orbitPitch-view.Pitch);
+                view.ToggleView();
                 views.ConfigureForPlatform(true);
                 eye.localRotation=previousLook;
 
@@ -2014,7 +2053,25 @@ namespace AirBridge.Tests
                 Set("isTracked",0f);
                 yield return new WaitForSecondsRealtime(.13f);
                 Assert.That(card.gameObject.activeSelf, Is.False,"An untracked pointer cannot keep a supply card open.");
-                Set("isTracked",1f);
+                var hull = course.aircraftHull.bounds.center;
+                var above = hull + Vector3.up * 1.2f;
+                var down = Quaternion.LookRotation(Vector3.down,Vector3.forward);
+                Aim(above,down); yield return null; yield return null;
+                Assert.That(OutlineVisible(flight.transform),Is.False,"An empty hand cannot load the aircraft.");
+                AimAtKit(blanket); yield return null; yield return null;
+                Set("triggerPressed",1f); yield return null; yield return null;
+                Set("triggerPressed",0f); yield return null;
+                Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.LoadSupply));
+                Aim(above,down); yield return null; yield return null;
+                Assert.That(OutlineVisible(flight.transform),Is.True);
+                Aim(above,Quaternion.LookRotation(Vector3.up,Vector3.forward)); yield return null; yield return null;
+                Assert.That(OutlineVisible(flight.transform),Is.False,"Looking away with the pointer clears the cue.");
+                Aim(above,down); yield return null; yield return null;
+                Assert.That(OutlineVisible(flight.transform),Is.True);
+                Set("triggerPressed",1f); yield return null; yield return null;
+                Assert.That(scenario.LoadedCount,Is.EqualTo(1));
+                Assert.That(OutlineVisible(flight.transform),Is.False);
+                Set("triggerPressed",0f);
                 scenario.StartScenario();
                 yield return null; yield return null;
                 Assert.That(receiver.activeSelf,Is.False);

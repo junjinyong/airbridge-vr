@@ -29,6 +29,7 @@ namespace AirBridge.UI
             panel.SetParent(owner.transform, false);
             panel.sizeDelta = new Vector2(780, 304);
             panel.localScale = Vector3.one * .0023f;
+            BuildEnclosure();
             var face = Panel(panel, "Flight desk", TopLeft, 0, 0, 780, 304, Navy);
             Line(face,"Signal",30,-28,6,59,Mint);
             title = Text(face,"Title",54,-18,500,46,36,White,true);
@@ -44,9 +45,25 @@ namespace AirBridge.UI
             }
         }
 
+        private void BuildEnclosure()
+        {
+            var bezel = new Color32(23,35,42,255);
+            var steel = new Color32(69,86,94,255);
+            var rim = new Color32(124,143,147,255);
+            Panel(panel,"Pedestal",TopLeft,318,-310,144,300,bezel);
+            Line(panel,"Pedestal inset",328,-325,124,280,steel);
+            Line(panel,"Chamfer",328,-325,5,280,rim);
+            Panel(panel,"Case",TopLeft,-19,18,818,355,bezel);
+            Panel(panel,"Brushed rim",TopLeft,-16,15,812,346,steel);
+            Line(panel,"Upper edge",-16,15,801,3,rim);
+            Panel(panel,"Glass recess",TopLeft,-10,9,800,321,bezel);
+            for (int i=0;i<9;i++) Line(panel,"Vent",358+8*i,-317,4,8,bezel);
+            Line(panel,"Ready LED",733,-320,31,3,Mint);
+        }
+
         internal void Open(Vector3 eye, Quaternion heading, bool quest)
         {
-            panel.SetPositionAndRotation(eye + heading * new Vector3(0,-.49f,1.85f), heading * Quaternion.Euler(10,0,0));
+            panel.SetPositionAndRotation(eye + heading * new Vector3(0,-.70f,2.06f), heading);
             panel.gameObject.SetActive(true);
             settings = false;
             Refresh(quest);
@@ -57,10 +74,10 @@ namespace AirBridge.UI
         private void Refresh(bool quest)
         {
             var options = scenario.Options;
-            shortcut.text = quest ? "POINT + R TRIGGER" : "CLICK TO SELECT";
+            shortcut.text = quest ? "POINT + R TRIGGER" : "HOLD RMB → LOOK";
             title.text = settings ? "Flight settings" : "Solgae Village";
             subtitle.text = settings ? "Select a setting to change it for practice and the mission." :
-                "Emergency delivery    /    2 stops    /    4 min";
+                "Emergency delivery    |    2 stops    |    4 min";
             rows[3].gameObject.SetActive(settings);
             if (settings)
             {

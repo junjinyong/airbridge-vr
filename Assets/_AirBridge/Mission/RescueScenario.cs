@@ -49,7 +49,7 @@ namespace AirBridge.Mission
         private RescueHandover Handover => mountain ? order.handover : catalog.Handovers[handoverIndex];
         public RescuePhase Phase { get; private set; }
         public bool IsGroundPhase => Phase != RescuePhase.FlightOnly && Phase != RescuePhase.Flying;
-        public bool HasCargo => (Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
+        public bool HasCargo => (HoldingHandset || Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
             RescuePhase.ReadyToFly or RescuePhase.PilotBriefing or RescuePhase.Flying or RescuePhase.UnloadSupply or
             RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection) && loaded > 0;
         public int LoadedCount => loaded;
@@ -374,10 +374,15 @@ namespace AirBridge.Mission
                 if (hit.IsChildOf(phone))
                 {
                     pickup = dockedHandset.transform;
-                    return "Listen to the briefing again";
+                    return mountain ? "Replay dispatch" : "Listen to the briefing again";
                 }
             }
-            if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform)) return $"Load {SupplyLabel} onto drone";
+            if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform))
+            {
+                // Outline the airframe only, even when the first kit is already on board.
+                pickup = player.AircraftVisual;
+                return $"Load {SupplyLabel} onto drone";
+            }
             if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station)) return "Take the pilot seat";
             if (Phase == RescuePhase.UnloadSupply && hit.IsChildOf(flight.transform)) return $"Remove {SupplyLabel} from drone";
             if (Phase != RescuePhase.HandoverSupply) return null;
@@ -390,7 +395,7 @@ namespace AirBridge.Mission
         }
 
 
-        public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  /  {flight.Elapsed:0} s" : practice switch
+        public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  |  {flight.Elapsed:0} s" : practice switch
         {
             1 => $"Dispatch complete\n{RequestedQuantity} × {SupplyLabel} loaded and pilot station reached.",
             2 => $"Safe landing confirmed in {flight.Elapsed:0.0} s.",
@@ -495,6 +500,19 @@ namespace AirBridge.Mission
             }
             yield return Speak("flight-" + Route.id, Route.opening);
             yield return Speak("handover-" + Handover.id, Handover.opening);
+            FinishReport();
+        }
+
+        internal void SkipDispatch()
+        {
+            if (!mountain || Phase != RescuePhase.ListenToReport) return;
+            // Cancel the whole sequence, including the wait before the next clip.
+            StopAudio();
+            FinishReport();
+        }
+
+        private void FinishReport()
+        {
             dockedHandset.SetActive(true);
             ReportSubtitle = null;
             callAudio.volume = phoneVolume;

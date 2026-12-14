@@ -16,6 +16,8 @@ At scene startup, [SolgaeWoodland](../../Assets/_AirBridge/Environment/Mountain/
 
 Each patch uses a shared alpha-cutout material and two meshes. Close trees have two crossed views and a folded crown. Distant silhouettes omit the crown, halving triangles from eight to four per tree. LOD groups cull by projected size. Meshes remain resident until scene unload. Background trees are decorative. The authored obstacle trees retain their colliders. The runtime loads `Resources/SolgaeCanopy.mat` from the mountain assets. Commit it together with `SolgaeCanopy.png`, its source notice and their metadata. [Woodland tests](../../Assets/_AirBridge/Tests/PlayMode/PreflightTests.cs) check ground fit, exclusions and LOD geometry. If changing placement, preserve the actual avoidance space and check crown clearance separately from root placement. [Tree source and adaptations](../../Assets/StreamingAssets/AirBridgeLicenses/RuralFlight.txt)
 
+**Planned woodland work (step 3).** Adjust density for slope surface area, vary stand and clearing sizes, and allow modest trunk lean while keeping crowns clear of uphill terrain. Start with the existing assets. Compare slopes and valley views at several heights, recheck delivery landmarks and avoidance paths, and measure performance on Quest. [Scope and remaining checks](requirements-review.md#솔개마을-후속-작업)
+
 For normal Play and builds, open the saved `RescueMission` and use the shipped assets. For authoring, run the relevant bake from the repository root, wait for import, then apply the menu action under **AirBridge → Rescue Mission** in the saved scene in Edit mode. Preserve the asset metadata.
 
 | Change | Offline input and bake | Editor action and scope |

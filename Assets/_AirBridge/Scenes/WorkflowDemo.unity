@@ -589,10 +589,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'PC: WASD / arrows move | Q/E height | R reset
-
-    Quest: left stick move
-    | right stick height | A reset'
+  m_Text: "PC: WASD or arrows \u2192 move | Q \u2193 E \u2191 | R \u2192 reset\nQuest:
+    left stick \u2192 move | right stick \u2192 height | A \u2192 reset"
 --- !u!222 &918172998
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1110,7 +1108,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: AIRBRIDGE / WORKFLOW DEMO
+  m_Text: AIRBRIDGE | WORKFLOW DEMO
 --- !u!222 &1472650219
 CanvasRenderer:
   m_ObjectHideFlags: 0

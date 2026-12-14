@@ -12,7 +12,8 @@ namespace AirBridge.VR
         public FlightCamera cameraView;
         public RescueScenario rescueScenario;
         private InputAction move,height,yaw,pitch,precision,brake,start,reset,view;
-        private InputAction look, freeLook, roll, centerView;
+        private InputAction look, freeLook, roll, centerView, orbitModifier;
+        private bool stickReserved;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
         public bool Braking => enabled && brake != null && brake.IsPressed();
@@ -22,6 +23,8 @@ namespace AirBridge.VR
         private float triggerDownAt = -1f;
         private bool hintSent;
         private bool startRequested,resetRequested,viewRequested;
+        private float keyDirection;
+        private double turnStarted;
         public float RadioHold => triggerDownAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime-triggerDownAt)/.7f);
         private void OnEnable()
         {
@@ -37,6 +40,7 @@ namespace AirBridge.VR
             freeLook=new InputAction("Hold flight free look",InputActionType.Button,"<Mouse>/rightButton");
             roll=Axis("Flight view roll","<Keyboard>/z","<Keyboard>/x");
             centerView=new InputAction("Center flight view",InputActionType.Button,"<Keyboard>/v");
+            orbitModifier=new InputAction("Chase orbit",InputActionType.Button,"<XRController>{LeftHand}/triggerPressed");
             precision=Button("FlightPrecision","<Keyboard>/leftShift","<XRController>{LeftHand}/gripPressed");
             brake=Button("FlightBrake","<Keyboard>/space","<XRController>{RightHand}/gripPressed");
             start=Button("FlightStart","<Keyboard>/enter","<XRController>{LeftHand}/primaryButton");
@@ -51,7 +55,7 @@ namespace AirBridge.VR
             repeatOrder = new InputAction("Replay flight order", InputActionType.Button, "<Keyboard>/t");
             requestHint = new InputAction("Request flight hint", InputActionType.Button, "<Keyboard>/g");
             start.performed+=_=>startRequested=true;view.performed+=_=>viewRequested=true;
-            foreach(var action in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
+            foreach(var action in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,orbitModifier,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
         }
         private static InputAction Axis(string name,string negative,string positive)
         {
@@ -65,6 +69,7 @@ namespace AirBridge.VR
             if(viewRequested){ viewRequested=false;cameraView.ToggleView(); }
             if(resetRequested)
             {
+                keyDirection = 0;
                 resetRequested=false;startRequested=false;
                 if (rescueScenario == null || !rescueScenario.ResetFlight())
                 {
@@ -81,15 +86,53 @@ namespace AirBridge.VR
             }
             ReadRadio();
             if (!cameraView.UsesHeadTracking) ReadDesktopLook();
-            float turn=yaw.ReadValue<float>();
-            if (rescueScenario && rescueScenario.Options.GentleTurn) turn *= .6f;
+            ReadChaseStick();
             bool braking=brake.IsPressed();
-            float lift=braking ? 0f : height.ReadValue<float>();
+            float lift=braking || stickReserved ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
             float scale=precision.IsPressed()?0.2f:1f;
             mission.ResumeAfterDelivery(lift);
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
-            mission.controller.YawCommand=mission.CanPilot?turn*scale:0;
+            mission.controller.YawCommand = ReadTurn() * scale;
+        }
+
+        private void ReadChaseStick()
+        {
+            bool orbit = cameraView.UsesHeadTracking && cameraView.IsThirdPerson && orbitModifier.IsPressed();
+            if (orbit)
+            {
+                stickReserved = true;
+                // Keep gravity vertical in VR. Only move the observer's position.
+                cameraView.AdjustPitch(-PilotStick.y * 35f * Time.deltaTime);
+            }
+            // Releasing the modifier or switching to first person mid-gesture must
+            // not turn the remainder of the gesture into a climb, yaw or relaunch.
+            else if (stickReserved && PilotStick == Vector2.zero) stickReserved = false;
+        }
+
+        // Shape the requested rate, never the PID response or the camera pose.
+        private float ReadTurn()
+        {
+            float input = mission.CanPilot && !stickReserved ? yaw.ReadValue<float>() : 0f;
+            bool gentle = rescueScenario && rescueScenario.Options.GentleTurn;
+            if (!gentle || input == 0f)
+            {
+                keyDirection = 0;
+                return input;
+            }
+            if (yaw.activeControl?.device is not Keyboard)
+            {
+                keyDirection = 0;
+                // Gentle softens small stick movements after the existing deadzone.
+                return input * Mathf.Lerp(.8f, 1f, Mathf.Abs(input));
+            }
+            if (input != keyDirection)
+            {
+                keyDirection = input;
+                turnStarted = Time.timeAsDouble;
+            }
+            float held = (float)(Time.timeAsDouble - turnStarted);
+            return input * Mathf.SmoothStep(.35f, 1f, held / .24f);
         }
 
         private void ReadDesktopLook()
@@ -102,7 +145,7 @@ namespace AirBridge.VR
             const float mouseDegreesPerPixel = .18f;
             float step = 60f * Time.deltaTime;
             Vector2 delta = freeLook.IsPressed() ? look.ReadValue<Vector2>() * mouseDegreesPerPixel : Vector2.zero;
-            cameraView.AdjustDesktopLook(delta.x,pitch.ReadValue<float>() * step - delta.y,roll.ReadValue<float>() * step);
+            cameraView.AdjustDesktopLook(delta.x,-delta.y,roll.ReadValue<float>() * step,pitch.ReadValue<float>() * step);
         }
 
         private void ReadRadio()
@@ -134,7 +177,9 @@ namespace AirBridge.VR
         }
         private void OnDisable()
         {
-            foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
+            keyDirection = 0;
+            stickReserved = false;
+            foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,orbitModifier,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
             reset=null;
             triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;

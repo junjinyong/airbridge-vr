@@ -1,6 +1,6 @@
 # AirBridge
 
-가상의 솔개마을에 응급 물자가 필요하다는 신고가 119에 접수됩니다. 여러분은 **119 드론 오퍼레이터**가 되어 상황실 지령을 듣고, 지정된 키트를 드론에 실어 산 너머 마을에 배송합니다.
+가상의 솔개마을에 응급 물자가 필요하다는 신고가 119에 접수됩니다. 여러분은 **119 드론 오퍼레이터**가 되어 상황실 지령을 듣고, 상황에 맞는 키트를 드론에 실어 산 너머 마을에 배송합니다.
 
 AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험에 대응하고, 현장 단서로 착륙지를 판단하는 과정**을 연습하도록 만든 VR 교육 프로토타입입니다. Quest 3에서는 고개를 돌려 주변을 살피면서 손으로 물체를 가리켜 선택할 수 있습니다. 노트북에서도 같은 배송 임무를 체험할 수 있습니다.
 
@@ -19,7 +19,7 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 ## 데모 실행과 조작
 
 - **Quest 3** — 솔개마을 APK 설치가 확인되면 USB 케이블을 뺍니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**를 열고 **Solgae Village** 패널을 오른손으로 가리킨 뒤 트리거로 선택합니다. 왼쪽 **X**로 임무를 바로 시작할 수 있습니다. [APK 빌드](docs/project/development.md#자동-테스트와-빌드) · [Quest 설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
-- **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면에서 메뉴를 클릭하거나 **Enter**로 임무를 바로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
+- **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면에서 우클릭을 누른 채 주변을 둘러볼 수 있습니다. 왼쪽 클릭으로 메뉴를 선택하거나 **Enter**로 임무를 바로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
 
 빌드한 실행 파일은 각자 PC의 `Artifacts/Builds/`에 있습니다. 저장소에는 소스와 실행에 필요한 에셋을 공유합니다. [PC 빌드와 전체화면 실행](docs/project/development.md#pc-데모-실행) · [PC·Quest 전체 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
 
@@ -27,7 +27,9 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 
 **개발용 씬** — `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md#씬과-조작) · [디렉터리와 코드 역할](docs/project/architecture.md#runtime-files)
 
-**검증 상태** — 새 메뉴·출발장 연습·주택·숲이 포함된 버전은 Linux에서 실행했고, Editor의 PC·가상 Quest 검사에서 두 건 배송을 완주했습니다. Quest 3 실기에서 확인한 버전은 앞선 비행 안내·적재 반응 빌드입니다. 새 APK는 실기 검증이 남았습니다. [버전별 검증 범위](docs/project/status.md#validation) · [요구사항과 남은 기능](docs/project/requirements-review.md#남아-있는-일)
+**현재 진행 상황** — [세 단계 개발 계획](docs/project/requirements-review.md#솔개마을-후속-작업) 중 1단계 조작과 화면 개선을 마쳤습니다. 현재 **Practice**는 출발장 연습이고, 본 임무는 조종석에서 시동할 때부터 시간을 셉니다. 다음은 전체화면 Tutorial과 조종석 모니터의 Pre-flight Check입니다. 이후에는 산지 숲을 다듬고 두 기기에서 임무 전체를 점검합니다.
+
+**검증 범위** — 최신 Linux 빌드는 전체화면 실행을 확인했습니다. Quest 3에서 직접 플레이한 버전은 비행 안내·적재 반응까지 포함합니다. 1단계 변경은 Editor에서 가상 Touch 입력으로 검사했고 최신 APK 빌드와 실기 확인이 남았습니다. [버전별 검증 결과](docs/project/status.md#validation)
 
 1. 최신 `main`에서 짧은 작업 브랜치를 만들고 저장된 씬에서 시작합니다. 팀원은 Unity Editor에서 직접 작업하거나, Codex에 자연어로 요청해 공식 Unity CLI와 Pipeline으로 같은 Editor를 조작할 수 있습니다. 누군가 플레이 중이면 편집·재실행 전에 조작 순서를 맞춥니다.
 2. 노트북에서 변경을 확인하고, 큰 변경이나 최종 시연 전에는 Quest에서도 확인합니다. 코드·씬·필수 에셋과 `.meta`를 함께 공유합니다. SDK·계정과 `Artifacts/`의 APK·영상·로그는 각자 관리합니다.

@@ -176,7 +176,7 @@ namespace AirBridge.UI
             float scale = Mathf.Clamp(Screen.width / 1440f, 0.8f, 1.5f);
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             GUILayout.BeginArea(new Rect(16, 16, 322, 540), GUI.skin.box);
-            GUILayout.Label("AIRBRIDGE / ASSET REVIEW");
+            GUILayout.Label("AIRBRIDGE | ASSET REVIEW");
             GUILayout.Label("Visual trial — desktop only");
             for (int i = 0; i < candidates.Length; i++)
                 if (GUILayout.Button($"{i + 1}  {candidates[i].title}")) SelectCandidate(i);
@@ -184,17 +184,17 @@ namespace AirBridge.UI
             GUILayout.Label(baseline ? "ORIGINAL PRIMITIVE DRONE" : candidates[selected].title.ToUpperInvariant());
             GUILayout.Label(statistics);
             GUILayout.Label(candidates[selected].notes, new GUIStyle(GUI.skin.label) { wordWrap = true });
-            if (selected == 0 && GUILayout.Button("V  Original / candidate drone")) ToggleBaseline();
-            if ((selected == 2 || selected == 3) && GUILayout.Button("G  Pack scale 1x / 10x")) TogglePackScale();
+            if (selected == 0 && GUILayout.Button("V  Compare drones")) ToggleBaseline();
+            if ((selected == 2 || selected == 3) && GUILayout.Button("G  Pack scale 1x or 10x")) TogglePackScale();
             if (GUILayout.Button(inspection ? "Tab  Fly in the map" : "Tab  Inspect selected asset")) SetInspection(!inspection);
             if (GUILayout.Button("F  Fit selection")) FrameSelection();
             if (GUILayout.Button(spin ? "Space  Stop orbit" : "Space  Auto orbit")) spin = !spin;
-            GUILayout.Label(inspection ? "Arrows: orbit | +/-: zoom\n1–5: select | V: drone comparison" : "WASD: move | Arrows: look\nQ/E: height | C: view | R: reset");
+            GUILayout.Label(inspection ? "Arrows: orbit | + or −: zoom\n1–5: select | V: drone comparison" : "WASD: move | Arrows: look\nQ ↓ E ↑ | C: view | R: reset");
             GUILayout.Label("1m grid | 1.8m height reference\nNo new physics, grab or animations\nQuest performance not evaluated");
             GUILayout.EndArea();
             float width = Screen.width / scale, height = Screen.height / scale;
             GUI.Label(new Rect(width - 635, height - 95, 625, 85),
-                "© OpenStreetMap contributors / ODbL / openstreetmap.org/copyright\n" +
+                "© OpenStreetMap contributors | ODbL | openstreetmap.org/copyright\n" +
                 "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and\n" +
                 "© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS\n" +
                 "by the European Union and ESA; all rights reserved",

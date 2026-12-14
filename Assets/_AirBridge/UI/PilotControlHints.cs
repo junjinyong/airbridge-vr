@@ -31,8 +31,8 @@ namespace AirBridge.UI
             right = new ControllerCue(hands.rightModel,hands.beam.sharedMaterial);
 
             var centerBottom = new Vector2(.5f,0f);
-            var input = PilotUi.Rect(hud,"Mission input",new Vector2(.5f,1f),180,-109,88,29);
-            missionInput = PilotUi.Text(input,"Key",0,0,88,29,18,PilotUi.Amber,true);
+            var input = PilotUi.Rect(hud,"Mission input",new Vector2(.5f,1f),180,-109,120,29);
+            missionInput = PilotUi.Text(input,"Key",0,0,120,29,18,PilotUi.Amber,true);
             var outline = missionInput.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color32(10,20,25,230);
             missionInput.gameObject.SetActive(false);
@@ -69,9 +69,9 @@ namespace AirBridge.UI
                 TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
                 string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : "A";
-                glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X / A" : rightGlyph;
+                glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X or A" : rightGlyph;
             }
-            else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R / ENTER" : null;
+            else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R or ENTER" : null;
 
             missionInput.gameObject.SetActive(!start && glyph!=null);
             if (glyph!=null) missionInput.text=glyph;
