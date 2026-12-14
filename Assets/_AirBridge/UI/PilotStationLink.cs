@@ -49,7 +49,7 @@ namespace AirBridge.UI
             callsign = PilotUi.Text(header,"Call sign",20,-4,665,47,28,PilotUi.Mint,true);
             callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
             introductoryMessage = PilotUi.Text(rect,"Centre briefing",23,-83,658,202,33,PilotUi.White);
-            introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae while the ambulance is on its way.\nStart at the dispatch phone.";
+            introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae Village while the ambulance is on its way.\nStart at the dispatch phone.";
             var footer = PilotUi.Panel(rect,"Link prompt",PilotUi.TopLeft,0,-330,704,66,PilotUi.Dark);
             prompt = PilotUi.Text(footer,"Arm control",20,-2,667,35,27,PilotUi.White,true);
             flightControls = PilotUi.Text(footer,"Departure controls",20,-36,667,25,21,PilotUi.Muted);
@@ -116,7 +116,7 @@ namespace AirBridge.UI
             if (!preview)
             {
                 callsign.text=briefing ? "AIRBRIDGE 119    /    SHIFT BRIEFING" : "AIRBRIDGE    /    CAMERA STANDBY";
-                prompt.text=briefing ? "SOLGAE    /    TWO DELIVERIES" : "PILOT STATION";
+                prompt.text=briefing ? "SOLGAE VILLAGE    /    TWO DELIVERIES" : "PILOT STATION";
             }
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);

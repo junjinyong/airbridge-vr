@@ -55,7 +55,7 @@ namespace AirBridge.UI
             bool complete = phase == RescuePhase.Complete;
             float hold = ground.ResetHoldProgress;
             bool resetCue = failed || ground.ResetHeld;
-            bool leftPrimary = !resetCue && (start || arm || unload || complete);
+            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete);
 
             bool showTouch = platform.IsQuest && (unload || depart || (airbornePhase && resetCue));
             transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
@@ -73,7 +73,7 @@ namespace AirBridge.UI
             }
             else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R / ENTER" : null;
 
-            missionInput.gameObject.SetActive(glyph!=null);
+            missionInput.gameObject.SetActive(!start && glyph!=null);
             if (glyph!=null) missionInput.text=glyph;
             resetProgress.parent.gameObject.SetActive(hold>0f);
             resetProgress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,96f*hold);

@@ -20,6 +20,7 @@ namespace AirBridge.VR
         [SerializeField] private FlightQuestPresentation presentation;
         [SerializeField] private FlightInput flightInput;
         private InputAction move, look, turn, interact, confirm, replay, menuDirection;
+        private AirBridge.UI.PreflightMenu preflight;
         private bool walking;
         private float heading, pitch, fall;
         private bool stickTurned;
@@ -48,6 +49,7 @@ namespace AirBridge.VR
         public AirBridge.UI.PilotStationLink StationLink { private get; set; }
         public string TargetPrompt { get; private set; }
         internal string TargetSupplyPurpose { get; private set; }
+        internal bool EditingSettings => preflight?.EditingSettings == true;
         public bool Connecting => StationLink && StationLink.Linking;
         internal bool ResetHeld => resetPressedAt >= 0f;
         internal float ResetHoldProgress => !ResetHeld ? 0f :
@@ -131,8 +133,14 @@ namespace AirBridge.VR
                 }
                 else presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
             }
-            else if (Application.isFocused) LockCursor();
             UpdateCamera();
+            if (scenario.mountain && scenario.Phase == RescuePhase.ChooseExercise)
+            {
+                preflight ??= new AirBridge.UI.PreflightMenu(scenario);
+                preflight.Open(position + Vector3.up*height, Quaternion.Euler(0,yaw,0), presentation.IsQuest);
+                if (!presentation.IsQuest) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+            }
+            else if (!presentation.IsQuest && Application.isFocused) LockCursor();
         }
 
         private static bool HeadTracked()
@@ -176,7 +184,31 @@ namespace AirBridge.VR
             trackingOffset = Vector3.up * eyeHeight - eye.localPosition;
         }
 
-        public void ResetMissionView() => flightView.ResetMissionView();
+        public void ResetMissionView() => flightView.ResetMissionView(scenario.Options.ChaseView);
+
+        internal void ClosePreflight()
+        {
+            preflight?.Hide();
+            if (hands) hands.HideRay();
+            if (!presentation.IsQuest && Application.isFocused) LockCursor();
+        }
+
+        private void UpdatePreflight()
+        {
+            bool quest = presentation.IsQuest;
+            bool start = confirm.WasPressedThisFrame();
+            Ray ray = default;
+            bool valid = quest ? hands && hands.TryAim(out ray) : Mouse.current != null;
+            if (valid && !quest) ray = Eyes.ScreenPointToRay(Mouse.current.position.ReadValue());
+            bool inside = preflight.Point(ray, out float distance);
+            if (quest && hands)
+            {
+                if (valid) hands.DrawRay(ray, inside ? distance : 2f, inside);
+                else hands.HideRay();
+            }
+            if (start || (valid && inside && interact.WasPressedThisFrame()))
+                preflight.Select(start, quest);
+        }
 
         public void FaceConsole(Transform station)
         {
@@ -218,6 +250,11 @@ namespace AirBridge.VR
                     awaitingHead = false;
                 }
                 UpdateCamera();
+            }
+            if (scenario.mountain && scenario.Phase == RescuePhase.ChooseExercise)
+            {
+                UpdatePreflight();
+                return;
             }
             bool locked = presentation.IsQuest || Cursor.lockState == CursorLockMode.Locked;
             if (!presentation.IsQuest && !locked && interact.WasPressedThisFrame() && Application.isFocused)

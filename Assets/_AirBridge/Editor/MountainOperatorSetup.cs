@@ -37,6 +37,7 @@ namespace AirBridge.Editor
             if (refreshGrips) DressFlightControls(Object.FindFirstObjectByType<TrackedRescueControllers>(FindObjectsInactive.Include));
             course.searchRadius = 108;
             AddOutlyingFarms(village, course.flight);
+            AddVillageDwellings(village);
             AddPassWoodland(course.transform.Find("Mixed montane woodland"));
             DressDeliveryStops(course, room, village);
             EditorUtility.SetDirty(course);
@@ -482,18 +483,64 @@ namespace AirBridge.Editor
                     model = (GameObject)PrefabUtility.InstantiatePrefab(source, lot);
                     foreach (var r in model.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterial = atlas;
                 }
-                var renderers = model.GetComponentsInChildren<MeshRenderer>();
-                var bounds = Bounds(renderers);
-                float baseY = Mathf.Min(Ground(x,z), Ground(x+2,z), Ground(x-2,z), Ground(x,z+2), Ground(x,z-2));
-                model.transform.position += Vector3.up * (baseY - .08f - bounds.min.y);
-                if (!model.GetComponentInChildren<Collider>())
-                {
-                    var collider = lot.gameObject.AddComponent<BoxCollider>();
-                    collider.center = lot.InverseTransformPoint(Bounds(renderers).center);
-                    collider.size = new Vector3(6.7f,bounds.size.y,5.3f);
-                }
+                SeatFarmDwelling(lot, model);
             }
             DressVillagePasture(lots,flight);
+        }
+
+        [MenuItem("AirBridge/Rescue Mission/Refresh village dwellings")]
+        public static void RefreshVillageDwellings()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (Application.isBatchMode && scene.path != FlightBuild.RescueScenePath)
+                scene = EditorSceneManager.OpenScene(FlightBuild.RescueScenePath);
+            var course = Object.FindFirstObjectByType<MountainCourse>();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty || scene.path != FlightBuild.RescueScenePath || !course)
+                throw new System.InvalidOperationException("Open the saved Solgae scene in Edit mode.");
+
+            terrain = course.flight.heightfield;
+            AddVillageDwellings(course.village.parent);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException("Could not save the village dwellings.");
+        }
+
+        private static void AddVillageDwellings(Transform village)
+        {
+            var lots = ReplaceGroup(village, "Village lane dwellings");
+            var farmhouseAtlas = AssetDatabase.LoadAssetAtPath<Material>(Rural + "Farm.mat");
+            // Fill gaps behind both roadsides. The two yards, the pasture and the route to the waving resident stay clear.
+            (float x, float z, float yaw, int model)[] plots =
+            {
+                (-20, 211, 102, 2), (8, 233, 78, 1), (23, 200, 84, 4),
+                (70, 222, 103, 1), (81, 240, 84, 2), (111, 258, 71, 4),
+                (107, 170, -94, 2), (142, 215, -111, 1)
+            };
+            foreach (var (x, z, yaw, variant) in plots)
+            {
+                var lot = Group(lots, "Lane dwelling", G(x, z));
+                lot.rotation = Quaternion.Euler(0, yaw, 0);
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>(Rural + $"Farmhouse{variant}.obj");
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(source, lot);
+                foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+                    renderer.sharedMaterial = farmhouseAtlas;
+                SeatFarmDwelling(lot, model);
+            }
+        }
+
+        private static void SeatFarmDwelling(Transform lot, GameObject model)
+        {
+            var renderers = model.GetComponentsInChildren<MeshRenderer>();
+            var bounds = Bounds(renderers);
+            var position = lot.position;
+            float x = position.x, z = position.z;
+            float baseY = Mathf.Min(Ground(x,z), Ground(x+2,z), Ground(x-2,z), Ground(x,z+2), Ground(x,z-2));
+            model.transform.position += Vector3.up * (baseY - .08f - bounds.min.y);
+            if (!model.GetComponentInChildren<Collider>())
+            {
+                var collider = lot.gameObject.AddComponent<BoxCollider>();
+                collider.center = lot.InverseTransformPoint(Bounds(renderers).center);
+                collider.size = new Vector3(6.7f,bounds.size.y,5.3f);
+            }
         }
 
         [MenuItem("AirBridge/Rescue Mission/Refresh village pasture")]

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
+    public enum PadDrill { Off, Lift, Brake, Descend, Settle }
     public enum FlightState { Ready, Flying, Succeeded, Failed, ParkedForDelivery }
     internal enum FlightFailureCause
     {
@@ -26,6 +27,8 @@ namespace AirBridge.Mission
         public float landingSpeed = 0.8f;
         public float landingHoldSeconds = 1.5f;
         [Min(1)] public float timeLimitSeconds = 180f;
+        public PadDrill Drill { get; private set; }
+        internal bool Practicing => Drill != PadDrill.Off;
         public float TimeLeft => Mathf.Max(0, timeLimitSeconds - Elapsed);
         public bool CanPilot => State == FlightState.Flying || State == FlightState.Succeeded;
         public float crashImpact = 5f;
@@ -88,6 +91,7 @@ namespace AirBridge.Mission
 
         public void ResetMission()
         {
+            Drill = PadDrill.Off;
             RunNumber=0;
             ResetFlight();
         }
@@ -111,6 +115,30 @@ namespace AirBridge.Mission
             Outcome="Ready at hospital";
         }
 
+        internal void BeginPadDrill(Collider apron)
+        {
+            Target(launch, apron, false);
+            landingRadius = 3.8f;
+            LandingCleared = false;
+            Drill = PadDrill.Lift;
+            BeginFlight();
+        }
+
+        internal void SampleDrill(bool brake, bool precision)
+        {
+            if (!Practicing || State != FlightState.Flying) return;
+            float height = Body.position.y - launch.position.y;
+            if (Drill == PadDrill.Lift && height >= 1.5f) Drill = PadDrill.Brake;
+            else if (Drill == PadDrill.Brake && brake && height > .5f && Speed < 1f)
+                Drill = PadDrill.Descend;
+            else if (Drill == PadDrill.Descend && precision && controller.Command.y < -.02f &&
+                height > .1f && Body.linearVelocity.y < -.1f)
+                Drill = PadDrill.Settle;
+            // An early landing should offer another attempt, never silently complete the drill.
+            if (DestinationContact && Drill != PadDrill.Settle) Drill = PadDrill.Lift;
+            LandingCleared = Drill == PadDrill.Settle;
+        }
+
         public void BeginFlight()
         {
             if(State!=FlightState.Ready)return;
@@ -122,8 +150,8 @@ namespace AirBridge.Mission
         private void Update()
         {
             if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
-            Elapsed+=Time.deltaTime;
-            if (TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
+            if (!Practicing) Elapsed+=Time.deltaTime;
+            if (!Practicing && TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
                 Fail(FlightFailureCause.OutOfBounds, "Outside the training area");
             else if(transform.position.y<heightfield.Sample(transform.position.x,transform.position.z)-5)
@@ -136,6 +164,15 @@ namespace AirBridge.Mission
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
+                if (Practicing)
+                {
+                    controller.Running = false;
+                    controller.Command = Vector3.zero;
+                    controller.YawCommand = 0;
+                    State = FlightState.Succeeded;
+                    Outcome = "Practice complete";
+                    return;
+                }
                 if (intermediateDestination) FirstTouchdownSpeed = contactSpeed;
                 else FinalTouchdownSpeed = contactSpeed;
                 State=intermediateDestination ? FlightState.ParkedForDelivery : FlightState.Succeeded;
@@ -221,7 +258,7 @@ namespace AirBridge.Mission
 
         public void ResumeAfterDelivery(float climb)
         {
-            if ((!AwaitingDeparture && State != FlightState.Succeeded) ||
+            if (Practicing || (!AwaitingDeparture && State != FlightState.Succeeded) ||
                 controller.Running || climb <= 0) return;
             AwaitingDeparture = false;
             controller.ResetController();

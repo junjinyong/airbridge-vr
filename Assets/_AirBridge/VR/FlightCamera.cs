@@ -16,9 +16,9 @@ namespace AirBridge.VR
         internal bool UsesHeadTracking => questOrigin && questOrigin.gameObject.activeInHierarchy;
         private float DefaultPitch => IsThirdPerson && !solgaeMission ? 18f : 0f;
         public Pose TakeoffView(bool tracked) => ViewPose(tracked, DefaultPitch);
-        public void ResetMissionView()
+        public void ResetMissionView(bool thirdPerson = false)
         {
-            IsThirdPerson = false;
+            IsThirdPerson = thirdPerson;
             ResetDesktopLook();
             trackingAnchor = defaultTrackingAnchor;
             lastAircraftVisible = null;

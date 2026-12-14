@@ -191,14 +191,7 @@ namespace AirBridge.Editor
             var mesh=new Mesh{vertices=verts,uv=uv,triangles=tris};mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.RecalculateTangents();
             return SaveMesh("Mountain relief",mesh);
         }
-        private static readonly Vector2[] RoadPath={new(48,-600),new(20,-260),new(-24,-140),new(-45,-52),new(-19,35),
-            new(25,118),new(5,168),new(40,195),new(120,230),new(140,340),new(164,600)};
-        private static float RoadX(float z)
-        {
-            for(int i=1;i<RoadPath.Length;i++) if(z<=RoadPath[i].y)
-                return Mathf.Lerp(RoadPath[i-1].x,RoadPath[i].x,Mathf.InverseLerp(RoadPath[i-1].y,RoadPath[i].y,z));
-            return RoadPath[^1].x;
-        }
+        private static float RoadX(float z) => AirBridge.Environment.Mountain.SolgaeWoodland.RoadX(z);
         private static Mesh BuildVillageRoad()
         {
             var verts=new List<Vector3>();var tex=new List<Vector2>();var tris=new List<int>();

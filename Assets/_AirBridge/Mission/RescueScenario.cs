@@ -5,6 +5,12 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
+    // Session settings belong to the operator, not the current attempt.
+    internal sealed class PreflightOptions
+    {
+        internal bool GentleTurn, ChaseView, LargeCaptions;
+    }
+
     public enum RescuePhase
     {
         FlightOnly, ChooseExercise, AnswerPhone, ListenToReport, ConfirmReport, CollectSupply,
@@ -26,6 +32,7 @@ namespace AirBridge.Mission
         [SerializeField] private RescueArrival[] arrivals;
 
         public MountainCourse mountain;
+        internal PreflightOptions Options { get; } = new();
         private MountainOrder order;
         private static readonly string[] PracticeModes = { "Full mission", "Dispatch only", "Flight only", "Handover only" };
         private RescueCatalog catalog;
@@ -151,6 +158,7 @@ namespace AirBridge.Mission
         public void BeginExercise()
         {
             bool fromStartScreen = Phase == RescuePhase.ChooseExercise;
+            if (mountain && fromStartScreen) player.ClosePreflight();
             ResetDeliveryFeedback();
             receiverConfirmed = false;
             if (mountain) { mountain.ResetCourse(); player.ResetMissionView(); }
@@ -221,6 +229,17 @@ namespace AirBridge.Mission
             player.Enter(hospitalSpawn.position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, target.position);
         }
 
+        internal void BeginPadPractice()
+        {
+            if (!mountain || Phase != RescuePhase.ChooseExercise) return;
+            var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
+            player.ClosePreflight();
+            player.ResetMissionView();
+            Phase = RescuePhase.Flying;
+            player.Exit(centerFlightView: true);
+            flight.BeginPadDrill(apron);
+        }
+
         public bool BeginFlight()
         {
             if (mountain && Phase == RescuePhase.ReadyToFly)
@@ -244,10 +263,12 @@ namespace AirBridge.Mission
         public bool ResetFlight()
         {
             if (Phase != RescuePhase.Flying) return false;
+            if (flight.Practicing) { StartScenario(); return true; }
             flight.ResetFlight();
             if (mountain)
             {
                 mountain.ResetSortie();
+                player.ResetMissionView();
                 loaded = RequestedQuantity;
                 mountain.ShowLoadedKits(loaded);
             }
@@ -261,6 +282,7 @@ namespace AirBridge.Mission
         private void Update()
         {
             if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
+            if (flight.Practicing) { StartScenario(); return; }
             if (mountain)
             {
                 mountain.Radio.Stop();

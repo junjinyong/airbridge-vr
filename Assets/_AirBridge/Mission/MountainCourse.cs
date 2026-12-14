@@ -126,6 +126,10 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            var woodland = new GameObject("Slope and ridge woodland");
+            woodland.transform.SetParent(transform,false);
+            woodland.AddComponent<AirBridge.Environment.Mountain.SolgaeWoodland>()
+                .Populate(flight.heightfield, corridor, flight.launch.position);
             aircraftMass = flight.Body.mass;
             flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)
@@ -355,6 +359,11 @@ namespace AirBridge.Mission
         private void Update()
         {
             if (arc && arc.enabled && Time.time >= arcUntil) arc.enabled = false;
+            if (flight.Practicing)
+            {
+                flight.SampleDrill(pilot.Braking, pilot.Precision);
+                return;
+            }
             if (flight.State is (FlightState.Flying or FlightState.ParkedForDelivery or FlightState.Succeeded)
                 && flight.Elapsed > telemetryElapsed)
             {
@@ -446,7 +455,7 @@ namespace AirBridge.Mission
 
         private void FixedUpdate()
         {
-            if (flight.State != FlightState.Flying) return;
+            if (flight.Practicing || flight.State != FlightState.Flying) return;
             // A crosswind rolls an uncompensated airframe and costs lift. Level the tracked view independently.
             Vector3 commanded = Quaternion.Euler(0,flight.transform.eulerAngles.y,0) * flight.controller.Command;
             bool braced = pilot && pilot.Braking;

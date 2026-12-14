@@ -20,7 +20,7 @@ https://mint.gg/free-3d-models/brown-jersey-cow
 Source GLB: https://cdn.mint.gg/owned-artifacts/bef10c4f600130b62f0a3da125ddcaaaa1786472b46543616e198e4073d1775c
 SHA-256: 6da1faadb777780a63bc41258ff33c5c65d75b984bcf24063cd0bb052aed7a24
 
-Elms, pine atlas and meadow detail: Wildfire Games, CC BY-SA 3.0. The mountain pines use AirBridge-authored bent boughs with the adapted pine atlas. The textured pine adaptation is supplied under the same licence. See RuralFlight.txt.
+Elms, pine atlas and meadow detail: Wildfire Games, CC BY-SA 3.0. The mountain pines use AirBridge-authored bent boughs with the adapted pine atlas. SolgaeCanopy.png contains side and overhead renders of the adapted pine and elm prefabs. The textured pine and canopy atlas are supplied under the same CC BY-SA 3.0 licence. See RuralFlight.txt.
 Articulated Touch Plus controller meshes, texture and HUD icons adapted from immersive-web/webxr-input-profiles, meta-quest-touch-plus profile.
 https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/meta-quest-touch-plus
 MIT License

@@ -82,6 +82,7 @@ namespace AirBridge.VR
             ReadRadio();
             if (!cameraView.UsesHeadTracking) ReadDesktopLook();
             float turn=yaw.ReadValue<float>();
+            if (rescueScenario && rescueScenario.Options.GentleTurn) turn *= .6f;
             bool braking=brake.IsPressed();
             float lift=braking ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
@@ -107,7 +108,7 @@ namespace AirBridge.VR
         private void ReadRadio()
         {
             var radio = rescueScenario ? rescueScenario.mountain?.Radio : null;
-            if (!radio || mission.State != FlightState.Flying || !mission.controller.Running)
+            if (mission.Practicing || !radio || mission.State != FlightState.Flying || !mission.controller.Running)
             {
                 triggerDownAt = -1f;
                 return;

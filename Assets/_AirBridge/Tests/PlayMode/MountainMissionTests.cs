@@ -250,8 +250,20 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
-        public IEnumerator FlyThePassSearchLandAndWitnessReceipt()
+        public IEnumerator FlyThePassSearchLandAndWitnessReceipt() => FlyBothStops(false);
+
+        [UnityTest]
+        public IEnumerator QuestPresentationFliesBothStops() => FlyBothStops(true);
+
+        private IEnumerator FlyBothStops(bool quest)
         {
+            var presentation = Object.FindFirstObjectByType<FlightQuestPresentation>();
+            if (quest)
+            {
+                presentation.ConfigureForPlatform(true);
+                scenario.StartScenario();
+                yield return null;
+            }
             var line = course.guidance;
             Assert.That(line.positionCount, Is.GreaterThan(course.corridor.Length * 2));
             var road = course.transform.Find("Village road").GetComponent<MeshFilter>();
@@ -366,7 +378,7 @@ namespace AirBridge.Tests
                         Assert.That(camera.enabled,Is.True,"The aircraft view must be active when the E prompt appears.");
                         Assert.That(Vector3.Distance(camera.transform.position,flight.transform.position),Is.LessThan(1f));
                         Assert.That(flight.controller.Running,Is.False,"Wait for an explicit second takeoff.");
-                        yield return TakeOffWithE();
+                        yield return Relaunch(quest);
                         yield return new WaitForSeconds(.25f);
                         Assert.That(Vector3.Distance(course.firstResident.transform.position,departure),Is.GreaterThan(.20f));
                         targets.Clear();
@@ -488,8 +500,7 @@ namespace AirBridge.Tests
                 Assert.That(Label(result, "Final battery/Final battery value"), Is.EqualTo($"{Mathf.RoundToInt(landingBattery * 100)}%"));
                 Assert.That(Label(result, "First touchdown speed/First touchdown speed value"), Is.EqualTo($"{flight.FirstTouchdownSpeed:0.00} m/s"));
                 Assert.That(Label(result, "Final touchdown speed/Final touchdown speed value"), Is.EqualTo($"{flight.FinalTouchdownSpeed:0.00} m/s"));
-                AssertResultFits(result);
-                var presentation = Object.FindFirstObjectByType<FlightQuestPresentation>();
+                if (!quest) AssertResultFits(result);
                 presentation.ConfigureForPlatform(true);
                 yield return null;
                 Assert.That(result.IsChildOf(presentation.questCamera.transform), Is.True);
@@ -612,13 +623,19 @@ namespace AirBridge.Tests
             var settings = InputSystem.settings;
             var background = settings.backgroundBehavior;
             var routing = settings.editorInputBehaviorInPlayMode;
-            var keyboard = InputSystem.AddDevice<Keyboard>();
+            Keyboard keyboard = null;
             try
             {
                 settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
                 settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+                // Let the batch Editor bind the newly routed keyboard before sending a tap.
+                keyboard = InputSystem.AddDevice<Keyboard>();
+                InputSystem.EnableDevice(keyboard);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+                yield return new WaitUntil(() => keyboard.rKey.isPressed, System.TimeSpan.FromSeconds(2),
+                    () => Assert.Fail("The virtual keyboard did not deliver R."));
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return new WaitUntil(() => scenario.Phase == RescuePhase.PilotBriefing,
                     System.TimeSpan.FromSeconds(4), () => Assert.Fail("Desktop R did not retry."));
@@ -626,7 +643,7 @@ namespace AirBridge.Tests
             }
             finally
             {
-                InputSystem.RemoveDevice(keyboard);
+                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
                 settings.backgroundBehavior = background;
                 settings.editorInputBehaviorInPlayMode = routing;
             }
@@ -841,31 +858,49 @@ namespace AirBridge.Tests
             }
         }
 
-        private IEnumerator TakeOffWithE()
+        private IEnumerator Relaunch(bool quest)
         {
             var settings=InputSystem.settings;
             var background=settings.backgroundBehavior;
             var routing=settings.editorInputBehaviorInPlayMode;
-            Keyboard keyboard=null;
+            const string layout="AirBridgeRelaunchStick";
+            InputDevice device=null;
             var input=flight.GetComponent<FlightInput>();
             try
             {
                 settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
                 settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-                keyboard=InputSystem.AddDevice<Keyboard>();
-                InputSystem.EnableDevice(keyboard);
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
-                yield return null;
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E));
+                if (quest)
+                {
+                    InputSystem.RegisterLayout(@"{""name"":""AirBridgeRelaunchStick"",""extend"":""XRController"",
+                        ""controls"":[{""name"":""primary2DAxis"",""layout"":""Vector2""}]}");
+                    device=InputSystem.AddDevice(layout);
+                    InputSystem.SetDeviceUsage(device,CommonUsages.RightHand);
+                    yield return null;
+                    using (StateEvent.From(device,out var e))
+                    {
+                        ((Vector2Control)device["primary2DAxis"]).WriteValueIntoEvent(Vector2.up,e);
+                        InputSystem.QueueEvent(e);
+                    }
+                }
+                else
+                {
+                    device=InputSystem.AddDevice<Keyboard>();
+                    InputSystem.EnableDevice(device);
+                    InputSystem.QueueStateEvent(device,new KeyboardState());
+                    yield return null;
+                    InputSystem.QueueStateEvent(device,new KeyboardState(Key.E));
+                }
                 yield return new WaitUntil(()=>flight.controller.Running && flight.controller.Command.y>0f,
                     System.TimeSpan.FromSeconds(4),
-                    ()=>Assert.Fail($"Relaunch did not read E (input {input.enabled}, key {keyboard.eKey.isPressed})."));
+                    ()=>Assert.Fail($"Relaunch missed {device.displayName} (input {input.enabled})."));
                 Assert.That(flight.controller.Command.y,Is.Positive);
             }
             finally
             {
                 input.enabled=false;
-                if (keyboard!=null) InputSystem.RemoveDevice(keyboard);
+                if (device!=null) InputSystem.RemoveDevice(device);
+                if (quest) InputSystem.RemoveLayout(layout);
                 settings.backgroundBehavior=background;
                 settings.editorInputBehaviorInPlayMode=routing;
             }
@@ -1051,13 +1086,16 @@ namespace AirBridge.Tests
             radio.RequestHint();
             Assert.That(radio.Caption, Is.EqualTo(clue),"A repeated request recalls the received clue directly.");
             Assert.That(scenario.TryReleaseFirstKit(),Is.False,"Only a stable landing at the assigned yard enables release.");
+            float limit = flight.timeLimitSeconds;
             flight.timeLimitSeconds = flight.Elapsed + .15f;
             yield return new WaitUntil(() => flight.State==FlightState.Failed, System.TimeSpan.FromSeconds(3),
                 () => Assert.Fail("The mission deadline did not end the sortie."));
+            flight.timeLimitSeconds = limit;
             Assert.That(flight.Outcome,Does.Contain("time expired"));
             yield return new WaitForSecondsRealtime(.15f);
             AssertFailureResult("Delivery time expired", "Follow the route early and watch the timer.");
             yield return TapDesktopRetry();
+            Assert.That(flight.TimeLeft, Is.EqualTo(240f));
             Assert.That(scenario.LoadedCount,Is.EqualTo(2));
             AssertResultReset();
         }

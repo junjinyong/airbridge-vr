@@ -1,0 +1,150 @@
+using AirBridge.Mission;
+using UnityEngine;
+using UnityEngine.UI;
+using static AirBridge.UI.PilotUi;
+
+namespace AirBridge.UI
+{
+    /// <summary>One stationary panel, with the same hit rectangles for screen and tracked rays.</summary>
+    internal sealed class PreflightMenu
+    {
+        private readonly RescueScenario scenario;
+        private readonly RectTransform panel;
+        private readonly Text title, subtitle, shortcut;
+        private readonly RectTransform[] rows = new RectTransform[4];
+        private readonly Text[] labels = new Text[4], values = new Text[4];
+        private static readonly Color Navy = new Color32(10, 28, 40, 253);
+        private static readonly Color Slate = new Color32(36, 62, 76, 250);
+        private bool settings;
+        internal bool EditingSettings => settings && panel.gameObject.activeSelf;
+        private int hover = -1;
+
+        internal PreflightMenu(RescueScenario owner)
+        {
+            scenario = owner;
+            var canvas = new GameObject("Solgae preflight", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+            canvas.gameObject.layer = 5;
+            canvas.renderMode = RenderMode.WorldSpace;
+            panel = (RectTransform)canvas.transform;
+            panel.SetParent(owner.transform, false);
+            panel.sizeDelta = new Vector2(780, 304);
+            panel.localScale = Vector3.one * .0023f;
+            var face = Panel(panel, "Flight desk", TopLeft, 0, 0, 780, 304, Navy);
+            Line(face,"Signal",30,-28,6,59,Mint);
+            title = Text(face,"Title",54,-18,500,46,36,White,true);
+            subtitle = Text(face,"Detail",55,-62,610,32,22,Muted);
+            shortcut = Text(face,"Shortcut",500,-22,248,36,19,Mint,true);
+            shortcut.alignment = TextAnchor.MiddleRight;
+            for (int i=0;i<rows.Length;i++)
+            {
+                var row = rows[i] = Panel(face,"Option " + i,TopLeft,0,0,0,0,Slate);
+                labels[i] = Text(row,"Label",0,0,0,0,25,White,true);
+                values[i] = Text(row,"Value",0,0,0,0,21,Mint,true);
+                values[i].alignment = TextAnchor.MiddleRight;
+            }
+        }
+
+        internal void Open(Vector3 eye, Quaternion heading, bool quest)
+        {
+            panel.SetPositionAndRotation(eye + heading * new Vector3(0,-.49f,1.85f), heading * Quaternion.Euler(10,0,0));
+            panel.gameObject.SetActive(true);
+            settings = false;
+            Refresh(quest);
+        }
+
+        internal void Hide() => panel.gameObject.SetActive(false);
+
+        private void Refresh(bool quest)
+        {
+            var options = scenario.Options;
+            shortcut.text = quest ? "POINT + R TRIGGER" : "CLICK TO SELECT";
+            title.text = settings ? "Flight settings" : "Solgae Village";
+            subtitle.text = settings ? "Select a setting to change it for practice and the mission." :
+                "Emergency delivery    /    2 stops    /    4 min";
+            rows[3].gameObject.SetActive(settings);
+            if (settings)
+            {
+                Option(0,30,110,430,"Turn sensitivity",options.GentleTurn ? "Gentle" : "Standard");
+                Option(1,30,201,430,"Starting view",options.ChaseView ? "Third person" : "First person");
+                Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
+                Option(3,474,201,276,"Back","‹");
+            }
+            else
+            {
+                Option(0,30,110,720,"Start Mission",quest ? "X" : "ENTER");
+                Option(1,30,201,353,"Practice","Untimed");
+                Option(2,397,201,353,"Settings","›");
+            }
+            Highlight(-1);
+        }
+
+        private void Option(int i,float x,float y,float width,string label,string value)
+        {
+            rows[i].sizeDelta = new Vector2(width,77);
+            rows[i].anchoredPosition = new Vector2(x,-y);
+            labels[i].text = label;
+            values[i].text = value;
+            labels[i].rectTransform.anchoredPosition = new Vector2(23,0);
+            values[i].rectTransform.anchoredPosition = new Vector2(width-179,0);
+            labels[i].rectTransform.sizeDelta = new Vector2(width-40,77);
+            values[i].rectTransform.sizeDelta = new Vector2(156,77);
+        }
+
+        private void Highlight(int selected)
+        {
+            hover = selected;
+            for (int i=0;i<rows.Length;i++)
+            {
+                bool primary = !settings && i == 0;
+                bool hot = i == selected;
+                rows[i].GetComponent<PilotPanel>().color = hot ? Amber : primary ? Mint : Slate;
+                labels[i].color = primary || hot ? Navy : White;
+                values[i].color = primary || hot ? Navy : Mint;
+            }
+        }
+
+        internal bool Point(Ray ray, out float distance)
+        {
+            int hit = -1;
+            bool inside = new Plane(-panel.forward,panel.position).Raycast(ray,out distance) && distance < 6f;
+            if (inside)
+            {
+                var point = ray.GetPoint(distance);
+                inside = panel.rect.Contains(panel.InverseTransformPoint(point));
+                for (int i=0;inside && i<rows.Length;i++)
+                    if (rows[i].gameObject.activeSelf && rows[i].rect.Contains(rows[i].InverseTransformPoint(point)))
+                    { hit=i; break; }
+            }
+            if (hit != hover) Highlight(hit);
+            return inside;
+        }
+
+        internal void Select(bool shortcutPressed, bool quest)
+        {
+            if (shortcutPressed)
+            {
+                if (!settings) scenario.BeginExercise();
+                return;
+            }
+            if (hover < 0) return;
+            if (!settings)
+            {
+                if (hover==0) { scenario.BeginExercise(); return; }
+                if (hover==1) { scenario.BeginPadPractice(); return; }
+                settings=true;
+            }
+            else
+            {
+                var options = scenario.Options;
+                switch (hover)
+                {
+                    case 0: options.GentleTurn = !options.GentleTurn; break;
+                    case 1: options.ChaseView = !options.ChaseView; break;
+                    case 2: options.LargeCaptions = !options.LargeCaptions; break;
+                    case 3: settings=false; break;
+                }
+            }
+            Refresh(quest);
+        }
+    }
+}
