@@ -2,6 +2,8 @@ Shader "AirBridge/Rescue Pickup Outline"
 {
     Properties
     {
+        [HideInInspector] _OutlineTint ("Color", Color) = (1, .52, .045, 1)
+        [HideInInspector] _OutlineWidth ("Pixels", Float) = 2
         [HideInInspector] _OutlineCenter ("Mesh center", Vector) = (0, 0, 0, 0)
     }
     SubShader
@@ -22,6 +24,8 @@ Shader "AirBridge/Rescue Pickup Outline"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _OutlineCenter;
+                half4 _OutlineTint;
+                float _OutlineWidth;
             CBUFFER_END
 
             struct Attributes
@@ -47,14 +51,14 @@ Shader "AirBridge/Rescue Pickup Outline"
                 float2 screen = _ScaledScreenParams.xy;
                 float2 radial = (pos.xy * center.w - center.xy * pos.w) * screen;
                 float2 direction = radial * rsqrt(max(dot(radial, radial), 1e-8));
-                pos.xy += direction * (6.0 / screen) * pos.w;
+                pos.xy += direction * (2.0 * _OutlineWidth / screen) * pos.w;
                 output.positionCS = pos;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                return half4(0.21, 1.0, 0.46, 0.96);
+                return _OutlineTint;
             }
             ENDHLSL
         }

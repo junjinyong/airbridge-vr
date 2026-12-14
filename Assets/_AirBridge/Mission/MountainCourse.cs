@@ -144,6 +144,7 @@ namespace AirBridge.Mission
                 .Populate(flight.heightfield, corridor, flight.launch.position, valleyCheckpoint.z,
                     wireBypassMarker ? wireBypassMarker.transform.position.z : float.PositiveInfinity);
             aircraftMass = flight.Body.mass;
+            resident.Watch(flight.transform);
             flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)
             {
@@ -201,7 +202,7 @@ namespace AirBridge.Mission
         {
             if (flight.Practicing) trainingMarkers.Paint(flight);
             else trainingMarkers.Hide();
-            if ((flight.State is FlightState.Flying or FlightState.ParkedForDelivery) && ValleyCleared && !flight.Practicing)
+            if (flight.State == FlightState.Flying && !flight.AwaitingDeparture && ValleyCleared && !flight.Practicing)
                 landingArea.Show(flight);
             else
                 landingArea.Hide();
@@ -647,7 +648,7 @@ namespace AirBridge.Mission
             {
                 if (!atPickup) atPickup = receiver.WalkTo(pickupStance, .025f, flight.heightfield);
                 Transform parcel = first ? firstParcel.transform : loadedParcel.transform;
-                if (!atPickup || !receiver.ReachFor(parcel.position + Vector3.up * .075f, first ? .77f : .50f)) return;
+                if (!atPickup || !receiver.ReachForCase(parcel, first ? .77f : .50f)) return;
                 if (first)
                 {
                     parcel.SetParent(receiver.hand, true);

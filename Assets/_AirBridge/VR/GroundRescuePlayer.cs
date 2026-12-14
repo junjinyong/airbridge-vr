@@ -74,7 +74,7 @@ namespace AirBridge.VR
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             move.AddBinding("<XRController>{LeftHand}/primary2DAxis").WithProcessor("stickDeadzone(min=0.2,max=0.95)");
             look = new InputAction("Look around", binding: "<Mouse>/delta");
-            turn = new InputAction("Snap turn", binding: "<XRController>{RightHand}/primary2DAxis/x");
+            turn = new InputAction("Ground turn", binding: "<XRController>{RightHand}/primary2DAxis/x");
             interact = Button("Select object", "<Mouse>/leftButton", "<XRController>{RightHand}/triggerPressed");
             confirm = Button("Confirm exercise selection", "<Keyboard>/enter", "<XRController>{LeftHand}/primaryButton");
             replay = Button("Repeat exercise", "<Keyboard>/r", "<XRController>{RightHand}/primaryButton");
@@ -115,7 +115,7 @@ namespace AirBridge.VR
             trackingOffset = Vector3.zero;
             awaitingHead = false;
             TargetPrompt = TargetSupplyPurpose = null;
-            pickupOutline.Show(null);
+            pickupOutline.Clear();
             if (hands) hands.SetOnFoot(true);
             pitch = 0;
             if (lookAt is Vector3 target && !presentation.IsQuest &&
@@ -262,7 +262,7 @@ namespace AirBridge.VR
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
             TargetPrompt = TargetSupplyPurpose = null;
-            pickupOutline.Show(null);
+            pickupOutline.Clear();
             if (presentation.IsQuest && !scenario.mountain)
                 presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
@@ -315,9 +315,7 @@ namespace AirBridge.VR
             if (!body.enabled) return;
             if (presentation.IsQuest)
             {
-                float axis = turn.ReadValue<float>();
-                if (!stickTurned && Mathf.Abs(axis) > .7f) { heading += 30 * Mathf.Sign(axis); stickTurned = true; }
-                else if (Mathf.Abs(axis) < .3f) stickTurned = false;
+                TurnOnFoot(turn.ReadValue<float>(), Time.deltaTime);
             }
             else if (locked) LookWithMouse();
 
@@ -352,12 +350,39 @@ namespace AirBridge.VR
                     TargetPrompt = TargetSupplyPurpose = null;
                 }
             }
-            pickupOutline.Show(pickup);
+            pickupOutline.Show(scenario, pickup);
             if (scenario.Phase == RescuePhase.Complete)
             {
                 if (!scenario.mountain && replay.WasPressedThisFrame()) scenario.BeginExercise();
                 else if (confirm.WasPressedThisFrame()) scenario.StartScenario();
             }
+        }
+
+        private void TurnOnFoot(float axis, float seconds)
+        {
+            float amount = Mathf.Abs(axis);
+            float delta;
+            if (!scenario.mountain || scenario.Options.SnapTurn)
+            {
+                if (amount < .3f) stickTurned = false;
+                if (stickTurned || amount <= .7f) return;
+                stickTurned = true;
+                delta = 30f * Mathf.Sign(axis);
+            }
+            else
+            {
+                if (amount <= .2f) return;
+                float t = Mathf.InverseLerp(.2f, 1f, amount);
+                delta = Mathf.Sign(axis) * 75f * seconds * t * (.5f + .5f * t);
+            }
+            if (scenario.mountain)
+            {
+                // Rotate around the tracked eye even after a physical step away from the capsule.
+                Vector3 offset = Quaternion.Euler(0, -heading, 0) * (Eyes.transform.position - transform.position);
+                trackingOffset += Quaternion.Euler(0, -delta, 0) * offset - offset;
+            }
+            heading = Mathf.Repeat(heading + delta, 360f);
+            UpdateCamera();
         }
 
         private bool RaycastTarget(Ray ray, float reach, out RaycastHit hit)
@@ -530,7 +555,7 @@ namespace AirBridge.VR
             Cursor.visible = originalCursor;
         }
 
-        private void OnDisable() => pickupOutline.Show(null);
+        private void OnDisable() => pickupOutline.Clear();
 
         private void OnDestroy()
         {

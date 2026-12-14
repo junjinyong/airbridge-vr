@@ -322,8 +322,8 @@ namespace AirBridge.Tests
                 yield return null;
                 yield return null;
                 Assert.That(course.loadedParcel.activeSelf && scenario.HasCargo,Is.True);
-                Assert.That(view.IsThirdPerson,Is.EqualTo(n!=1));
-                foreach (var part in shell) Assert.That(part.forceRenderingOff,Is.EqualTo(n==1));
+                Assert.That(view.IsThirdPerson,Is.EqualTo(n==1));
+                foreach (var part in shell) Assert.That(part.forceRenderingOff,Is.EqualTo(n!=1));
                 if (n<2) view.ToggleView();
             }
             Assert.That(Application.isPlaying && sceneHandle==course.gameObject.scene.handle,Is.True);
@@ -1087,7 +1087,7 @@ namespace AirBridge.Tests
                 var phone=GameObject.Find("Dispatch phone").transform;
                 var banner=course.transform.Find("119 drone operations center/Operations board lettering");
                 Assert.That(Vector2.Angle(MountainCourse.Plan(head.forward),MountainCourse.Plan(banner.position-head.position)),Is.LessThan(2));
-                Assert.That(view.IsThirdPerson,Is.True);
+                Assert.That(view.IsThirdPerson,Is.False);
                 Assert.That(course.collectedParcel.activeSelf || course.Guiding || course.Searching,Is.False);
                 Assert.That(scenario.LoadedCount,Is.Zero);Assert.That(scenario.InHand,Is.Null);Assert.That(flight.RunNumber,Is.Zero);
                 Assert.That(course.GustLoad+course.Crosswind+course.RainIntensity+flight.Elapsed,Is.EqualTo(0).Within(.001f));
@@ -1701,6 +1701,9 @@ namespace AirBridge.Tests
                 AssertFlightControls(touchVisible:true,radioVisible:false);
                 Assert.That(ring.enabled || Shows("X"),Is.True);
                 Assert.That(rightRing.enabled,Is.False,"Only the left X is prompted for unload.");
+                var landing = course.transform.Find("Accepted landing area").GetComponent<MeshRenderer>();
+                Assert.That(landing.enabled,Is.False,"Accepted ground no longer has an approach wash.");
+                var touchdownView = view.IsThirdPerson;
                 Set("primaryButton",1); yield return null; yield return null;
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.WitnessFirstCollection));
                 AssertUprightHeadFrame(eye,views.questOrigin.transform,turnedHead*Quaternion.Euler(0,27,0));
@@ -1714,6 +1717,10 @@ namespace AirBridge.Tests
                 AssertFlightControls(touchVisible:true,radioVisible:false);
                 Assert.That(rightRing.enabled || Shows("↑"),Is.True);
                 Assert.That(ring.enabled,Is.False,"Only the right stick is prompted for relaunch.");
+                Assert.That(landing.enabled,Is.False);
+                Assert.That(view.IsThirdPerson,Is.EqualTo(touchdownView));
+                foreach (var name in new[] { "Aircraft heading", "Aircraft attitude" })
+                    Assert.That(views.hud.transform.Find(name).gameObject.activeInHierarchy,Is.True,name);
                 Assert.That(flight.controller.Running,Is.False);
                 SetStick(right,Vector2.up);
                 yield return null; yield return null;
@@ -2125,9 +2132,9 @@ namespace AirBridge.Tests
                 Assert.That(Vector3.Angle(head.forward,ray.direction),Is.GreaterThan(50));
                 Assert.That(Object.FindFirstObjectByType<GroundRescuePlayer>().TargetPrompt,Is.EqualTo("Answer 119 dispatch"));
                 var docked=GameObject.Find("Docked handset").transform;
-                Assert.That(OutlineVisible(docked),Is.True,"The right pointer highlights the handset independently of head gaze.");
+                Assert.That(OutlineVisible(docked,true),Is.True,"The right pointer highlights the handset independently of head gaze.");
                 Set("isTracked",0f);yield return null;yield return null;
-                Assert.That(OutlineVisible(docked),Is.False,"A lost aim pose clears the highlight.");
+                Assert.That(OutlineVisible(docked,false),Is.True,"A lost aim pose restores the idle cue.");
                 Aim(origin,orientation);yield return null;yield return null;
                 Set("triggerPressed",1f);yield return null;yield return null;
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.ListenToReport));
@@ -2187,16 +2194,16 @@ namespace AirBridge.Tests
                     Aim(center+Vector3.back*.75f+Vector3.up*.14f,Quaternion.LookRotation(Vector3.forward*.75f+Vector3.down*.14f));
                 }
                 AimAtKit(blanket);yield return null;yield return null;
-                Assert.That(OutlineVisible(blanket),Is.True);
-                Assert.That(OutlineVisible(parcel),Is.False);
+                Assert.That(OutlineVisible(blanket,true),Is.True);
+                Assert.That(OutlineVisible(parcel,false),Is.True);
                 var card = views.hud.transform.Find("Supply card");
                 yield return new WaitForSecondsRealtime(.11f);
                 Assert.That(card.gameObject.activeSelf, Is.True);
                 Assert.That(card.Find("Supply purpose").GetComponent<UnityEngine.UI.Text>().text,
                     Is.EqualTo("Helps prevent heat loss."));
                 AimAtKit(parcel);yield return null;yield return null;
-                Assert.That(OutlineVisible(blanket),Is.False);
-                Assert.That(OutlineVisible(parcel),Is.True,"Selectable kits all get the same cue.");
+                Assert.That(OutlineVisible(blanket,false),Is.True);
+                Assert.That(OutlineVisible(parcel,true),Is.True,"Selectable kits all get the same cue.");
                 yield return new WaitForSecondsRealtime(.11f);
                 Assert.That(card.Find("Supply purpose").GetComponent<UnityEngine.UI.Text>().text,
                     Is.EqualTo("Sealed kit assigned by dispatch."));
@@ -2213,11 +2220,11 @@ namespace AirBridge.Tests
                 Set("triggerPressed",0f); yield return null;
                 Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.LoadSupply));
                 Aim(above,down); yield return null; yield return null;
-                Assert.That(OutlineVisible(flight.transform),Is.True);
+                Assert.That(OutlineVisible(flight.transform,true),Is.True);
                 Aim(above,Quaternion.LookRotation(Vector3.up,Vector3.forward)); yield return null; yield return null;
-                Assert.That(OutlineVisible(flight.transform),Is.False,"Looking away with the pointer clears the cue.");
+                Assert.That(OutlineVisible(flight.transform,false),Is.True,"Looking away restores the airframe cue.");
                 Aim(above,down); yield return null; yield return null;
-                Assert.That(OutlineVisible(flight.transform),Is.True);
+                Assert.That(OutlineVisible(flight.transform,true),Is.True);
                 Set("triggerPressed",1f); yield return null; yield return null;
                 Assert.That(scenario.LoadedCount,Is.EqualTo(1));
                 Assert.That(OutlineVisible(flight.transform),Is.False);
@@ -2248,11 +2255,16 @@ namespace AirBridge.Tests
             }
         }
 
-        private static bool OutlineVisible(Transform item)
+        private static bool OutlineVisible(Transform item, bool? aimed = null)
         {
             foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>())
                 if (renderer.enabled && renderer.sharedMaterial && renderer.sharedMaterial.shader.name == "AirBridge/Rescue Pickup Outline")
-                    return true;
+                {
+                    var properties = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(properties);
+                    var tint = properties.GetColor("_OutlineTint");
+                    return !aimed.HasValue || (tint.g > tint.r) == aimed.Value;
+                }
             return false;
         }
     }

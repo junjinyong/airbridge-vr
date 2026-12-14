@@ -14,6 +14,7 @@ namespace AirBridge.UI
         private GroundRescuePlayer ground;
         private TrackedRescueControllers hands;
         private ControllerCue left, right;
+        private ControllerGroundGhost groundGhost;
         private GameObject transmitter;
         private Text missionInput;
         private RectTransform resetProgress;
@@ -73,6 +74,17 @@ namespace AirBridge.UI
                     flight.Training?.ControlsLocked == true ? TouchPart.None :
                     view ? TouchPart.Secondary : replay ? TouchPart.Trigger : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
+                // The crash camera has its own clearance. At a receipt keep the low flight
+                // view and real grip poses intact, even when the tracking volume crosses the yard.
+                if ((unload || depart || complete || phase is RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection ||
+                     (airbornePhase && !failed && flight.DestinationContact)) &&
+                    (NearSoil(hands.leftModel) || NearSoil(hands.rightModel)))
+                {
+                    groundGhost ??= new ControllerGroundGhost(hands);
+                    groundGhost.Draw(eye, flight.heightfield, flight.transform.position,
+                        leftVisible ? hands.ContactPoint(true, TouchPart.Primary) : null,
+                        rightVisible ? hands.ContactPoint(false, next) : null);
+                }
                 string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : next==TouchPart.Secondary ? "B" : next==TouchPart.Trigger ? null : "A";
                 glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X or A" : rightGlyph;
             }
@@ -83,6 +95,15 @@ namespace AirBridge.UI
             resetProgress.parent.gameObject.SetActive(hold>0f);
             resetProgress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,96f*hold);
         }
+
+        private bool NearSoil(Transform model)
+        {
+            if (!model.gameObject.activeInHierarchy) return false;
+            var p = model.position;
+            return p.y < course.flight.heightfield.Sample(p.x,p.z) + .2f;
+        }
+
+        private void OnDestroy() => groundGhost?.Dispose();
 
         private sealed class ControllerCue
         {

@@ -11,8 +11,8 @@ namespace AirBridge.UI
         private readonly RescueScenario scenario;
         private readonly RectTransform panel;
         private readonly Text title, subtitle, shortcut;
-        private readonly RectTransform[] rows = new RectTransform[5];
-        private readonly Text[] labels = new Text[5], values = new Text[5];
+        private readonly RectTransform[] rows = new RectTransform[6];
+        private readonly Text[] labels = new Text[6], values = new Text[6];
         private static readonly Color Navy = new Color32(10, 28, 40, 253);
         private static readonly Color Slate = new Color32(36, 62, 76, 250);
         private bool settings;
@@ -80,11 +80,13 @@ namespace AirBridge.UI
                 "Emergency delivery    |    2 stops    |    4 min";
             rows[3].gameObject.SetActive(settings);
             rows[4].gameObject.SetActive(settings);
+            rows[5].gameObject.SetActive(settings && quest);
             shortcut.gameObject.SetActive(!settings);
             if (settings)
             {
-                Option(0,30,110,430,"Turn sensitivity",options.GentleTurn ? "Gentle" : "Standard");
-                Option(1,30,201,430,"Starting view",options.ChaseView ? "Third person" : "First person");
+                Option(0,30,quest ? 93 : 110,430,"Turn sensitivity",options.GentleTurn ? "Gentle" : "Standard");
+                Option(1,30,quest ? 161 : 201,430,"Starting view",options.ChaseView ? "Third person" : "First person");
+                if (quest) Option(5,30,229,430,"Ground turning",options.SnapTurn ? "Snap 30°" : "Smooth");
                 Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
                 Option(3,610,20,140,"Back","‹");
                 Option(4,474,201,276,"Input overlay",options.AlwaysShowInputs ? "Always" : "Training only");
@@ -100,7 +102,7 @@ namespace AirBridge.UI
 
         private void Option(int i,float x,float y,float width,string label,string value)
         {
-            float h = i == 3 ? 58 : 77;
+            float h = i == 3 || (settings && rows[5].gameObject.activeSelf && x == 30) ? 58 : 77;
             rows[i].sizeDelta = new Vector2(width,h);
             rows[i].anchoredPosition = new Vector2(x,-y);
             labels[i].text = label;
@@ -172,6 +174,7 @@ namespace AirBridge.UI
                     case 2: options.LargeCaptions = !options.LargeCaptions; break;
                     case 3: settings=false; break;
                     case 4: options.AlwaysShowInputs = !options.AlwaysShowInputs; break;
+                    case 5: options.SnapTurn = !options.SnapTurn; break;
                 }
             }
             Refresh(quest);

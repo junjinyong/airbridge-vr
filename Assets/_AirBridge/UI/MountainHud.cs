@@ -45,6 +45,7 @@ namespace AirBridge.UI
         private bool tookOff, practicedDescent, lessonForQuest;
         private CanvasGroup radioOpacity;
         private RectTransform radioDeck;
+        private float sideShift;
         private float nextPaint;
         private RescuePhase paintedPhase;
         private FlightState paintedFlightState;
@@ -322,6 +323,16 @@ namespace AirBridge.UI
             var mission=course.scenario;
             var flight=course.flight;
             var phase=mission.Phase;
+            // The PC canvas scales with height. Keep the centre coaching column clear
+            // on 16:10 and narrower windows. The Quest canvas stays at 1280 x 720.
+            float shift = Mathf.Clamp((1280f - hazardCanvas.rect.width) * .5f, 0f, 142f);
+            if (sideShift != shift)
+            {
+                sideShift = shift;
+                instruments.anchoredPosition = new Vector2(151f - shift, 64f);
+                rateTape.anchoredPosition = new Vector2(151f - shift, -48f);
+                map.anchoredPosition = new Vector2(-329f + shift, 94f);
+            }
             paintedPhase=phase;
             paintedFlightState=flight.State;
             bool air=phase==RescuePhase.Flying;
@@ -335,10 +346,6 @@ namespace AirBridge.UI
                 ? flight.Training.Landing
                 : course.Searching && flight.HeightAboveGround<14);
             bool showingControls=pilot && (shownLesson!=PilotLesson.None || pilot.Precision || pilot.Braking || pilot.RadioHold > 0f || staged || parked);
-            // Leave the pad and the chase-view aircraft unobstructed.
-            var anchor=radioDeck.anchoredPosition;
-            anchor.x = cameraView.IsThirdPerson ? 58f : -radioDeck.rect.width*.5f;
-            radioDeck.anchoredPosition=anchor;
             radioOpacity.alpha=showingControls ? .9f : .59f;
             radioHold.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,268f*(pilot ? pilot.RadioHold : 0f));
             flightClock.gameObject.SetActive((air && !failed && !flight.Practicing) || firstReceipt);

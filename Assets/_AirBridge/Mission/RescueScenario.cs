@@ -9,7 +9,7 @@ namespace AirBridge.Mission
     internal sealed class PreflightOptions
     {
         internal bool GentleTurn, LargeCaptions, AlwaysShowInputs;
-        internal bool ChaseView = true;
+        internal bool ChaseView, SnapTurn;
     }
 
     public enum RescuePhase
@@ -386,6 +386,22 @@ namespace AirBridge.Mission
             player.Enter(stand, Mathf.Atan2(towardDrone.x, towardDrone.z) * Mathf.Rad2Deg, drone);
         }
 
+        // Rebuild eligible targets only on a phase change. All available kits get the same cue.
+        internal void MarkInteractions(RescuePickupOutline outline)
+        {
+            if (!mountain) return;
+            switch (Phase)
+            {
+                case RescuePhase.AnswerPhone: outline.Add(dockedHandset.transform); break;
+                case RescuePhase.CollectSupply:
+                    foreach (var item in supplies) outline.Add(item.shelfItem.transform);
+                    outline.Add(dockedHandset.transform, secondary: true);
+                    break;
+                case RescuePhase.LoadSupply: outline.Add(player.AircraftVisual); break;
+                case RescuePhase.ReadyToFly: outline.Add(station); break;
+            }
+        }
+
         public string PromptFor(Transform hit) => PromptFor(hit, out _, out _);
 
         internal string PromptFor(Transform hit, out Transform pickup, out string purpose)
@@ -421,7 +437,11 @@ namespace AirBridge.Mission
                 pickup = player.AircraftVisual;
                 return $"Load {SupplyLabel} onto drone";
             }
-            if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station)) return "Take the pilot seat";
+            if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station))
+            {
+                if (mountain) pickup = station;
+                return "Take the pilot seat";
+            }
             if (Phase == RescuePhase.UnloadSupply && hit.IsChildOf(flight.transform)) return $"Remove {SupplyLabel} from drone";
             if (Phase != RescuePhase.HandoverSupply) return null;
             if (Handover.interaction == "Table" && hit.IsChildOf(arrival.dropOff)) return "Place supplies on the marked table";

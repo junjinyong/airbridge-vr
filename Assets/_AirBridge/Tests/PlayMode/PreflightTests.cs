@@ -218,10 +218,20 @@ namespace AirBridge.Tests
                 yield return Select(2);
                 Assert.That(Label(0), Is.EqualTo("Turn sensitivity"));
                 var startingView = panel.Find("Flight desk/Option 1/Value").GetComponent<Text>();
-                Assert.That(startingView.text,Is.EqualTo("Third person"));
-                for (int i=0;i<3;i++) yield return Select(i);
                 Assert.That(startingView.text,Is.EqualTo("First person"));
-                if (!tutorial) yield return Select(1);
+                for (int i=0;i<3;i++) yield return Select(i);
+                Assert.That(startingView.text,Is.EqualTo("Third person"));
+                if (tutorial) yield return Select(1);
+                var turning = panel.Find("Flight desk/Option 5/Value").GetComponent<Text>();
+                Assert.That(turning.gameObject.activeInHierarchy,Is.EqualTo(quest));
+                if (quest)
+                {
+                    Assert.That(turning.text,Is.EqualTo("Smooth"));
+                    yield return Select(5);
+                    Assert.That(turning.text,Is.EqualTo("Snap 30°"));
+                    yield return Select(5);
+                    Assert.That(turning.text,Is.EqualTo("Smooth"));
+                }
                 Assert.That(panel.Find("Flight desk/Option 0/Value").GetComponent<Text>().text,Is.EqualTo("Gentle"));
                 Assert.That(panel.position, Is.EqualTo(fixedPoint));
                 Assert.That(Label(4), Is.EqualTo("Input overlay"));
@@ -597,7 +607,9 @@ namespace AirBridge.Tests
                     yield return Button(false);
                     yield return Recovered();
                     Assert.That(flight.State,Is.EqualTo(FlightState.Flying));
+                    Vector2 teachingPosition = ((RectTransform)diagram).anchoredPosition;
                     yield return Exercise(true);
+                    Assert.That(((RectTransform)diagram).anchoredPosition.y,Is.LessThan(teachingPosition.y));
                     Assert.That(scenario.LoadedCount,Is.EqualTo(2));
                     Assert.That(flight.AwaitingLift,Is.True);
                     Assert.That(flight.TimeLeft,Is.EqualTo(240));

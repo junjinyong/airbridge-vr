@@ -23,7 +23,7 @@ namespace AirBridge.UI
         private readonly bool[] pressed = new bool[Total];
         private readonly Color[] faces = new Color[Total], edges = new Color[Total];
         private readonly Hand left = new(), right = new();
-        private bool quest,ground,shown;
+        private bool quest,ground,shown,training;
         private Vector2 leftStick,rightStick,leftCue,rightCue;
         private static readonly Color Base = new Color32(13,31,42,209), Edge = new Color32(175,219,221,143),
             Active = new Color32(95,245,218,255), Good = new Color32(122,255,141,255), Wrong = new Color32(255,114,95,255);
@@ -84,10 +84,13 @@ namespace AirBridge.UI
             return overlay;
         }
 
-        private void Layout(bool touch,bool walking)
+        private void Layout(bool touch,bool walking,bool practice)
         {
             quest=touch; ground=walking;
-            rectTransform.anchoredPosition = touch ? new Vector2(157,238) : new Vector2(66,208);
+            training=practice;
+            rectTransform.anchoredPosition = practice
+                ? (touch ? new Vector2(157,238) : new Vector2(66,208))
+                : (touch ? new Vector2(105,166) : new Vector2(32,161));
             rectTransform.localScale = Vector3.one * (touch ? 1.06f : 1f);
             for (int i=0;i<Total;i++)
             {
@@ -120,10 +123,10 @@ namespace AirBridge.UI
             {
                 shown=visible;
                 gameObject.SetActive(visible);
-                if (shown) Layout(touch,walking);
+                if (shown) Layout(touch,walking,flight.Practicing);
             }
             if (!shown) return;
-            if (quest!=touch || ground!=walking) Layout(touch,walking);
+            if (quest!=touch || ground!=walking || training!=flight.Practicing) Layout(touch,walking,flight.Practicing);
             Array.Clear(value,0,Total);
             Vector2 l=default,r=default;
             if (quest)
@@ -236,10 +239,7 @@ namespace AirBridge.UI
             int i=(int)(isLeft ? Part.LStick : Part.RStick);
             float center=isLeft ? 58 : 182;
             float sign=isLeft ? 1 : -1;
-            Shape(mesh,center-sign*10,88,54,85,26,Edge);
-            Shape(mesh,center-sign*10,88,51,82,25,Base);
-            Shape(mesh,center,57,101,79,39,Edge);
-            Shape(mesh,center,57,98,76,38,Base);
+            TouchShell(mesh,center,sign);
             var origin=new Vector2(center-sign*17,55);
             Vector2 pos=isLeft ? leftStick : rightStick;
             Vector2 cue=isLeft ? leftCue : rightCue;
@@ -257,6 +257,49 @@ namespace AirBridge.UI
             }
             var knob=origin+new Vector2(pos.x,-pos.y)*13;
             Shape(mesh,knob.x,knob.y,17,17,8.5f,pos==Vector2.zero ? Muted : faces[i]);
+        }
+
+        // A continuous front rim. The handle starts on exactly the same lower arc,
+        // so no second layer or hidden rim can show through the translucent face.
+        private static void TouchShell(VertexHelper mesh, float center, float sign)
+        {
+            const int segments=48;
+            Vector2 Face(int i,float inset=0)
+            {
+                float a=i*(2f*Mathf.PI/segments);
+                return new Vector2(center+sign*(52-inset)*Mathf.Cos(a), -56-(41-inset)*Mathf.Sin(a));
+            }
+            void Strip(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+            {
+                int n=mesh.currentVertCount;
+                mesh.AddVert(a,color,Vector2.zero);
+                mesh.AddVert(b,color,Vector2.zero);
+                mesh.AddVert(c,color,Vector2.zero);
+                mesh.AddVert(d,color,Vector2.zero);
+                mesh.AddTriangle(n,n+1,n+2);
+                mesh.AddTriangle(n,n+2,n+3);
+            }
+            for (int i=0;i<segments;i++)
+            {
+                Vector2 a=Face(i,1.8f), b=Face(i+1,1.8f);
+                Strip(Face(i),Face(i+1),b,a,Edge);
+                Strip(a,b,new Vector2(center,-56),new Vector2(center,-56),Base);
+            }
+
+            // A tapered grip leans outwards, with a round heel and open top.
+            Vector2 Heel(int i,float inset=0)
+            {
+                float a=(i-9)*Mathf.PI/9;
+                return new Vector2(center+sign*(-15+(22-inset)*Mathf.Cos(a)), -108-(23-inset)*Mathf.Sin(a));
+            }
+            for (int i=9;i<18;i++)
+            {
+                Vector2 a=Heel(i,1.8f), b=Heel(i+1,1.8f);
+                Strip(Face(i),Face(i+1),b,a,Base);
+                Strip(a,b,Heel(i+1),Heel(i),Edge);
+            }
+            Strip(Face(9),Heel(9),Heel(9,1.8f),Face(9),Edge);
+            Strip(Face(18),Heel(18),Heel(18,1.8f),Face(18),Edge);
         }
 
         // One batched mesh for rounded keys, bezels, travel and stick caps. Local Y grows downward.

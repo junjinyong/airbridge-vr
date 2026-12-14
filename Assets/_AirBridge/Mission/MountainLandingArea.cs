@@ -8,6 +8,7 @@ namespace AirBridge.Mission
     {
         private const int Segments = 96;
         private readonly Mesh mesh;
+        private readonly Color32[] colors = new Color32[Segments * 2 + 1];
         private readonly MeshRenderer renderer;
         private Collider surface;
         private Transform target;
@@ -38,6 +39,15 @@ namespace AirBridge.Mission
                     Draw(box, target.position);
             }
             renderer.enabled = mesh.vertexCount != 0;
+            if (!renderer.enabled) return;
+            // Only fade close to this yard, never in response to a hill en route.
+            var distance = Vector3.Distance(flight.transform.position, target.position);
+            float clearance = flight.transform.position.y - target.position.y;
+            float approach = Mathf.Max(clearance, distance - radius);
+            byte alpha = (byte)Mathf.RoundToInt(Mathf.SmoothStep(13, 96, Mathf.InverseLerp(.35f, 6f, approach)));
+            if (colors[0].a == alpha) return;
+            for (int i = 0; i <= Segments; i++) colors[i].a = alpha;
+            mesh.colors32 = colors;
         }
 
         public void Hide() => renderer.enabled = false;
@@ -55,9 +65,8 @@ namespace AirBridge.Mission
             Vector3 localCenter = pose.InverseTransformPoint(center) - box.center;
             if (Mathf.Abs(localCenter.x) > half.x || Mathf.Abs(localCenter.z) > half.z) return;
 
-            var vertices = new Vector3[Segments + 1];
-            var colors = new Color32[vertices.Length];
-            var triangles = new int[Segments * 3];
+            var vertices = new Vector3[colors.Length];
+            var triangles = new int[Segments * 9];
             Vector3 offset = up * .018f;
             vertices[0] = renderer.transform.InverseTransformPoint(center + offset);
             colors[0] = new Color32(222, 45, 32, 96);
@@ -71,11 +80,16 @@ namespace AirBridge.Mission
                 float edgeX = BoxEdgeDistance(localCenter.x, localDirection.x, half.x);
                 float edgeZ = BoxEdgeDistance(localCenter.z, localDirection.z, half.z);
                 float edge = Mathf.Min(radius, Mathf.Min(edgeX, edgeZ));
-                vertices[i + 1] = renderer.transform.InverseTransformPoint(center + direction * edge + offset);
-                colors[i + 1] = colors[0];
-                triangles[i * 3] = 0;
-                triangles[i * 3 + 1] = (i + 1) % Segments + 1;
-                triangles[i * 3 + 2] = i + 1;
+                int inner = i + 1, next = (i + 1) % Segments + 1;
+                int outer = inner + Segments;
+                vertices[inner] = renderer.transform.InverseTransformPoint(center + direction * Mathf.Max(0, edge - .19f) + offset);
+                vertices[outer] = renderer.transform.InverseTransformPoint(center + direction * edge + offset);
+                colors[inner] = colors[0];
+                colors[outer] = new Color32(250, 65, 43, 203);
+                int j = i * 9;
+                triangles[j++] = 0; triangles[j++] = next; triangles[j++] = inner;
+                triangles[j++] = inner; triangles[j++] = next; triangles[j++] = outer;
+                triangles[j++] = outer; triangles[j++] = next; triangles[j] = next + Segments;
             }
             mesh.vertices = vertices;
             mesh.colors32 = colors;
