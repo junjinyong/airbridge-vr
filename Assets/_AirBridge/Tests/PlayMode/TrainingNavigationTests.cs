@@ -116,6 +116,120 @@ namespace AirBridge.Tests
             Assert.That(bottom,Is.GreaterThan(instruments.anchoredPosition.y));
         }
 
+        [UnityTest] public IEnumerator QuestCoachFitsEveryLesson() => CheckCoach(true);
+        [UnityTest] public IEnumerator DesktopCoachFitsEveryLesson() => CheckCoach(false);
+
+        private IEnumerator CheckCoach(bool quest)
+        {
+            yield return Open(quest);
+            var canvas = (RectTransform)view.hud.transform;
+            RectTransform Panel(string name) => (RectTransform)canvas.Find(name);
+            var coach = Panel("Tutorial coach");
+            var diagram = Panel("Input overlay");
+            var instruments = Panel("Flight instruments");
+            var steps = (PadDrill[])typeof(PilotTraining).GetField("Lesson",
+                BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Assert.That(steps.Length, Is.EqualTo(21));
+            var mission = Object.FindFirstObjectByType<MountainCourse>().scenario;
+            var options = typeof(RescueScenario).GetProperty("Options",Private).GetValue(mission);
+            foreach (bool large in new[] {false,true})
+            {
+                options.GetType().GetField("LargeCaptions",Private).SetValue(options,large);
+                typeof(PilotTraining).GetMethod("Begin",Private).Invoke(lesson,new object[] { false });
+                foreach (var step in steps)
+                {
+                    StartAt(step);
+                    yield return null;
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    string label = $"{step}, Quest={quest}, large={large}";
+                    Assert.That(lesson.Step,Is.EqualTo(step),label);
+                    Assert.That(coach.anchoredPosition, Is.EqualTo(quest ?
+                        new Vector2(-486,-192) : new Vector2(-504,-102)), label);
+                    Assert.That(diagram.anchoredPosition, Is.EqualTo(quest ?
+                        new Vector2(105,61) : new Vector2(66,208)), label);
+                    var note = coach.Find("Training header/Coaching").GetComponent<UnityEngine.UI.Text>();
+                    Assert.That(note.resizeTextMaxSize,Is.EqualTo(large ? 21 : 18),label);
+                    if (quest) Assert.That(note.cachedTextGenerator.fontSizeUsedForBestFit,
+                        Is.GreaterThanOrEqualTo(18),label + " caption");
+                    foreach (var text in coach.GetComponentsInChildren<UnityEngine.UI.Text>())
+                    {
+                        if (string.IsNullOrEmpty(text.text)) continue;
+                        Assert.That(text.cachedTextGenerator.characterCountVisible,
+                            Is.GreaterThanOrEqualTo(text.text.Length-1), $"{label}: {text.name} {text.text}");
+                    }
+                    if (!quest) continue;
+                    Assert.That(instruments.anchoredPosition.y, Is.EqualTo(-76), label);
+                    Assert.That(Panel("Vertical speed scale").anchoredPosition.y, Is.EqualTo(-188), label);
+                    float bottom = canvas.InverseTransformPoint(coach.TransformPoint(coach.rect.min)).y;
+                    Assert.That(bottom, Is.EqualTo(instruments.anchoredPosition.y+8).Within(.01f),label);
+                    foreach (var control in new[] { diagram, Panel("Pilot radio") })
+                    {
+                        float y = canvas.InverseTransformPoint(control.TransformPoint(control.rect.min)).y;
+                        Assert.That(1080f-(429f-y*100f/70f),Is.GreaterThan(20),label+" "+control.name);
+                    }
+                }
+            }
+        }
+
+        private static string[] Modes(bool quest) => quest
+            ? new[] { "Training only", "Auto", "Always", "Off" }
+            : new[] { "Training only", "Always", "Off" };
+
+        [UnityTest] public IEnumerator QuestDiagramRespectsUntrackedHandCues() => CheckModes(true);
+        [UnityTest] public IEnumerator DesktopDiagramCanBeDisabled() => CheckModes(false);
+
+        private IEnumerator CheckModes(bool quest)
+        {
+            yield return Open(quest);
+            var mission = Object.FindFirstObjectByType<MountainCourse>().scenario;
+            var diagram = view.hud.transform.Find("Input overlay").gameObject;
+            var coach = view.hud.transform.Find("Tutorial coach").gameObject;
+            foreach (string mode in Modes(quest))
+            {
+                yield return null;
+                yield return null;
+                Assert.That(diagram.activeSelf, Is.EqualTo(mode != "Off"), mode);
+                Assert.That(coach.activeInHierarchy, Is.True, mode);
+                PreflightTests.CycleOverlay(mission,quest);
+            }
+            flight.Fail("Training crash");
+            foreach (string mode in Modes(quest))
+            {
+                yield return null;
+                yield return null;
+                Assert.That(diagram.activeSelf, Is.EqualTo(quest ? mode == "Always" : mode != "Off"), mode);
+                PreflightTests.CycleOverlay(mission,quest);
+            }
+        }
+
+        [UnityTest] public IEnumerator TouchModesSurviveHandoff() => CheckHandoff(true);
+        [UnityTest] public IEnumerator DesktopModesSurviveHandoff() => CheckHandoff(false);
+
+        private IEnumerator CheckHandoff(bool quest)
+        {
+            yield return Open(quest);
+            var mission = Object.FindFirstObjectByType<MountainCourse>().scenario;
+            var diagram = view.hud.transform.Find("Input overlay").gameObject;
+            var coach = view.hud.transform.Find("Tutorial coach").gameObject;
+            var radio = view.hud.transform.Find("Pilot radio").gameObject;
+            foreach (string mode in Modes(quest))
+            {
+                typeof(RescueScenario).GetMethod("BeginTraining",Private).Invoke(mission, new object[] { true });
+                yield return null;
+                yield return null;
+                Assert.That(lesson.InMission && coach.activeInHierarchy, Is.True, mode);
+                Assert.That(diagram.activeSelf, Is.EqualTo(mode != "Off"), mode);
+                typeof(RescueScenario).GetMethod("FinishTraining",Private).Invoke(mission,null);
+                yield return null;
+                yield return null;
+                Assert.That(flight.AwaitingLift && !coach.activeInHierarchy, Is.True, mode);
+                Assert.That(diagram.activeSelf, Is.EqualTo(mode is "Auto" or "Always"), mode);
+                Assert.That(radio.activeInHierarchy, Is.True, mode);
+                PreflightTests.CycleOverlay(mission,quest);
+            }
+        }
+
         [UnityTest]
         public IEnumerator HeadMotionFindsGateWithoutSteering()
         {

@@ -1548,6 +1548,7 @@ namespace AirBridge.Tests
                 InputSystem.SetDeviceUsage(right,CommonUsages.RightHand);
                 var views=Object.FindFirstObjectByType<FlightQuestPresentation>();
                 views.ConfigureForPlatform(true);
+                PreflightTests.CycleOverlay(scenario, true); // Explicitly exercise Auto, including tracking loss.
                 var hand=Object.FindFirstObjectByType<TrackedRescueControllers>().leftModel;
                 var inputKey=views.hud.transform.Find("Mission input/Key").GetComponent<UnityEngine.UI.Text>();
                 var radioDeck=views.hud.transform.Find("Pilot radio").gameObject;

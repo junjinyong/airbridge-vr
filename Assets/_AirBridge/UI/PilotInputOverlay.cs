@@ -90,9 +90,8 @@ namespace AirBridge.UI
             quest=touch; ground=walking;
             training=practice;
             rectTransform.localScale = Vector3.one * (touch ? 1.06f : 1f);
-            var position = practice
-                ? (touch ? new Vector2(157,238) : new Vector2(66,208))
-                : (touch ? new Vector2(105,166) : new Vector2(32,161));
+            var position = touch ? new Vector2(105,166) :
+                practice ? new Vector2(66,208) : new Vector2(32,161);
             if (touch && !walking) position.y-=QuestControlDrop;
             rectTransform.anchoredPosition=position;
             for (int i=0;i<Total;i++)
@@ -121,9 +120,15 @@ namespace AirBridge.UI
             bool walking=scenario.Phase!=RescuePhase.Flying;
             bool available = scenario.Phase is not (RescuePhase.ChooseExercise or RescuePhase.Complete or
                 RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection) && !scenario.mountain.ReleasingKit;
-            var mode = scenario.Options.Overlay(touch);
-            bool visible = available && (mode == InputOverlayMode.Always ||
-                ((flight.Practicing || mode == InputOverlayMode.Auto) && !(touch && usesHandModels)));
+            // The interaction phase owns the hands even when tracking drops out.
+            bool hands = touch && usesHandModels;
+            bool visible = available && (scenario.Options.Overlay switch
+            {
+                InputOverlayMode.TrainingOnly => flight.Practicing && !hands,
+                InputOverlayMode.Auto => touch && !hands,
+                InputOverlayMode.Always => true,
+                _ => false
+            });
             if (shown!=visible)
             {
                 shown=visible;

@@ -1,6 +1,6 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 15 December 2026.** The team played the Linux build and the SpacingHud APK. FramingHud, the latest Quest build, launched with revised prompts and lower controls. Check readability while wearing the headset and verify both controls in a saved 16:9 clip. Windows playback and the course submission remain unconfirmed.
+**Solgae Village · 15 December 2026.** The team played the Linux build and the SpacingHud APK. TutorialHud launched on Quest 3 and reached OpenXR `FOCUSED`. Check readability while wearing the headset and verify both controls in a saved 16:9 clip. Windows playback and the course submission remain unconfirmed.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
@@ -22,23 +22,19 @@
 
 ### Shared project check
 
-On 15 December, an isolated Unity 6000.3.24f1 Linux Editor imported the 1,098 tracked files under `Assets/`, `Packages/` and `ProjectSettings/` without a pre-existing project Library. All **34 selected Play Mode tests** passed. The CLI wrapper exited early, but the Editor completed the run and wrote `Artifacts/Diagnostics/solgae-framing-review/clean-pr.xml` with zero failures or skips. [Repeat the checks](development.md#솔개마을-pr-검증).
+**TutorialHud.** In an isolated Unity 6000.3.24f1 Linux Editor, 26 project tests and four local checks passed across targeted runs. See `Artifacts/Diagnostics/quest-hud-layout/`. The first checks exposed a floating-point tolerance issue and a subsequent font-size check caught a cropped word. Use the last result per case in `quick.xml`, `bounds.xml`, `lessons.xml`, `finalhud.xml`, `caption.xml` and `widecaption.xml`, in that order.
 
-| Suite | Passed | Includes |
-| --- | ---: | --- |
-| MountainMissionTests | 16 | Dispatch, payload, active braking, hazards, retry and both deliveries using desktop and simulated Touch |
-| TrainingNavigationTests | 12 | Gates, return call, brake prediction, hover, drift and early landing |
-| SolgaePresentationTests | 4 | Pivot turns, HUD layout and resident hand poses |
-| PreflightTests | 2 | Rain and woodland only. Full-length Tutorials are separate runs. |
+- The desktop standalone lesson ran with Off and the simulated Touch loaded lesson with Always. Both completed all 21 steps in real time (276 and 305 seconds). Other tests cover defaults, skip, retries, untracked hands and the switch to mission flight.
+- The final panel adjustment changed only Quest text layout. The affected checks and Quest renders were repeated. Both caption sizes fit across 21 steps. The left panel sits 42 canvas units lower with an 8-unit gap above the instruments. Simulated 1920 × 1080 framing leaves more than 20 px below both controls.
 
-The snapshot matches FramingHud's project inputs after Git line-ending normalization and exclusion of the unused empty `Assets/Resources/` folder metadata. The build used an additional local Editor entry point for the code generation setting. The repository's [build menu](development.md#자동-테스트와-빌드) runs independently of that helper.
+**Earlier baseline.** A clean import of FramingHud's shared inputs passed [34 selected tests](development.md#솔개마을-pr-검증), including both deliveries, rain and woodland. See `solgae-framing-review/clean-pr.xml`. The [standard build menu](development.md#자동-테스트와-빌드) runs independently of the local Editor helper used to select OptimizeSize.
 
 ### Tutorial navigation and stopping checks
 
 Use the [Play Mode tests](development.md#자동-테스트와-빌드) to reproduce the checks. Evidence paths below refer to local `Artifacts/Diagnostics/` output. Simulated Touch tests exercise routing and mission state. Only a headset run can establish stereo readability, tracking and comfort.
 
 - **Training.** Run the [21-step lesson](../../Assets/_AirBridge/Tests/PlayMode/PreflightTests.cs) in real time. Earlier runs covered all four combinations of input and load. The empty simulated Touch run in `solgae-auto-hud/` also completed with active braking. Nominal gate approaches cleared tree crowns by at least 12.48 m in `tutorial-navigation/`. Detours can leave that corridor.
-- **HUD and controls.** The wearer found the corner text hard to read on SpacingHud. Across 239 flight frames of the supplied 1080p recording, the minimum bottom margins were 78 px under the input diagram and 94 px under the transmitter. Lowering both another 2.5° left about 25 px and 42 px in a **simulated** crop. See `solgae-hud-framing/` for the framing checks and `solgae-quest-spacing/` for grip and layout comparisons.
+- **HUD and controls.** The wearer found the corner text hard to read on SpacingHud. Across 239 flight frames of the supplied 1080p recording, the minimum bottom margins were 78 px under the input diagram and 94 px under the transmitter. Lowering both another 2.5° for FramingHud left about 25 px and 42 px in a **simulated** crop. See `solgae-hud-framing/` for the framing checks and `solgae-quest-spacing/` for grip and layout comparisons.
 - **Receipts.** Earlier mono renders in `solgae-clarity/` covered both yards, landings near the edge, different approach headings, the wave and carry, and low hands partly hidden by soil. Check the ground boundary in both eyes.
 
 **Active brake.** At about 5 m/s in straight, still-air Editor runs, the aircraft stopped in 4.9–5.1 m under braking versus 10.7 m on release (zero or two kits, `Diagnostics/solgae-brake/curve.log`). The updated marker uses the same physics. In `Artifacts/Diagnostics/solgae-auto-hud/`, `brake-sample.log` and `score.py` compare horizontal displacement after 200 simulation steps for 0, 0.36 and 0.50 kg payloads, including turns. Fit on 450 stops, the new estimate reduced mean horizontal error on 150 held-out stops from 0.252 m to 0.125 m and the 95th percentile from 0.613 m to 0.283 m. These simulated samples do not bound errors in play. Landing checks use actual motion.
@@ -58,7 +54,8 @@ A clone includes the project inputs. [Build locally](development.md#자동-테�
 
 | APK folder | SHA-256 | Evidence and limits |
 | --- | --- | --- |
-| FramingHud | `844e2600fdc781227e9aae06da50a91ba056f04a3a4499501b17befad9e3cb90` | Verified APK signature, sole RescueMission scene, OpenXR loader and notices. Clean install, matching device hash and OpenXR `FOCUSED`. Wearer and recording checks pending. See `solgae-framing-quest/`. |
+| TutorialHud | `1d1c30f97fc59438e5936f5091f501ca1f7efb7e78e64fdaac949eff55790728` | Verified signature, sole RescueMission scene, ARM64 IL2CPP, OpenXR loader, ZIP and both notices. Clean install, matching device hash and OpenXR `FOCUSED`. Wearer and recording checks pending. See `quest-hud-layout/`. |
+| FramingHud | `844e2600fdc781227e9aae06da50a91ba056f04a3a4499501b17befad9e3cb90` | Verified APK signature, sole RescueMission scene, OpenXR loader and notices. Clean install, matching device hash and OpenXR `FOCUSED`. See `solgae-framing-quest/`. |
 | SpacingHud | `8a53795eccd8009dc8490be47f374136e602f6eb8df4bc2ea272b84d4633a21b` | Last wearer comparison for heading, objective text and controller margins. See `solgae-spacing-quest/`. |
 | AutoHud | `e48a34320c24497c8133d5a19dc563c05eff06452f51cfd7e38023f103f284f7` | Same source inputs as the tested Linux demo. OpenXR reached `FOCUSED`. See `solgae-auto-hud-quest/`. |
 
@@ -66,7 +63,7 @@ The separate Inje exercise build at `b052261` completed three Quest presets with
 
 ### Preflight and flight checks requiring a headset
 
-Use the [cable-free handoff and feedback checklist](development.md#quest-검증-시점과-연결). Record the APK hash and which checks the wearer actually completed. Prioritize Auto versus Always, grip brightness, text readability, the lower controls in both flights and a saved 16:9 crop.
+Use the [cable-free handoff and feedback checklist](development.md#quest-검증-시점과-연결). Record the APK hash and which checks the wearer actually completed. Compare Training only with Off, Auto and Always. Check grip brightness, the first caption and the lower controls in both flights and a saved 16:9 crop.
 
 1. Check menu reach seated and standing, captions and Smooth versus Snap 30° on foot. Compare Standard and Gentle in flight. Check phone volume, skip cancellation, replay and shelf selection.
 2. Fly the empty Tutorial. Look away and return to the white marker without steering. Check the chase anchor and optional orbit. Release both axes. Accelerate to the chime and stop with right grip. Compare right-grip braking with releasing the stick. Check view comfort during both half-turns, narration timing, wrong inputs, the optional X retry and A after a crash.
@@ -76,7 +73,7 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 
 ## Next work
 
-- Check the revised Quest layout against SpacingHud in both Auto and Always using the [headset checklist](#preflight-and-flight-checks-requiring-a-headset). Identify the submitted APK by hash and use it on the exhibition headset.
+- Check the fixed Tutorial panel, shared lower controls and the default handoff to diagram-free flight using the [headset checklist](#preflight-and-flight-checks-requiring-a-headset). Identify the submitted APK by hash and use it on the exhibition headset.
 - Prepare and test the [Windows archive](development.md#windows-보관본) from the same source. The verified desktop executable is for Linux. A Windows build and run have yet to be confirmed.
 - Track the [graded submission, separate slide delivery and booth rehearsal](evaluation.md). Verify that the video and report describe the submitted build. Neither a local build nor a successful installation proves submission.
 - Open scope includes free inventory selection, load-dependent energy use, battery depletion behavior and reviewed first-aid guidance. [Requirements and deferred proposals](requirements-review.md#남아-있는-일)

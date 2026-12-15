@@ -65,14 +65,18 @@ namespace AirBridge.UI
             }
             if (quest)
             {
-                Place(root,-470,-150,286,212);
-                Place(status.rectTransform,10,-3,124,26);
-                Place(feedback.rectTransform,136,-3,140,26);
-                Place(chipFace.rectTransform,10,-31,266,29);
-                Place(key.rectTransform,4,0,258,29);
-                Place(action.rectTransform,10,-62,266,50);
-                Place(note.rectTransform,10,-112,266,92);
-                information.anchoredPosition = new Vector2(652,26);
+                // Keep the top fixed three degrees lower and leave eight units above
+                // the shared instruments, including during the longest narration.
+                const float drop = .6f * QuestPitchStep;
+                const float width = 302f, inner = width-16f;
+                Place(root,-184-width,-150-drop,width,236);
+                Place(status.rectTransform,8,0,124,24);
+                Place(feedback.rectTransform,width-148,0,140,24);
+                Place(chipFace.rectTransform,8,-24,inner,27);
+                Place(key.rectTransform,4,0,inner-8,27);
+                Place(action.rectTransform,8,-51,inner,49);
+                Place(note.rectTransform,8,-100,inner,128);
+                information.anchoredPosition = new Vector2(width+366,26+drop);
             }
             else
             {
@@ -90,7 +94,8 @@ namespace AirBridge.UI
             information.localScale = Vector3.one * (quest ? .89f : 1f);
             action.alignment = quest ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             action.resizeTextMinSize = quest ? 18 : 14;
-            note.resizeTextMinSize = quest ? 16 : 14;
+            note.resizeTextMinSize = quest ? 18 : 14;
+            note.lineSpacing = quest ? .90f : 1f;
             status.fontSize = feedback.fontSize = quest ? 14 : 15;
             refreshAt = 0;
         }
@@ -210,19 +215,6 @@ namespace AirBridge.UI
                 }
             }
             note.text = correct ? training.Correction : message;
-            if (quest)
-            {
-                // Longer narration can grow into the gap above telemetry without
-                // shrinking every caption or moving the controls between steps.
-                float height = Mathf.Clamp(Mathf.Ceil(note.preferredHeight)+4f,92f,144f);
-                if (height != note.rectTransform.rect.height)
-                {
-                    note.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
-                    root.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,120f+height);
-                    strip.sizeDelta = root.sizeDelta;
-                    bar.anchoredPosition = new Vector2(0,4-root.rect.height);
-                }
-            }
 
             bool showPad = (training.Landing || step == PadDrill.Return) && !failed;
             var assistance = failed || finished || training.RadioText != null ? null : training.Assistance;
