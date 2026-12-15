@@ -119,13 +119,15 @@ namespace AirBridge.Tests
                     Assert.That(1080f - (429f - y*100f/70f), Is.GreaterThan(20f), panel.name);
                 }
             }
-            CheckFlightLayout();
-
-            // Always changes visibility only. It must not move the instruments.
-            var options = typeof(RescueScenario).GetProperty("Options", Private).GetValue(mission);
-            options.GetType().GetMethod("CycleOverlay", Private).Invoke(options, new object[] {true});
-            yield return new WaitForSecondsRealtime(.3f);
-            CheckFlightLayout();
+            Assert.That(diagram.gameObject.activeSelf, Is.False, "Training only is the mission default");
+            foreach (var mode in new[] { "Auto", "Always", "Off", "Training only" })
+            {
+                PreflightTests.CycleOverlay(mission, true);
+                yield return new WaitForSecondsRealtime(.15f);
+                if (mode is "Auto" or "Always") CheckFlightLayout();
+                else Assert.That(diagram.gameObject.activeSelf, Is.False, mode);
+                Assert.That(radio.gameObject.activeInHierarchy, Is.True, mode);
+            }
         }
 
         [UnityTest]

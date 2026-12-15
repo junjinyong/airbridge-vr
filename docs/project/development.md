@@ -33,13 +33,16 @@
 
 | 항목 | 기본값 | 다른 선택 |
 | --- | --- | --- |
-| Input overlay | PC는 Training only · Quest는 Auto | Always · Quest에서는 Training only도 선택 가능 |
+| Input overlay | 두 기기 모두 Training only | Quest 전용 Auto · Always · Off |
 | Turn sensitivity | Standard · PC는 즉시 최대 회전 속도를 요청하고 Touch는 스틱 입력에 비례 | Gentle · PC는 0.24초에 걸쳐 가속, Touch는 작은 입력을 완화 |
 | Starting view | First person · 본 비행과 비행 재시도 | Third person · Tutorial은 설정에 관계없이 3인칭으로 시작 |
 | Ground turning (Quest 전용) | Smooth · 오른쪽 스틱 좌우 20% 이내는 정지, 최대 75°/s | Snap 30° · 한 번 꺾을 때마다 30° 회전. 다음 회전 전에 스틱을 중앙으로 |
 | Captions | 기본 크기 | 큰 글씨 · 긴 문장은 두 줄에 맞춰 기본 크기까지 줄어들 수 있습니다 |
 
-**Training only**는 두 Tutorial에서만 입력 도식을 표시합니다. Quest의 **Auto**는 본 비행에도 표시합니다. 두 모드 모두 3D Touch가 필요한 단계에서는 도식을 숨깁니다. 손을 잠깐 시야 밖으로 옮겨도 바뀌지 않습니다. 녹화용 **Always**는 지상 조작과 비행에서 3D Touch와 함께 표시할 수 있습니다. 메뉴와 수령 연출 중에는 꺼집니다. 본 임무에서는 도식이 연습 때보다 왼쪽 아래에 붙습니다. Quest의 **Auto**와 **Always**는 조종기 위치가 같습니다. 녹화 범위는 기기 설정에 따라 달라질 수 있으니 제출 전 짧은 16:9 영상에서 아래쪽 두 조종기가 모두 보이는지 확인하세요.
+**Input overlay**는 2D 키보드·Touch 도식만 바꿉니다. 선택은 앱을 종료할 때까지 유지됩니다. **Off**에서도 음성·자막·추천 조작과 3D 손 모델, 비행 조종기를 쓸 수 있습니다.
+
+- **Training only**는 메뉴에서 시작한 Tutorial과 두 물자를 실은 Tutorial에서만 표시합니다. **Auto**는 Quest에서 본 비행까지 표시합니다. 두 모드 모두 3D Touch가 필요한 동안에는 도식을 숨깁니다. 추적이 잠시 끊겨도 도식이 다시 켜지지 않습니다.
+- **Always**는 지상 조작과 비행을 녹화할 때 씁니다. 3D Touch와 동시에 보일 수 있지만 메뉴와 수령 연출에서는 숨깁니다. Quest의 하단 두 조종기는 연습과 본 비행에서 같은 자리에 있습니다. PC 키보드는 본 비행에서 더 왼쪽 아래로 이동합니다.
 
 입력 표시에서 주황색 윤곽은 다음 조작, 청록색은 실제 입력, 녹색은 성공, 붉은색은 교정을 뜻합니다. 예외로 Quest의 그립 입력(LG·RG)은 항상 하늘색입니다. 키 입력은 파일에 저장하지 않습니다. 두 선회 모드의 최대 목표 각속도는 45°/s이며 정밀 모드에서는 9°/s입니다.
 
@@ -214,6 +217,19 @@ unity test . --mode PlayMode --filter 'AirBridge.Tests.MountainMissionTests;AirB
 - 사본의 `Library/`는 해당 경로에서 Unity가 생성한 상태로 유지합니다. 다른 프로젝트의 캐시를 덮어쓰거나 원본과 공유하지 않습니다. 새 팀원 환경을 검증할 때는 별도의 깨끗한 사본을 사용합니다.
 - 소스 일부만 바뀌어도 기기에서 시험하려면 새 APK가 필요합니다. 설치 시 앱 데이터를 지우는 절차와 빌드 캐시는 독립적입니다. [빌드 시간 비교](workflow-profiling.md#quest-빌드-비교) · [Unity 6.3 캐시 안내](https://docs.unity3d.com/6000.3/Documentation/Manual/build-cache-location-reference.html)
 
+Linux에서는 [작업 사본 동기화 도구](../../tools/workflow/sync_quest.sh)를 저장소 루트에서 실행할 수 있습니다. 이미 Android 빌드에 쓴 사본이 있다면 그 경로를 유지합니다. 아래 경로는 새로 시작할 때의 예시입니다. PC와 Android 빌드를 같은 사본에서 번갈아 실행하면 플랫폼 재임포트가 발생할 수 있습니다.
+
+```bash
+QUEST_COPY=Artifacts/Quest/project
+bash tools/workflow/sync_quest.sh "$QUEST_COPY"
+# 삭제와 덮어쓰기 목록을 확인한 다음 적용합니다.
+bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply
+unity build "$QUEST_COPY" --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --allow-dirty-build --no-tail --timeout 1800 --json
+```
+
+- 전용 사본은 `Artifacts/…/project`에 둡니다. Git 작업 트리, 잠긴 사본, 입력 트리 안의 링크는 허용하지 않습니다. 적용 시 세 폴더의 파일 내용을 체크섬으로 비교하고 사본에서 교체·삭제한 파일은 `Artifacts/Diagnostics/quest-backup-*/`에 보관합니다. 사본에만 둔 Editor 스크립트도 대상입니다. 필요한 경우 별도로 검토해 복원하고 빌드 기록에 명시합니다.
+- 빌드에 성공한 뒤 **사본 안의** `Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk`를 사용합니다. 실제 설치할 파일을 버전별로 보관하고 아래 절차에 따라 해시와 실행 씬을 확인합니다. 이전 출력이 남아 있을 수 있으니 빌드 실패 시에는 설치하지 않습니다.
+
 ### Windows 보관본
 
 [평가 안내와 조교 답변](evaluation.md#두-실행본의-용도)에 따라 Windows에서 별도로 실행 가능한 보관본을 준비합니다. 이 저장소의 [전시용 빌드 메뉴](../../Assets/_AirBridge/Editor/FlightBuild.cs)는 Linux와 Android를 지원합니다. 아래는 **Windows에서 검증할 절차**입니다.
@@ -288,7 +304,7 @@ AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
 
 - 운용센터에서 한 걸음 옆으로 이동한 뒤 Smooth로 약하게·강하게 돌려 봅니다. 머리가 옆으로 끌리거나 어지럽지 않은지, Snap 30°가 더 편한지 묻습니다.
 - 두 마당에서 수령을 기다리며 손을 높였다 낮춥니다. 흙에 가려진 부분만 반투명해지는지, 양쪽 눈에서 버튼과 지면 경계가 편안하게 보이는지 묻습니다. 첫 재이륙 전 HUD와 양손도 확인합니다.
-- **Auto**에서 3D Touch와 입력 도식이 교대하는지, 그립을 가볍게 쥘 때와 누를 때 밝기가 다른지 확인합니다. 정면을 보며 연습·본 비행의 HDG와 남은 시간을 읽어 봅니다.
+- 기본값으로 연습을 끝내거나 건너뛰면 도식이 사라지는지 확인합니다. **Auto**에서 3D Touch와 도식이 교대하는지, 그립을 가볍게 쥘 때와 누를 때 밝기가 다른지 확인합니다. 정면을 보며 연습·본 비행의 HDG와 남은 시간을 읽어 봅니다.
 - **Input overlay → Always**로 녹화한 가로 16:9 파일을 재생합니다. Tutorial과 본 비행에서 좌하단 도식이 잘리거나 자막·중앙 조종기를 가리는지 묻습니다. 헤드셋 안에서 본 위치와 실제 녹화 구도를 구분합니다.
 
 검토자는 바뀐 동작부터 확인하고 지령·적재·조종석·비행·수령이 이어지는지 확인합니다. 조작을 바꿨다면 PC와 Quest의 대응 입력, 1·3인칭, 실패 후 재시도와 완료 후 재시작을 비교합니다. 독립 비행은 병원 출발·양 스틱·정밀 비행과 제동·링 접촉, 관측 지도는 고개 추적·타일 교체를 확인합니다. 사용한 커밋이나 APK 해시와 기기 모델을 기록하고 **자동 시작 확인과 직접 플레이한 범위**를 구분합니다. 프레임 시간과 메모리는 측정값으로 남깁니다. [검증 기록](status.md#validation)

@@ -68,12 +68,33 @@ python3 tools/workflow/profile_feedback.py snapshot-retries "$AIRBRIDGE_SESSION_
 | 수평계 기수 정렬 | 같은 경로 재사용 | 1 | 38 | 66초 |
 | SpacingHud | 새 경로에 일부 캐시 복사 | 3,223 | 270 | 408초 |
 | FramingHud | 새 경로에 일부 캐시 복사, 논리 CPU 8개로 제한 | 3,223 | 270 | 551초 |
+| TutorialHud 첫 시도 | 기존 Android 경로, 논리 CPU 16개 | 79 | 변환 중 종료 | 56.7초 |
+| TutorialHud 재시도 | 같은 경로, .NET 병렬도 3 | 0 | 142 | 61.6초 |
 
 FramingHud의 첫 갱신 131초에는 스크립트 후처리 설정(`ILPP-Configuration`) 60초가 포함됩니다. Android 스크립트 처리에도 같은 단계가 60초 더 걸렸습니다. 마지막 네이티브 빌드 구간은 직전 114초에서 219초로 늘었습니다. 앱 교체·실행은 별도로 약 6초였습니다. 변경 내용과 시스템 부하가 달라 CPU 제한만으로 시간 차이를 설명할 수는 없습니다. 후처리 대기 원인도 확정되지 않았습니다.
 
-다음 비교는 [Android 작업 경로](development.md#quest-반복-빌드)와 빌드 설정을 유지하고, 한 번에 한 조건만 바꿉니다. 임포트 수, ILPP 소요 시간, ARM64 작업 수, Gradle과 설치 시간을 기록합니다. 병렬도를 비교할 때는 CPU별 사용률과 메모리·스왑·디스크 대기도 함께 측정합니다. 에디터의 작업 스레드 수와 전체 프로세스의 CPU 제한은 별도 설정입니다.
+TutorialHud는 `Artifacts/Diagnostics/solgae-two-deliveries/project`와 그 경로의 캐시를 재사용했습니다. 두 시도 모두 Unity 워커 2개, ARM64 개발 빌드, 사본 전용 `SolgaeLocalQuestBuild.Build`의 `OptimizeSize`를 사용했습니다. 동기화 후 해당 Editor 보조 코드와 메타데이터만 복원했습니다. 새 환경에서는 [기본 빌드 메서드](development.md#quest-반복-빌드)를 사용하고 코드 생성 설정 차이를 기록합니다.
 
-근거는 `Artifacts/Diagnostics/` 아래 `solgae-hud-overlay/`, `solgae-heading-anchored-hud/`, `solgae-spacing-quest/`, `solgae-framing-quest/`의 명령 기록과 빌드 로그입니다.
+- 첫 시도는 4 GiB 스왑이 가득 차 `earlyoom`이 IL2CPP를 종료했습니다. 시스템 기록으로 확인했습니다. 재시도에는 `DOTNET_PROCESSOR_COUNT=3`을 적용했습니다. 시작 시 가용 메모리도 5.1 GiB에서 7.3 GiB로 늘어 병렬도 변경만의 효과는 분리할 수 없습니다.
+- 재시도에서 긴 ILPP 대기는 보이지 않았습니다. 로그의 ILPP 완료 행은 초 단위로 0초이며 남은 Bee trace의 한 실행은 26 ms입니다. 마지막 Tundra 단계 23.9초, Gradle 11.3초였습니다. 호스트 CPU 평균 43.8%, 최대 99.9%, 평균 I/O 대기 0.75%, 최소 가용 메모리 2,301 MiB, 최대 스왑 점유 3,492 MiB였습니다.
+- 첫 명령부터 성공까지 151초입니다. 실패 56.7초, 원인 확인과 재시도 준비 32.8초, 성공 61.6초를 포함합니다. APK 검증과 기기 작업은 별도입니다. 기존 앱 제거부터 설치본 해시 확인·실행까지 5.1초(설치 3.9초 포함), OpenXR 포커스 확인에 2.2초가 걸렸습니다. 빌드마다 변경 범위와 캐시가 다르므로 이 시간을 고정 예측치로 쓰지 않습니다.
+
+근거는 `Artifacts/Diagnostics/` 아래 `solgae-hud-overlay/`, `solgae-heading-anchored-hud/`, `solgae-spacing-quest/`, `solgae-framing-quest/` 및 `quest-hud-layout/`의 명령 기록과 빌드 로그입니다. 마지막 폴더의 `build.jsonl`과 `incremental.jsonl`이 두 시도의 자원 표본입니다.
+
+### Linux 빌드 자원 측정
+
+[Android 사본 동기화](development.md#quest-반복-빌드)가 끝난 뒤 같은 셸에서 실행합니다. [Linux 계측 도구](../../tools/workflow/profile_linux.py)는 약 1초마다 호스트 전체의 논리 CPU별 사용률과 I/O 대기, 가용 메모리, 사용 중인 Swap, 누적 Swap 입출력 페이지 수를 UTC로 남깁니다. 명령 인자나 Unity 로그 내용은 계측 파일에 저장하지 않습니다.
+
+```bash
+RUN=$(mktemp -d "$PWD/Artifacts/Diagnostics/quest-run-XXXXXXXX")
+python3 tools/workflow/profile_feedback.py run --events "$RUN/commands.jsonl" --phase android-build -- \
+  env DOTNET_PROCESSOR_COUNT=3 python3 tools/workflow/profile_linux.py "$RUN/host.jsonl" \
+  unity build "$QUEST_COPY" --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid \
+  --allow-dirty-build --log-file "$RUN/build.log" --no-tail --timeout 1800 --json --args="-job-worker-count 2"
+```
+
+- 메모리가 빠듯하면 위 예시처럼 해당 명령에서만 .NET 병렬도와 Unity 워커 수를 각각 조정합니다. 두 값이 네이티브 컴파일이나 Gradle까지 일괄 제한하지는 않습니다. CPU 고정은 걸지 않습니다. 첫 행 `allowed`로 실제 CPU 범위를 확인합니다. CPU별 사용률에는 다른 앱도 포함됩니다. Swap 점유량과 측정 중 실제 전송량을 구분하려면 `pswpin`, `pswpout`의 증가량에 `page_bytes`를 곱합니다.
+- Editor 로그의 첫 `Imports` 중 `actual`, 완료된 `C_Android_arm64` 행 수, 마지막 Tundra 경과 시간과 `Building Gradle project` 시간을 읽습니다. `ILPP-Configuration`은 해당 빌드 시각의 `Library/Bee/*.traceevents`에서 같은 시각의 중복 이벤트를 빼고 `dur`(µs)을 확인합니다. 이전 빌드의 trace가 남을 수 있습니다. 로그와 trace는 로컬에서만 다룹니다.
 
 ## 병목을 구분할 때
 

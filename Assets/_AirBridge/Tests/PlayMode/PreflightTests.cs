@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using AirBridge.Mission;
 using AirBridge.VR;
 using NUnit.Framework;
@@ -14,6 +15,14 @@ namespace AirBridge.Tests
 {
     public sealed class PreflightTests
     {
+        // For isolated state tests. Run() also exercises the real Settings buttons.
+        internal static void CycleOverlay(RescueScenario scenario, bool quest)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var options = typeof(RescueScenario).GetProperty("Options", hidden).GetValue(scenario);
+            options.GetType().GetMethod("CycleOverlay", hidden).Invoke(options, new object[] { quest });
+        }
+
         [UnityTest]
         public IEnumerator WoodlandRespectsSolgaeFlightAndVillage()
         {
@@ -236,18 +245,21 @@ namespace AirBridge.Tests
                 Assert.That(panel.position, Is.EqualTo(fixedPoint));
                 Assert.That(Label(4), Is.EqualTo("Input overlay"));
                 var overlayOption = panel.Find("Flight desk/Option 4/Value").GetComponent<Text>();
-                Assert.That(overlayOption.text,Is.EqualTo(quest ? "Auto" : "Training only"));
-                yield return Select(4);
-                Assert.That(overlayOption.text,Is.EqualTo("Always"));
-                yield return Select(4);
                 Assert.That(overlayOption.text,Is.EqualTo("Training only"));
-                if (quest)
+                string[] choices = quest
+                    ? new[] { "Auto", "Always", "Off", "Training only", "Auto", "Always" }
+                    : new[] { "Always", "Off", "Training only", "Always" };
+                foreach (var choice in choices)
                 {
                     yield return Select(4);
-                    Assert.That(overlayOption.text,Is.EqualTo("Auto"));
+                    Assert.That(overlayOption.text,Is.EqualTo(choice));
                 }
-                yield return Select(4);
-                Assert.That(overlayOption.text,Is.EqualTo("Always"));
+                // Run the standalone lesson from start to finish without any input diagram.
+                if (tutorial)
+                {
+                    yield return Select(4);
+                    Assert.That(overlayOption.text,Is.EqualTo("Off"));
+                }
                 yield return Select(3);
                 Assert.That(Label(1), Is.EqualTo("Tutorial"));
                 if (tutorial)
@@ -301,7 +313,7 @@ namespace AirBridge.Tests
                     Assert.That(training.InMission,Is.EqualTo(inMission));
                     Assert.That(link.FeedActive,Is.False);
                     Assert.That(link.MonitorCamera.targetTexture,Is.Null);
-                    Assert.That(diagram.gameObject.activeSelf,Is.True);
+                    Assert.That(diagram.gameObject.activeSelf,Is.EqualTo(inMission));
                     Assert.That(views.hud.transform.Find("Tutorial coach").gameObject.activeSelf,Is.True);
                     Assert.That(flight.GetComponent<FlightInput>().cameraView.IsThirdPerson,Is.True);
                     Assert.That(scenario.LoadedCount,Is.EqualTo(inMission ? 2 : 0));
@@ -619,7 +631,8 @@ namespace AirBridge.Tests
                     Assert.That(flight.State,Is.EqualTo(FlightState.Flying));
                     Vector2 teachingPosition = ((RectTransform)diagram).anchoredPosition;
                     yield return Exercise(true);
-                    Assert.That(((RectTransform)diagram).anchoredPosition.y,Is.LessThan(teachingPosition.y));
+                    Assert.That(((RectTransform)diagram).anchoredPosition,
+                        Is.EqualTo(quest ? teachingPosition : new Vector2(32,161)));
                     Assert.That(scenario.LoadedCount,Is.EqualTo(2));
                     Assert.That(flight.AwaitingLift,Is.True);
                     Assert.That(flight.TimeLeft,Is.EqualTo(240));

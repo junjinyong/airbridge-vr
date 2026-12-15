@@ -89,8 +89,9 @@ namespace AirBridge.UI
                 if (quest) Option(5,30,229,430,"Ground turning",options.SnapTurn ? "Snap 30°" : "Smooth");
                 Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
                 Option(3,610,20,140,"Back","‹");
-                Option(4,474,201,276,"Input overlay",options.Overlay(quest) switch
+                Option(4,474,201,276,"Input overlay",options.Overlay switch
                 {
+                    InputOverlayMode.Off => "Off",
                     InputOverlayMode.Auto => "Auto",
                     InputOverlayMode.Always => "Always",
                     _ => "Training only"
