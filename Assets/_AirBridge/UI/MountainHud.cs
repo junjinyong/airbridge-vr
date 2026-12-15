@@ -282,8 +282,7 @@ namespace AirBridge.UI
             if (flight.State == FlightState.Ready || flight.AwaitingLift)
                 tookOff = practicedDescent = false;
             var lesson = CurrentLesson(flight);
-            var cue = flight.Training?.PromptBrake == true ? PadDrill.Brake : flight.Drill;
-            transmitter.SetDrill(flight.State == FlightState.Flying && flight.Training?.ControlsLocked != true ? cue : PadDrill.Off);
+            transmitter.SetDrill(flight.Training?.Recommended ?? PadDrill.Off);
             bool quest = presentation.IsQuest;
             if (shownLesson == lesson && lessonForQuest == quest) return;
             shownLesson = lesson;

@@ -15,6 +15,8 @@ namespace AirBridge.UI
         private readonly SkipPrompt skip;
         private readonly PilotPanel chipFace;
         private float refreshAt;
+        private PadDrill lastStep, lastCue;
+        private bool wasObserving, wasLocked, wasListening, wasContact;
 
         internal PilotTrainingPanel(Transform canvas)
         {
@@ -64,9 +66,20 @@ namespace AirBridge.UI
                 refreshAt = 0;
             }
             skip.Show(visible ? training.HoldProgress : 0,quest,visible && training.CanSkip,quest ? 225 : 175);
-            if (!visible || Time.unscaledTime < refreshAt) return;
-            refreshAt = Time.unscaledTime + .06f;
+            if (!visible) return;
             var step = training.Step;
+            var cue = training.Recommended;
+            // Throttle telemetry, never a handoff between narration, action and confirmation.
+            if (Time.unscaledTime < refreshAt && lastStep == step && lastCue == cue &&
+                wasObserving == training.Observing && wasLocked == training.ControlsLocked &&
+                wasListening == training.Listening && wasContact == flight.DestinationContact) return;
+            lastStep = step;
+            lastCue = cue;
+            wasObserving = training.Observing;
+            wasLocked = training.ControlsLocked;
+            wasListening = training.Listening;
+            wasContact = flight.DestinationContact;
+            refreshAt = Time.unscaledTime + .06f;
             // The central gap leaves the projected nose and horizon visible in chase view.
             gauge.gameObject.SetActive(false);
             bool failed = flight.State == FlightState.Failed;
@@ -79,7 +92,7 @@ namespace AirBridge.UI
             feedback.text = failed ? "TRAINING PAUSED" : finished ? "READY" :
                 training.OfferRetry ? (quest ? "X  →  RETRY STEP" : "ENTER  →  RETRY STEP") :
                 training.CanSkip ? (quest ? "Hold R grip to skip" : "Hold Space to skip") :
-                training.Success != null && step != PadDrill.Brake ? "OK   " + training.Success :
+                training.Observing ? "STEP COMPLETE" :
                 training.InMission ? (quest ? "A  →  RETRY" : "R  →  RETRY") :
                 (quest ? "A  →  EXIT" : "R  →  EXIT");
 
@@ -96,11 +109,12 @@ namespace AirBridge.UI
                 {
                     chipFace.color = new Color32(107,246,167,255);
                     key.text = "CONFIRMED";
-                    action.text = PilotInstruction.Title(step);
+                    action.text = training.Caption;
                 }
                 else if (training.Listening)
                 {
                     chipFace.color = Muted;
+                    if (training.RadioText != null) action.text = "Return order";
                     key.text = Waves[(int)(Time.unscaledTime*5)%Waves.Length];
                 }
                 else if (training.ReleaseRequired)
@@ -118,17 +132,6 @@ namespace AirBridge.UI
                 {
                     var turn = training.PadTurn;
                     key.text = turn == 0 ? "STEADY" : (quest ? "R STICK  " : "") + (turn < 0 ? "←" : "→");
-                }
-                else if (training.CheckingHover && training.InRing && training.ApproachHeight > 10)
-                {
-                    key.text = quest ? "R STICK ↓" : "Q";
-                    action.text = "Lower toward 6 m";
-                }
-                else if (training.CheckingHover && training.InRing && training.AtApproachHeight)
-                {
-                    bool holding = training.HoverProgress > 0;
-                    key.text = holding ? "HOVER" : quest ? "R GRIP" : "SPACE";
-                    action.text = holding ? "Hold still over the pad" : "Brake over the landing pad";
                 }
                 else if (training.NeedsHeading && !quest) key.text = "V";
                 else if (!training.NeedsHeading && step == PadDrill.Orient)
@@ -149,24 +152,27 @@ namespace AirBridge.UI
                     quest ? "Turn your head to one side, then find the white marker." : "Raise and lower the camera. Notice how the marker moves.";
             if (step == PadDrill.Brake && !failed)
                 message = quest ? "Center the left stick and squeeze the right grip." : "Release W and hold Space to stop.";
-            if (step == PadDrill.Settle && !flight.DestinationContact && !failed)
-                message = quest ? "Keep the left grip squeezed and right stick down. Wait for confirmation." :
-                    "Keep holding Shift and Q. Wait for confirmation.";
-            if (step == PadDrill.Return && !training.ControlsLocked && training.InRing)
-                message = training.ApproachHeight > 10 ? "Ease down until you can hold steady above the ring." :
-                    training.ApproachHeight < 4 ? "Stay low. Hold still or finish a gentle landing." :
-                    "Slow to a hover inside the ring. Let the drone settle.";
-            if (flight.DestinationContact && training.InRing && (training.Landing || training.CheckingHover) && !failed)
+            bool approach = training.Landing || training.CheckingHover;
+            if (!failed && !finished)
             {
-                key.text = "TOUCHDOWN";
-                action.text = "Let the drone settle";
-                message = "Stay inside the ring until landing is confirmed.";
+                if (training.Observing)
+                    message = step == PadDrill.Return ? "Ready for descent." : "Next instruction coming up.";
+                else if (training.ReleaseRequired)
+                    message = "The next action starts from neutral.";
+                else if (approach && !training.ControlsLocked)
+                    message = Approach(training,cue,quest);
+                if (flight.DestinationContact && training.InRing && approach)
+                {
+                    key.text = "TOUCHDOWN";
+                    action.text = "Let the drone settle";
+                    message = "Stay inside the ring until landing is confirmed.";
+                }
             }
             note.text = correct ? training.Correction : message;
 
             bool showPad = (training.Landing || step == PadDrill.Return) && !failed;
             var assistance = failed || finished || training.RadioText != null ? null : training.Assistance;
-            if (!failed && !training.Observing)
+            if (!failed && !training.Observing && !training.ControlsLocked)
             {
                 var offset = training.GateOffset;
                 if (step == PadDrill.RunUp)
@@ -179,6 +185,8 @@ namespace AirBridge.UI
                 }
                 else if (step == PadDrill.Brake)
                     assistance = $"SPEED   {flight.Speed:0.0} m/s    |    {(training.BrakeHeld ? "HOLD" : "BRAKE NOW")}";
+                else if (training.PromptBrake)
+                    assistance = $"SPEED   {flight.Speed:0.0} m/s    |    EST. STOP   {training.StopOffset.magnitude:0.0} m";
                 else if (training.AtGate)
                 {
                     float angle = training.TurnToGate;
@@ -202,9 +210,55 @@ namespace AirBridge.UI
                     $"PAD    {(offset.z >= 0 ? "↑" : "↓")} {Mathf.Abs(offset.z):0.0} m    {(offset.x >= 0 ? "→" : "←")} {Mathf.Abs(offset.x):0.0} m    |    ALT  {flight.HeightAboveGround:0.0} m" :
                     flight.DestinationContact ? $"TOUCHDOWN    {Mathf.FloorToInt(100f*flight.LandingProgress/flight.landingHoldSeconds)}%" :
                     training.CheckingHover && training.ApproachHeight > 10 ? $"AIM FOR 6 m    |    ALT  {flight.HeightAboveGround:0.0} m" :
-                    training.CheckingHover ? $"OVER PAD    {flight.Speed:0.0} m/s    |    HOVER  {Mathf.FloorToInt(training.HoverProgress*100)}%" :
+                    training.CheckingHover && cue is not (PadDrill.Precision or PadDrill.Descend) ? $"OVER PAD    {flight.Speed:0.0} m/s    |    HOVER  {Mathf.FloorToInt(training.HoverProgress*100)}%" :
                     $"OVER PAD     {flight.Distance:0.0} m     |     ALT  {flight.HeightAboveGround:0.0} m";
             }
+        }
+
+        private string Approach(PilotTraining training, PadDrill cue, bool quest)
+        {
+            if (training.ReleaseBrake)
+            {
+                key.text = "RELEASE";
+                action.text = quest ? "Release the right grip" : "Release Space";
+                return "Braking holds altitude. Release the brake before descending.";
+            }
+            if (cue == PadDrill.Brake)
+            {
+                key.text = PilotInstruction.Key(cue,quest);
+                action.text = training.BrakeHeld ? "BRAKING" : "BRAKE NOW";
+                chipFace.color = training.BrakeHeld ? Mint : Amber;
+                return "Hold until steady. The dashed circle estimates where you will stop.";
+            }
+            if (cue == PadDrill.Descend)
+            {
+                key.text = PilotInstruction.Key(cue,quest);
+                if (training.ApproachHeight > 10f)
+                {
+                    action.text = "Lower toward 6 m";
+                    return "Ease down until you can hold steady above the ring.";
+                }
+                action.text = "Descend toward 4 m";
+                return quest ? "Right stick down. Add the left grip at 4 m to slow down." :
+                    "Hold Q. Add left Shift at 4 m to slow down.";
+            }
+            if (cue is PadDrill.Precision or PadDrill.Settle)
+            {
+                key.text = PilotInstruction.Key(cue,quest);
+                action.text = "Land gently";
+                return quest ? "Keep the left grip squeezed and the right stick down until touchdown." :
+                    "Hold left Shift and Q together until touchdown.";
+            }
+            if (training.InRing)
+            {
+                key.text = "HOVER";
+                action.text = "Hold still over the pad";
+                return training.ApproachHeight < 4f ? "Stay low. Hold still or finish a gentle landing." :
+                    "Let the drone settle inside the ring.";
+            }
+            return training.StopOffset == Vector3.zero
+                ? "Approach the ring. The dashed stop estimate appears as you move."
+                : "Guide the dashed stop estimate into the pad. The solid dot shows your position.";
         }
     }
 }

@@ -51,7 +51,7 @@ namespace AirBridge.Mission
                 PadDrill.Descend or PadDrill.Precision or PadDrill.Settle => -Height + flight.LandingProgress,
                 _ => 0
             };
-            if (score > best + .05f) { best = score; stalled = 0; }
+            if (score > best + .05f) { best = score; stalled = correctedUntil = 0; }
             else stalled += dt;
 
             var stick = pilot.FlightStick;
@@ -65,6 +65,7 @@ namespace AirBridge.Mission
                     PadDrill.Precision or PadDrill.Settle => !pilot.Precision && !flight.DestinationContact,
                     _ => false
                 };
+            if (!wrong && wrongTime >= WrongSeconds) correctedUntil = 0;
             wrongTime = wrong && !pilot.FlightNeutral ? wrongTime + dt : 0;
             if (wrongTime >= WrongSeconds)
                 Correct("Follow the highlighted control: " + PilotInstruction.Key(Step,voice.Quest));
@@ -97,8 +98,7 @@ namespace AirBridge.Mission
             PadDrill next = advance && Completed < Lesson.Length ? Lesson[Completed] : Step;
             if (next == PadDrill.Brake) next = PadDrill.RunUp;
             if (next is PadDrill.Precision or PadDrill.Settle) next = PadDrill.Descend;
-            Completed = System.Array.IndexOf(Lesson,next);
-            for (int i=Completed; i<Lesson.Length; i++) completed &= ~(1 << (int)Lesson[i]);
+            ClearFrom(next);
 
             float yaw = next == PadDrill.YawRight ? 180 : 0;
             Vector3 point = next switch

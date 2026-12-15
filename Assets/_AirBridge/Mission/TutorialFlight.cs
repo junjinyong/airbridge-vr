@@ -24,7 +24,7 @@ namespace AirBridge.Mission
         internal bool FreeView => AtGate || Step is PadDrill.Onboard or PadDrill.Replay or PadDrill.View
             or PadDrill.TurnHome or PadDrill.Return || Landing;
         private float Now => Time.unscaledTime;
-        public bool Listening => Active && (Now < listenUntil || !Application.isBatchMode && waitNeutral && voice.Playing);
+        public bool Listening => Active && (voice.RadioText != null || Now < listenUntil || !Application.isBatchMode && waitNeutral && voice.Playing);
         public bool Observing => Active && advance;
         public bool ReleaseRequired => Active && waitNeutral && !Listening && !pilot.FlightNeutral;
         public bool ControlsLocked => Active && (waitNeutral || Listening || Step == PadDrill.Complete || flight.State == FlightState.Failed || recovering);
@@ -82,6 +82,7 @@ namespace AirBridge.Mission
 
         private void ResetLesson()
         {
+            stopOffset = Vector3.zero;
             listenUntil = observeUntil = secondsMoving = 0;
             advance = waitNeutral = replayHeard = recovering = false;
         }
@@ -90,6 +91,7 @@ namespace AirBridge.Mission
         {
             listenUntil = Now + (voice.Duration > 0 ? voice.Duration : 2.5f);
             waitNeutral = true;
+            flight.controller.ActiveBrake = false;
             flight.controller.Command = Vector3.zero;
             flight.controller.YawCommand = 0;
         }
@@ -105,7 +107,7 @@ namespace AirBridge.Mission
         private void Pass(bool continuous = false)
         {
             MarkDone(Step);
-            success = PilotInstruction.Title(Step);
+            success = PilotInstruction.Confirmation(Step);
             successUntil = Now + (continuous ? 1f : AtGate ? .65f : ObserveSeconds);
             voice.Confirm();
             correctedUntil = 0;
@@ -117,21 +119,18 @@ namespace AirBridge.Mission
         private void SampleLesson(bool facing, float deltaYaw)
         {
             if (Height > .5f) wasAirborne = true;
-            if (!InRing && (Landing || Step == PadDrill.Return && advance))
+            if (CheckingHover || Landing)
             {
-                // Only a real displacement warrants repeating the approach and hover.
-                advance = false;
-                successUntil = 0;
-                Completed = System.Array.IndexOf(Lesson,PadDrill.Return);
-                for (int i = Completed; i < Lesson.Length; i++) completed &= ~(1 << (int)Lesson[i]);
-                Change(PadDrill.Return);
-                return;
+                UpdateStopPrediction();
+                if (RecheckApproach()) return;
             }
             if (advance)
             {
-                if (Now < observeUntil) return;
+                // If descent has already started, show live altitude guidance now.
+                if (Now < observeUntil && !(CheckingHover && flight.controller.Command.y < 0)) return;
                 advance = false;
-                Change(Lesson[Completed]);
+                if (CheckingHover) BeginDescent();
+                else Change(Lesson[Completed]);
                 return;
             }
             if (Step == PadDrill.Orient) ObserveLook();
@@ -192,7 +191,7 @@ namespace AirBridge.Mission
                     break;
                 case PadDrill.Descend:
                     if (cmd.y < 0 && speed.y < -.1f) motion += dt;
-                    if (Height <= 4.1f && motion > .05f && cmd.y < 0) Pass(true);
+                    if (Height <= PrecisionHeight && motion > .05f && cmd.y < 0) Pass(true);
                     break;
                 case PadDrill.Precision:
                     if (pilot.Precision && cmd.y < 0 && speed.y < -.1f) Pass(true);

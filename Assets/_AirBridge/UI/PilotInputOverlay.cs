@@ -147,7 +147,7 @@ namespace AirBridge.UI
                 }
             }
             bool locked=drill?.ControlsLocked == true && flight.State==FlightState.Flying;
-            var step=flight.State==FlightState.Flying ? flight.Drill : PadDrill.Off;
+            var step=drill?.Recommended ?? PadDrill.Off;
             bool confirmed=drill?.Observing == true;
             bool error=drill?.Correction != null && !locked;
             Vector2 dir=step switch {
@@ -180,8 +180,6 @@ namespace AirBridge.UI
                     PadDrill.Brake => part is Part.Space or Part.RG,
                     PadDrill.Replay => part is Part.T or Part.RT,
                     PadDrill.Onboard or PadDrill.View => part is Part.C or Part.BButton,
-                    PadDrill.Return when drill.InRing && drill.ApproachHeight > 10 => part is Part.Q or Part.RStick,
-                    PadDrill.Return when drill.InRing => drill.PromptBrake && part is (Part.Space or Part.RG),
                     // Free flight accepts any route. Show the pilot's real inputs, not a prescribed sequence.
                     PadDrill.Gate or PadDrill.GateClimb or PadDrill.GateDescent or PadDrill.Return => false,
                     PadDrill.Descend => part is Part.Q or Part.RStick,
@@ -195,13 +193,12 @@ namespace AirBridge.UI
                 }
                 if (down) released[i]=Time.unscaledTime+.15f;
                 bool opposite=part==Part.LStick && Vector2.Dot(l,lc)<-.1f || part==Part.RStick && Vector2.Dot(r,rc)<-.1f;
-                Color tint = confirmed && suggested ? Good : locked ? Muted :
+                Color tint = confirmed && down ? Good : locked ? Muted :
                     error && (!suggested || opposite) ? Wrong : Active;
                 Color fill = down ? tint : Base;
                 Color border = down ? White : released[i]>Time.unscaledTime ? tint :
                     suggested && !locked ? Color.Lerp(Amber,White,.25f+.24f*Mathf.Sin(Time.unscaledTime*6)) : Edge;
                 if (part>=Part.LT && down) fill=Color.Lerp(Base,tint,Mathf.Clamp01(.35f+.65f*value[i]));
-                if (confirmed && suggested) border=Good;
                 if (faces[i]==fill && edges[i]==border) continue;
                 faces[i]=fill;
                 edges[i]=border;

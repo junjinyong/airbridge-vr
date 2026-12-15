@@ -83,6 +83,7 @@ namespace AirBridge.VR
                 triggerDownAt = -1f;
                 viewRequested = startRequested = false;
                 if (!cameraView.UsesHeadTracking) ReadDesktopLook();
+                mission.controller.ActiveBrake = false;
                 mission.controller.Command = Vector3.zero;
                 mission.controller.YawCommand = 0;
                 return;
@@ -117,6 +118,7 @@ namespace AirBridge.VR
                 mission.BeginFlight();
             }
             ReadRadio();
+            if (lesson?.ControlsLocked == true) return; // Radio playback took control this frame.
             if (!cameraView.UsesHeadTracking) ReadDesktopLook();
             bool braking=brake.IsPressed();
             float lift=braking || stickReserved ? 0f : height.ReadValue<float>();
@@ -125,6 +127,7 @@ namespace AirBridge.VR
             if (mission.AwaitingLift)
                 mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
             mission.ResumeAfterDelivery(lift);
+            mission.controller.ActiveBrake = braking && mission.CanPilot && mission.controller.Running;
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand = ReadTurn() * scale;
         }
@@ -218,7 +221,12 @@ namespace AirBridge.VR
             reset=null;
             triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;
-            if(mission!=null && mission.controller!=null){mission.controller.Command=Vector3.zero;mission.controller.YawCommand=0;}
+            if (mission && mission.controller)
+            {
+                mission.controller.ActiveBrake = false;
+                mission.controller.Command = Vector3.zero;
+                mission.controller.YawCommand = 0;
+            }
         }
     }
 }

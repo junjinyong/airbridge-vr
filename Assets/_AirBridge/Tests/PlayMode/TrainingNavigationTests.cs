@@ -136,49 +136,148 @@ namespace AirBridge.Tests
             Assert.That(lesson.PadTurn,Is.Zero);
         }
 
-        [UnityTest]
-        public IEnumerator EarlyBrakeIsCreditedOnlyAfterAcceleration()
+        private sealed class TestKeyboard : System.IDisposable
         {
-            var settings = InputSystem.settings;
-            var routing = settings.editorInputBehaviorInPlayMode;
-            var focus = settings.backgroundBehavior;
-            Keyboard keyboard = null;
-            try
+            private readonly InputSettings settings = InputSystem.settings;
+            private readonly InputSettings.EditorInputBehaviorInPlayMode routing;
+            private readonly InputSettings.BackgroundBehavior focus;
+            internal readonly Keyboard Device;
+
+            internal TestKeyboard()
             {
+                routing = settings.editorInputBehaviorInPlayMode;
+                focus = settings.backgroundBehavior;
                 settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-                keyboard = InputSystem.AddDevice<Keyboard>();
-                yield return Open(false);
-                Pose(Vector3.up*6);
-                StartAt(PadDrill.RunUp);
-                yield return new WaitUntil(()=>!lesson.ControlsLocked);
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
-                yield return new WaitForSecondsRealtime(.6f);
-                Assert.That(lesson.Step,Is.EqualTo(PadDrill.RunUp));
-                Assert.That(lesson.BrakeHeld);
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
-                yield return new WaitUntil(()=>lesson.ForwardSpeed >= 4.65f,System.TimeSpan.FromSeconds(6),
-                    ()=>Assert.Fail("No physical run-up"));
-                Assert.That(lesson.Step,Is.EqualTo(PadDrill.RunUp));
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
-                yield return null;
-                yield return null;
-                Assert.That(lesson.Step,Is.EqualTo(PadDrill.Brake));
-                Assert.That(lesson.ControlsLocked,Is.False);
-                Assert.That(flight.controller.Command,Is.EqualTo(Vector3.zero));
-                yield return new WaitForSecondsRealtime(.15f);
-                var cue=view.hud.transform.Find("Tutorial coach/Training header/Instruction").GetComponent<UnityEngine.UI.Text>();
-                Assert.That(cue.text,Is.EqualTo("BRAKING"));
-                yield return new WaitUntil(()=>lesson.Done(PadDrill.Brake),System.TimeSpan.FromSeconds(8),
-                    ()=>Assert.Fail("Early braking did not settle"));
-                Assert.That(flight.Speed,Is.LessThan(.6f));
+                Device = InputSystem.AddDevice<Keyboard>();
             }
-            finally
+
+            public void Dispose()
             {
-                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveDevice(Device);
                 settings.editorInputBehaviorInPlayMode = routing;
                 settings.backgroundBehavior = focus;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator EarlyBrakeIsCreditedOnlyAfterAcceleration()
+        {
+            using var device = new TestKeyboard();
+            var keyboard = device.Device;
+            yield return Open(false);
+            Pose(Vector3.up*6);
+            StartAt(PadDrill.RunUp);
+            yield return new WaitUntil(()=>!lesson.ControlsLocked);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.RunUp));
+            Assert.That(lesson.BrakeHeld);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+            yield return new WaitUntil(()=>lesson.ForwardSpeed >= 4.65f,System.TimeSpan.FromSeconds(6),
+                ()=>Assert.Fail("No physical run-up"));
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.RunUp));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.Brake));
+            Assert.That(lesson.ControlsLocked,Is.False);
+            Assert.That(flight.controller.Command,Is.EqualTo(Vector3.zero));
+            Assert.That(flight.controller.ActiveBrake,Is.True);
+            yield return new WaitForSecondsRealtime(.15f);
+            var cue=view.hud.transform.Find("Tutorial coach/Training header/Instruction").GetComponent<UnityEngine.UI.Text>();
+            Assert.That(cue.text,Is.EqualTo("BRAKING"));
+            yield return new WaitUntil(()=>lesson.Done(PadDrill.Brake),System.TimeSpan.FromSeconds(8),
+                ()=>Assert.Fail("Early braking did not settle"));
+            Assert.That(flight.Speed,Is.LessThan(.6f));
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayIsRequestedOnlyOnceEvenIfKeyIsHeldOrTappedAgain()
+        {
+            using var device = new TestKeyboard();
+            var keyboard = device.Device;
+            yield return Open(false);
+            Pose(Vector3.up*7);
+            StartAt(PadDrill.Replay);
+            yield return new WaitUntil(()=>!lesson.ControlsLocked);
+            var header = view.hud.transform.Find("Tutorial coach/Training header");
+            string Label(string path) => header.Find(path).GetComponent<UnityEngine.UI.Text>().text;
+            Assert.That(lesson.Recommended,Is.EqualTo(PadDrill.Replay));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.T));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.RadioText,Is.Not.Null,$"Step {lesson.Step}, locked {lesson.ControlsLocked}, key {keyboard.tKey.isPressed}, running {flight.controller.Running}");
+            Assert.That(lesson.RadioText,Does.Contain("Training flight"));
+            Assert.That(lesson.Recommended,Is.EqualTo(PadDrill.Off));
+            yield return new WaitUntil(()=>lesson.ReleaseRequired,System.TimeSpan.FromSeconds(8),
+                ()=>Assert.Fail("Held key must require release after the order."));
+            yield return null;
+            Assert.That(Label("Highlighted control/Button"),Is.EqualTo("RELEASE"));
+            Assert.That(lesson.Caption,Does.Not.Contain("Tap"));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return new WaitUntil(()=>lesson.Observing);
+            yield return null;
+            Assert.That(Label("Instruction"),Is.EqualTo("Return order received"));
+            Assert.That(Label("Coaching"),Does.Not.Contain("Tap"));
+            Assert.That(lesson.Recommended,Is.EqualTo(PadDrill.Off));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.T));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.RadioText,Is.Null);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return new WaitUntil(()=>lesson.Step==PadDrill.View,System.TimeSpan.FromSeconds(3),
+                ()=>Assert.Fail("Duplicate radio press stalled the view lesson."));
+        }
+
+        [UnityTest]
+        public IEnumerator StopMarkerAnticipatesBrakingBeforeReachingTheRing()
+        {
+            using var device = new TestKeyboard();
+            var keyboard = device.Device;
+            yield return Open(false);
+            Pose(new Vector3(0,6,-5));
+            StartAt(PadDrill.Return);
+            yield return new WaitUntil(()=>!lesson.ControlsLocked);
+            var marker = GameObject.Find("Estimated brake point").GetComponent<MeshRenderer>();
+            Assert.That(marker.enabled,Is.False);
+            flight.Body.linearVelocity = Vector3.forward*5;
+            yield return null;
+            yield return null;
+            Assert.That(lesson.InRing,Is.False);
+            Assert.That(lesson.Recommended,Is.EqualTo(PadDrill.Brake));
+            Assert.That(marker.enabled);
+            Assert.That(lesson.StopOffset.z,Is.InRange(2.5f,5.5f));
+            var stop = marker.transform.position;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+            yield return new WaitUntil(()=>lesson.HoverProgress>0,System.TimeSpan.FromSeconds(3),
+                ()=>Assert.Fail($"No hover: brake {flight.controller.ActiveBrake}, step {lesson.Step}, velocity {flight.Body.linearVelocity}, pad {lesson.PadOffset}"));
+            yield return null;
+            Assert.That(flight.controller.ActiveBrake);
+            Assert.That(marker.enabled,Is.False);
+            Assert.That(Mathf.Abs(flight.Body.position.z - stop.z),Is.LessThan(1f));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space,Key.Q));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.ReleaseBrake);
+            Assert.That(lesson.Recommended,Is.EqualTo(PadDrill.Off));
+            yield return new WaitUntil(()=>lesson.Done(PadDrill.Return),System.TimeSpan.FromSeconds(3),
+                ()=>Assert.Fail("Brake hold did not establish a hover."));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Q));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.Descend));
+            Assert.That(lesson.ControlsLocked,Is.False,"Do not interrupt an early descent with narration.");
+            Assert.That(flight.controller.ActiveBrake,Is.False);
+            yield return new WaitUntil(()=>lesson.Recommended==PadDrill.Precision,System.TimeSpan.FromSeconds(4),
+                ()=>Assert.Fail("No precision cue at 4 m."));
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Q,Key.LeftShift));
+            yield return null;
+            yield return null;
+            Assert.That(flight.controller.Command.y,Is.EqualTo(-.2f).Within(.001f));
+            Assert.That(flight.controller.ActiveBrake,Is.False);
+            yield return new WaitUntil(()=>lesson.Step==PadDrill.Complete,System.TimeSpan.FromSeconds(14),
+                ()=>Assert.Fail($"No safe landing: {lesson.Step}, {flight.Outcome}"));
         }
 
         [UnityTest]
@@ -232,6 +331,21 @@ namespace AirBridge.Tests
             Pose(Vector3.up*2);
             yield return new WaitUntil(()=>lesson.Done(PadDrill.Return),System.TimeSpan.FromSeconds(3),
                 ()=>Assert.Fail("A steady return after drift must count."));
+            yield return new WaitUntil(()=>!lesson.Observing);
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.Precision),"Do not demand a second descent from 2 m.");
+            Assert.That(lesson.Done(PadDrill.Descend));
+            Pose(Vector3.up*6);
+            yield return null;
+            yield return null;
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.Descend));
+            Assert.That(lesson.ControlsLocked,Is.False);
+            Assert.That(lesson.Done(PadDrill.Descend),Is.False);
+            Pose(new Vector3(6,6,0));
+            yield return null;
+            yield return null;
+            Assert.That(lesson.Step,Is.EqualTo(PadDrill.Return));
+            Assert.That(lesson.Done(PadDrill.Return),Is.False);
+            Assert.That(lesson.ControlsLocked,Is.False);
         }
     }
 }

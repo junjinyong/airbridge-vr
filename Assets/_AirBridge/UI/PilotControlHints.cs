@@ -71,7 +71,7 @@ namespace AirBridge.UI
                 var eye = platform.questCamera;
                 bool leftVisible = left.Draw(eye,hands.ContactPoint(true,TouchPart.Primary),leftPrimary);
                 TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick :
-                    flight.Training?.ControlsLocked == true ? TouchPart.None :
+                    flight.Training?.Recommended == PadDrill.Off ? TouchPart.None :
                     view ? TouchPart.Secondary : replay ? TouchPart.Trigger : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
                 // The crash camera has its own clearance. At a receipt keep the low flight

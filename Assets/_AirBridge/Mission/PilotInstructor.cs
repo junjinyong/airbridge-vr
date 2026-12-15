@@ -63,7 +63,7 @@ namespace AirBridge.Mission
 
         public void Tick()
         {
-            if (Time.unscaledTime >= next) RadioText = null;
+            if (RadioText != null && Time.unscaledTime >= next && (Application.isBatchMode || !Playing)) RadioText = null;
         }
 
         public void Stop()
@@ -100,6 +100,27 @@ namespace AirBridge.Mission
             PadDrill.Settle => "Land and settle",
             PadDrill.Complete => "Landing confirmed",
             _ => ""
+        };
+
+        public static string Confirmation(PadDrill step) => step switch
+        {
+            PadDrill.Orient => "View centered",
+            PadDrill.Lift => "Takeoff complete",
+            PadDrill.Forward or PadDrill.Back or PadDrill.Left or PadDrill.Right => "Movement complete",
+            PadDrill.YawLeft or PadDrill.YawRight => "Turn complete",
+            PadDrill.RunUp => "Speed reached",
+            PadDrill.Brake => "Hover established",
+            PadDrill.Onboard => "Onboard view active",
+            PadDrill.Gate => "Gate 1 cleared",
+            PadDrill.GateClimb => "Gate 2 cleared",
+            PadDrill.GateDescent => "All gates cleared",
+            PadDrill.Replay => "Return order received",
+            PadDrill.View => "Chase view active",
+            PadDrill.TurnHome => "Aligned with the pad",
+            PadDrill.Return => "Hover confirmed",
+            PadDrill.Descend => "Final approach",
+            PadDrill.Precision => "Precision active",
+            _ => "Step complete"
         };
 
         public static string Key(PadDrill step, bool quest) => step switch

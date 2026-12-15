@@ -19,7 +19,101 @@ namespace AirBridge.Mission
         public float ForwardSpeed => Vector3.Dot(flight.Body.linearVelocity,
             Quaternion.Euler(0, FlightCamera.HorizontalYaw(flight.transform.rotation), 0) * Vector3.forward);
         public bool BrakeHeld => pilot.Braking;
-        public bool PromptBrake => CheckingHover && InRing && AtApproachHeight && HoverProgress == 0f;
+        private const float PrecisionHeight = 4.1f;
+        private Vector3 stopOffset;
+        public Vector3 StopOffset => CheckingHover && !ControlsLocked && !Observing && !flight.DestinationContact
+            ? stopOffset : Vector3.zero;
+        public bool PromptBrake => Recommended == PadDrill.Brake && CheckingHover;
+        private bool Descending => flight.controller.Command.y < 0 || flight.Body.linearVelocity.y < -.35f;
+        private bool SlowHorizontal => Vector3.ProjectOnPlane(flight.Body.linearVelocity, Vector3.up).sqrMagnitude <= .25f;
+        public bool ReleaseBrake => BrakeHeld && (Landing || CheckingHover && InRing && SlowHorizontal &&
+            (Height > 10 || pilot.FlightStick.y < -.05f));
+
+        // One recommendation drives the coach, recorder overlay and transmitter. It never
+        // filters the pilot's input or awards progress on its own.
+        public PadDrill Recommended
+        {
+            get
+            {
+                if (!Active || ControlsLocked || Observing || flight.State != FlightState.Flying) return PadDrill.Off;
+                if (!CheckingHover && !Landing) return Step;
+                if (flight.DestinationContact || ReleaseBrake) return PadDrill.Off;
+                if (Landing) return Step;
+                if (InRing && SlowHorizontal)
+                {
+                    if (Height > 10f) return PadDrill.Descend;
+                    if (Descending) return Height <= PrecisionHeight ? PadDrill.Precision : PadDrill.Descend;
+                    return flight.Body.linearVelocity.y > .35f ? PadDrill.Brake : PadDrill.Off;
+                }
+                // Anticipate an overshoot too, even if the marker has just passed the far rim.
+                var toPad = Vector3.ProjectOnPlane(flight.launch.position - flight.Body.position, Vector3.up);
+                var travel = StopOffset;
+                if (travel.sqrMagnitude < .001f) return PadDrill.Return;
+                float t = Mathf.Clamp01(Vector3.Dot(toPad,travel) / travel.sqrMagnitude);
+                return (toPad - t * travel).sqrMagnitude <= AlignRadius * AlignRadius ? PadDrill.Brake : PadDrill.Return;
+            }
+        }
+
+        // Empirical fit to PID stops from 1–8 m/s, straight and diagonal, with 0–2 kits.
+        // A banking aircraft takes longer to reverse its tilt than one already coasting.
+        private void UpdateStopPrediction()
+        {
+            stopOffset = Vector3.zero;
+            if (!CheckingHover || ControlsLocked || Observing || flight.DestinationContact) return;
+            var body = flight.Body;
+            var velocity = Vector3.ProjectOnPlane(body.linearVelocity,Vector3.up);
+            float speed = velocity.magnitude;
+            if (speed <= .5f) return;
+            var direction = velocity / speed;
+            var up = body.rotation * Vector3.up;
+            float lean = Mathf.Clamp(Vector3.Dot(up,direction),-.6f,.6f);
+            float rate = Mathf.Clamp(Vector3.Dot(Vector3.Cross(body.angularVelocity,up),direction),-3f,3f);
+            float forward = Mathf.Max(0f,lean);
+            float distance = speed * (.33f + .09f * speed + .31f * lean) + 2.35f * forward * forward + .20f * rate;
+            stopOffset = direction * Mathf.Max(0f,distance);
+        }
+
+        private void ClearFrom(PadDrill next)
+        {
+            Completed = System.Array.IndexOf(Lesson,next);
+            for (int i=Completed; i<Lesson.Length; i++) completed &= ~(1 << (int)Lesson[i]);
+        }
+
+        private bool RecheckApproach()
+        {
+            if ((!Landing && !advance) || (InRing && flight.DestinationContact)) return false;
+            PadDrill next;
+            if (!InRing || Height > 10.3f) next = PadDrill.Return;
+            else if (Step is PadDrill.Precision or PadDrill.Settle && Height > PrecisionHeight + .5f)
+                next = PadDrill.Descend;
+            else return false;
+            // Drift invalidates only the affected checkpoints. Do not repeat a long
+            // briefing or lock the controls while the pilot is correcting the approach.
+            if (waitNeutral) voice.Stop();
+            advance = waitNeutral = false;
+            successUntil = listenUntil = 0;
+            ClearFrom(next);
+            EnterStep(next,false);
+            return true;
+        }
+
+        private void BeginDescent()
+        {
+            // Never demand a climb to re-cross a threshold, or interrupt a pilot who
+            // started lowering the aircraft during the confirmation pause.
+            if (Height > PrecisionHeight)
+            {
+                EnterStep(PadDrill.Descend,!Descending && !flight.DestinationContact);
+                return;
+            }
+            MarkDone(PadDrill.Descend);
+            Change(PadDrill.Precision);
+            if (!Descending && !flight.DestinationContact)
+            {
+                voice.Speak(LessonLine);
+                Listen();
+            }
+        }
         public int PadTurn => InRing || Mathf.Abs(TurnToPad) <= 12f ? 0 : TurnToPad < 0 ? -1 : 1;
 
         private void BeginManeuver()

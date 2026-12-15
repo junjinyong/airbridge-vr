@@ -368,6 +368,7 @@ namespace AirBridge.Mission
         private void OnDestroy()
         {
             landingArea?.DestroyMesh();
+            trainingMarkers?.DestroyMesh();
             if (!activeSky) return;
             if (RenderSettings.skybox==activeSky) RenderSettings.skybox=originalSky;
             if (sun) sun.intensity=daylight;

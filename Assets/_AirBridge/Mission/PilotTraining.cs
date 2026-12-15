@@ -36,13 +36,14 @@ namespace AirBridge.Mission
         public bool NeedsHeading => offAxis > 1.1f && Step != PadDrill.Orient;
         public bool Detailed => !ControlsLocked && (stalled >= HintSeconds || mistakes >= 2);
         public float Idle => ControlsLocked && Step != PadDrill.Complete ? 0 : Time.unscaledTime - entered;
-        public string Correction => Listening ? null : NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
+        public string Correction => ControlsLocked || Observing || (CheckingHover || Landing) && (InRing || PromptBrake) ? null : NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
         public string Success => Time.unscaledTime < successUntil ? success : null;
         public bool Landing => Step is PadDrill.Descend or PadDrill.Precision or PadDrill.Settle;
         public string Instruction => voice.Line(Explanation);
-        public string Caption => voice.RadioText ?? Instruction;
+        public string Caption => voice.RadioText ?? (Observing ? success :
+            Step == PadDrill.Replay && replayHeard ? "Return order received" : Instruction);
         public string RadioText => voice.RadioText;
-        public string Assistance => !Detailed || NeedsHeading ? null : Step switch
+        public string Assistance => !Detailed || NeedsHeading || Observing ? null : Step switch
         {
             PadDrill.Forward or PadDrill.Back or PadDrill.Left or PadDrill.Right =>
                 "Move relative to the aircraft nose. Hold until the aircraft responds.",
@@ -92,7 +93,9 @@ namespace AirBridge.Mission
             Skipped = InMission = wasAirborne = changedView = crashed = false;
         }
 
-        private void Change(PadDrill step)
+        private void Change(PadDrill step) => EnterStep(step, true);
+
+        private void EnterStep(PadDrill step, bool narrate)
         {
             Step = step;
             ResetAssistance();
@@ -105,7 +108,7 @@ namespace AirBridge.Mission
             // and contact time as a landing after the precision prompt.
             flight.LandingCleared = step is PadDrill.TurnHome or PadDrill.Return || Landing;
             BeginManeuver();
-            if (step != PadDrill.Complete) Introduce();
+            if (narrate && step != PadDrill.Complete) Introduce();
         }
 
         private void MarkDone(PadDrill action)
@@ -127,7 +130,7 @@ namespace AirBridge.Mission
         internal void SwitchView() => changedView = true;
         internal void Replay()
         {
-            if (Step != PadDrill.Replay || ControlsLocked || flight.State != FlightState.Flying) return;
+            if (Step != PadDrill.Replay || replayHeard || Observing || ControlsLocked || flight.State != FlightState.Flying) return;
             if (voice.Replay()) { replayHeard = true; Listen(); }
         }
 
@@ -183,6 +186,7 @@ namespace AirBridge.Mission
             Skipped = skip;
             skipStart = -1f;
             flight.controller.Running = false;
+            flight.controller.ActiveBrake = false;
             flight.controller.Command = Vector3.zero;
             flight.controller.YawCommand = 0;
             ResetLesson();

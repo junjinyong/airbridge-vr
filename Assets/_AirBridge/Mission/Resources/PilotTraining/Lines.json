@@ -9,7 +9,7 @@
     {"id":"YawLeft","pc":"Hold the left arrow to turn just past a half turn. Watch the compass. Release at the chime.","quest":"Push the right stick left to turn just past a half turn. Watch the compass. Center the stick at the chime."},
     {"id":"YawRight","pc":"Hold the right arrow to turn back to your original heading. Release at the chime.","quest":"Push the right stick right to return to your original heading. Center the stick at the chime."},
     {"id":"Brake","pc":"Hold Space to brake. Wait for the drone to settle into a hover.","quest":"Squeeze the right grip to brake. Hold it until the drone settles."},
-    {"id":"Replay","pc":"Tap T to replay your training order. On a mission, G requests a hint.","quest":"Tap the right trigger to replay your training order. In a mission, hold it for a hint."},
+    {"id":"Replay","pc":"Tap T once to hear the return order. During a mission, G requests a hint.","quest":"Tap and release the right trigger once to hear the return order. During a mission, hold it for a hint."},
     {"id":"Radio","pc":"Training flight, return to the marked pad. Keep your approach slow and steady."},
     {"id":"Settle","pc":"Keep descending slowly until landing is confirmed."},
     {"id":"Complete","pc":"Nicely done. You're ready for a delivery."},
@@ -25,8 +25,8 @@
     {"id":"Onboard","pc":"Press C for the onboard camera. You can switch views during free flight.","quest":"Press B on the right controller for the onboard camera. You can switch views during free flight."},
     {"id":"View","pc":"Press C to return to chase view for the approach.","quest":"Press B on the right controller to return to chase view for the approach."},
     {"id":"TurnHome","pc":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone.","quest":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone."},
-    {"id":"Return","pc":"Return to the landing pad. Aim for about six meters on approach. Bring the dot inside the ring and hover briefly.","quest":"Return to the landing pad. Aim for about six meters on approach. Bring the dot inside the ring and hover briefly."},
-    {"id":"Lower","pc":"Descend with Q. Below four meters, hold left Shift with Q until you land.","quest":"Ease the right stick down. Below four meters, hold the left grip as you descend until you land."},
+    {"id":"Return","pc":"Approach the landing pad at about six meters. When the dashed circle reaches the pad, hold Space to brake. Hover inside the ring.","quest":"Approach the landing pad at about six meters. When the dashed circle reaches the pad, hold the right grip to brake. Hover inside the ring."},
+    {"id":"Lower","pc":"Release Space. Hold Q to descend. Below four meters, hold left Shift with Q until you land.","quest":"Release the right grip. Ease the right stick down. Below four meters, hold the left grip as you descend."},
     {"id":"Final","pc":"Hold left Shift and Q together to land gently.","quest":"Hold the left grip and keep the right stick down to land gently."}
   ]
 }
