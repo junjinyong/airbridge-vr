@@ -12,13 +12,16 @@ namespace AirBridge.VR
         public GameObject visual;
         public Transform questOrigin;
         public bool IsThirdPerson { get; private set; }
-        public float Pitch { get; private set; }
+        public float Pitch => IsThirdPerson ? orbitPitch : firstPitch;
         internal bool UsesHeadTracking => questOrigin && questOrigin.gameObject.activeInHierarchy;
-        private float DefaultPitch => IsThirdPerson && !solgaeMission ? 18f : 0f;
-        public Pose TakeoffView(bool tracked) => ViewPose(tracked, DefaultPitch);
-        public void ResetMissionView()
+        // PR #12 used a 0.4 m pivot and a 3 m rise. Orbit the hull at the same initial eye position.
+        private static readonly float ChaseDistance = Mathf.Sqrt(8f*8f + 3.4f*3.4f);
+        internal static readonly float ChaseElevation = Mathf.Atan2(3.4f,8f)*Mathf.Rad2Deg;
+        private float orbitPitch = ChaseElevation, firstPitch, freePitch;
+        public Pose TakeoffView(bool tracked) => ViewPose(tracked, IsThirdPerson ? ChaseElevation : 0f);
+        public void ResetMissionView(bool thirdPerson = false)
         {
-            IsThirdPerson = false;
+            IsThirdPerson = thirdPerson;
             ResetDesktopLook();
             trackingAnchor = defaultTrackingAnchor;
             lastAircraftVisible = null;
@@ -26,7 +29,7 @@ namespace AirBridge.VR
         public void ToggleView()
         {
             IsThirdPerson = !IsThirdPerson;
-            if (!solgaeMission) Pitch = DefaultPitch;
+            ClearFreeLook();
             Apply();
         }
         public void ResetLook(Transform trackedEye = null)
@@ -55,22 +58,40 @@ namespace AirBridge.VR
 
         public void AdjustPitch(float degrees)
         {
-            Pitch = Mathf.Clamp(Pitch + degrees, solgaeMission ? -89f : IsThirdPerson ? -15f : -75f,
-                solgaeMission ? 89f : 75f);
+            if (IsThirdPerson)
+            {
+                orbitPitch = Mathf.Clamp(orbitPitch + degrees, -55f, 82f);
+                return;
+            }
+            float limit = solgaeMission ? 89f : 75f;
+            firstPitch = Mathf.Clamp(firstPitch + degrees, -limit, limit);
         }
 
-        internal void AdjustDesktopLook(float yaw, float pitch, float roll)
+        internal void AdjustDesktopLook(float yaw, float mousePitch, float roll, float arrowPitch)
         {
+            // Return to the centred chase composition on the next orbit input.
+            if (IsThirdPerson && arrowPitch != 0f)
+            {
+                ClearFreeLook();
+                // Up raises the boom in chase view, but lifts the gaze onboard.
+                arrowPitch = -arrowPitch;
+            }
             desktopYaw = Mathf.Repeat(desktopYaw + yaw, 360f);
-            AdjustPitch(pitch);
+            if (IsThirdPerson)
+                freePitch = Mathf.Clamp(freePitch + mousePitch, -89f, 89f);
+            else arrowPitch += mousePitch;
+            AdjustPitch(arrowPitch);
             desktopRoll = Mathf.Repeat(desktopRoll + roll, 360f);
         }
 
         internal void ResetDesktopLook()
         {
-            Pitch = DefaultPitch;
-            desktopYaw = desktopRoll = 0f;
+            firstPitch = 0f;
+            orbitPitch = ChaseElevation;
+            ClearFreeLook();
         }
+
+        private void ClearFreeLook() => desktopYaw = desktopRoll = freePitch = 0f;
 
         private static readonly Pose defaultTrackingAnchor = new Pose(Vector3.zero, Quaternion.identity);
         private Pose trackingAnchor = defaultTrackingAnchor;
@@ -84,16 +105,23 @@ namespace AirBridge.VR
 
         internal void BindSolgaeMission(FlightMission mission) => solgaeMission = mission;
 
-        private Pose ViewPose(bool tracked, float pitch, float lookYaw = 0f, float lookRoll = 0f)
+        private Pose ViewPose(bool tracked, float pitch, float lookYaw = 0f, float lookRoll = 0f, float lookPitch = 0f)
         {
             float yaw=aircraft.eulerAngles.y;
             Quaternion heading=Quaternion.Euler(0,yaw,0);
-            Quaternion rotation=tracked ? heading : heading * Quaternion.Euler(pitch,lookYaw,lookRoll);
             if(!IsThirdPerson)
+            {
+                Quaternion rotation=tracked ? heading : heading * Quaternion.Euler(pitch,lookYaw,lookRoll);
                 return new Pose(ClearCameraOffset(aircraft.position+Vector3.up*.30f,heading*Vector3.forward*.75f,.14f),rotation);
-            Vector3 target=aircraft.position+Vector3.up*.4f;
-            Vector3 offset=tracked || solgaeMission ? heading*new Vector3(0,3,-8) : -(rotation*Vector3.forward)*8f;
-            return new Pose(ClearCameraOffset(target,offset,.25f),rotation);
+            }
+
+            // The boom rotates about the aircraft, independent of the observer's gaze.
+            // A sphere cast shortens the boom along that same sightline at obstructions.
+            Quaternion orbit = heading * Quaternion.Euler(pitch,0,0);
+            Vector3 offset = orbit * Vector3.back * ChaseDistance;
+            Vector3 eye = ClearCameraOffset(aircraft.position,offset,.16f);
+            Quaternion look = tracked ? heading : orbit * Quaternion.Euler(lookPitch,lookYaw,lookRoll);
+            return new Pose(eye,look);
         }
 
         private Vector3 ClearCameraOffset(Vector3 anchor, Vector3 offset, float radius)
@@ -133,9 +161,15 @@ namespace AirBridge.VR
         private void Apply()
         {
             if(aircraft==null)return;
-            var desktop=ViewPose(false,Pitch,desktopYaw,desktopRoll);
+            if (IsThirdPerson && solgaeMission && orbitPitch < 4f)
+            {
+                // At touchdown, raise the boom instead of pulling it into the fuselage.
+                float limit = Mathf.Clamp((.5f - solgaeMission.HeightAboveGround) / ChaseDistance, -1f, 1f);
+                orbitPitch = Mathf.Max(orbitPitch, Mathf.Asin(limit)*Mathf.Rad2Deg);
+            }
+            var desktop=ViewPose(false,Pitch,desktopYaw,desktopRoll,freePitch);
             transform.SetPositionAndRotation(desktop.position,desktop.rotation);
-            if(questOrigin!=null)
+            if (questOrigin!=null)
             {
                 var tracked=ViewPose(true,Pitch);
                 Vector3 viewpoint = tracked.position;

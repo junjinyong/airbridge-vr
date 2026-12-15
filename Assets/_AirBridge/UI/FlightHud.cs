@@ -42,17 +42,17 @@ namespace AirBridge.UI
             bool flying=mission.State==FlightState.Flying;
             if (controllerGuide != null) controllerGuide.SetActive(mission.State == FlightState.Ready);
             state.text=mission.State switch {
-                FlightState.Ready=>"READY  /  HOSPITAL LAUNCH",
-                FlightState.Flying=>"IN FLIGHT  /  SUPPLY DELIVERY",
-                FlightState.Succeeded=>"MISSION COMPLETE  /  SAFE ARRIVAL",
-                _=>"FLIGHT ENDED  /  RETRY AVAILABLE"};
+                FlightState.Ready=>"READY  |  HOSPITAL LAUNCH",
+                FlightState.Flying=>"IN FLIGHT  |  SUPPLY DELIVERY",
+                FlightState.Succeeded=>"MISSION COMPLETE  |  SAFE ARRIVAL",
+                _=>"FLIGHT ENDED  |  RETRY AVAILABLE"};
             state.color=mission.State==FlightState.Failed?new Color(1,0.45f,0.35f):new Color(0.45f,1,0.75f);
             telemetry.text=$"SPEED   {mission.Speed,5:0.0} m/s\nAGL     {mission.HeightAboveGround,5:0.0} m\nLEFT    {mission.TimeLeft,5:0} s\nVIEW    {(cameraView.IsThirdPerson?"CHASE":"FIRST")}\nRUN     {mission.RunNumber}";
             Vector3 direction=mission.destination.position-mission.transform.position;direction.y=0;
             float angle=Vector3.SignedAngle(Quaternion.Euler(0,mission.transform.eulerAngles.y,0)*Vector3.forward,direction,Vector3.up);
             string turn=Mathf.Abs(angle)<5?"AHEAD":(angle>0?"RIGHT":"LEFT")+" "+Mathf.Abs(angle).ToString("0")+" deg";
             float heading = Mathf.Repeat(mission.transform.eulerAngles.y, 360);
-            string compass = $"HEADING  {heading:000}°   |   N 000° / E 090°";
+            string compass = $"HEADING  {heading:000}°   |   N 000° | E 090°";
             string routeClue = "Head northeast (~036°).\nLook for a farmhouse near the farm road.";
             if (rescueScenario != null && rescueScenario.Phase == RescuePhase.Flying)
             {
@@ -62,17 +62,17 @@ namespace AirBridge.UI
             }
             navigation.text = mission.Distance > 120
                 ? $"{compass}\n{routeClue}"
-                : $"{compass}\nDESTINATION  /  {mission.Distance:0} m   |   {turn}\nLook for the caller and the green landing ring.";
+                : $"{compass}\nDESTINATION  |  {mission.Distance:0} m   |   {turn}\nLook for the caller and the green landing ring.";
             if (mission.Distance < 15 && flying)
                 navigation.text += "\n" + (quest ? "LEFT GRIP + RIGHT STICK DOWN" : "HOLD SHIFT + Q TO LAND SLOWLY")
                     + $"   |   Settled: {Mathf.Clamp01(mission.LandingProgress/mission.landingHoldSeconds)*100:0}%";
             instructions.text=mission.State==FlightState.Ready?"1  Press ENTER or START FLIGHT\n2  Hold E to rise above buildings\n3  Follow the route clue and compass\n4  Hold SHIFT + Q for landing\n\nScenario cargo: "+string.Join(", ",mission.loadedItems)+"\nDeliver before time expires.":
-                flying?"WASD  move   |   Q / E  down / up\nARROWS  yaw / camera pitch\nSHIFT  precision   |   SPACE  brake\nC  first / chase   |   R  reset\n\nLand inside the glowing ring.\nPassing overhead does not finish.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress R or RETRY to return to hospital.";
+                flying?"WASD → move   |   Q ↓   E ↑\n← → yaw   |   ↑ ↓ camera pitch\nSHIFT  precision   |   SPACE  brake\nC → switch view   |   R  reset\n\nLand inside the glowing ring.\nPassing overhead does not finish.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress R or RETRY to return to hospital.";
             buttonText.text=mission.State==FlightState.Ready?"START FLIGHT  [ENTER]":flying?"RESET  [R]":"RETRY  [R]";
             if(quest)
             {
                 instructions.text=mission.State==FlightState.Ready?"1  Press LEFT X to start\n2  RIGHT STICK up to take off\n3  Follow the route clue and compass\n4  LEFT GRIP + right stick down\n\nCargo: "+string.Join(", ",mission.loadedItems)+"\nDeliver before time expires.":
-                    flying?"LEFT STICK  move\nRIGHT STICK  yaw / height\nLEFT GRIP  precision\nRIGHT GRIP  brake\nRIGHT B  first / chase\nRIGHT A  reset\nLook around with your head.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress RIGHT A to retry at hospital.";
+                    flying?"LEFT STICK  move\nRIGHT STICK → yaw and lift\nLEFT GRIP  precision\nRIGHT GRIP  brake\nRIGHT B → switch view\nRIGHT A  reset\nLook around with your head.":mission.Outcome+$"\n\nFlight time: {mission.Elapsed:0.0} s\nPress RIGHT A to retry at hospital.";
                 buttonText.text=mission.State==FlightState.Ready?"START FLIGHT  [LEFT X]":flying?"RESET  [RIGHT A]":"RETRY  [RIGHT A]";
             }
         }
@@ -90,13 +90,13 @@ namespace AirBridge.UI
             }
 
             state.text = phase == RescuePhase.Complete ? "EXERCISE COMPLETE"
-                : rescueScenario.AtDestination ? "03  /  HANDOVER" : "01  /  DISPATCH & LOADING";
+                : rescueScenario.AtDestination ? "03  |  HANDOVER" : "01  |  DISPATCH & LOADING";
             bool supplyKnown = phase is RescuePhase.CollectSupply or RescuePhase.LoadSupply or RescuePhase.ReadyToFly
                 or RescuePhase.UnloadSupply or RescuePhase.HandoverSupply;
             telemetry.transform.parent.gameObject.SetActive(supplyKnown);
             telemetry.text = phase == RescuePhase.HandoverSupply
                 ? $"IN HAND\n{rescueScenario.RequestedQuantity} × {rescueScenario.SupplyLabel}"
-                : $"DRONE CARGO\n{rescueScenario.SupplyLabel}\n{rescueScenario.LoadedCount} / {rescueScenario.RequestedQuantity}";
+                : $"DRONE CARGO\n{rescueScenario.SupplyLabel}\n{rescueScenario.LoadedCount}/{rescueScenario.RequestedQuantity}";
             navigation.text = phase switch
             {
                 RescuePhase.AnswerPhone => "INCOMING CALL\nPick up the ringing handset at the dispatch desk.",
@@ -121,16 +121,16 @@ namespace AirBridge.UI
 
         private void ShowExerciseMenu(bool quest)
         {
-            state.text = "AIRBRIDGE  /  CHOOSE AN EXERCISE";
+            state.text = "AIRBRIDGE  |  CHOOSE AN EXERCISE";
             telemetry.transform.parent.gameObject.SetActive(false);
             navigation.text = "";
             for (int row = 0; row < MenuRows.Length; row++)
             {
-                string option = $"{MenuRows[row]}  /  {rescueScenario.MenuValue(row)}";
+                string option = $"{MenuRows[row]}  |  {rescueScenario.MenuValue(row)}";
                 navigation.text += row == rescueScenario.MenuRow ? $"<b>> {option}</b>\n" : $"{option}\n";
             }
-            instructions.text = quest ? "RIGHT STICK\nUp / down: choose row\nLeft / right: change option\n\nLEFT X  start"
-                : "ARROW KEYS\nUp / down: choose row\nLeft / right: change option\n\nENTER  start";
+            instructions.text = quest ? "RIGHT STICK\n↑ ↓  choose row\n← →  change option\n\nLEFT X  start"
+                : "ARROW KEYS\n↑ ↓  choose row\n← →  change option\n\nENTER  start";
             interactionTarget.gameObject.SetActive(false);
         }
     }

@@ -146,6 +146,27 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
+        public IEnumerator InjeFlightOnlyStartsAndRetriesWithoutStationChecks()
+        {
+            yield return SceneManager.LoadSceneAsync("RescuePractice", LoadSceneMode.Single);
+            yield return new WaitUntil(() => Object.FindFirstObjectByType<RescueScenario>()?.Phase == RescuePhase.ChooseExercise,
+                System.TimeSpan.FromSeconds(15), () => Assert.Fail("The additive Inje scene did not finish loading."));
+            var scenario = Object.FindFirstObjectByType<RescueScenario>();
+            var flight = Object.FindFirstObjectByType<FlightMission>();
+            scenario.StepMenu(-1, -2);
+            scenario.BeginExercise();
+            yield return null;
+            Assert.That(scenario.Phase,Is.EqualTo(RescuePhase.Flying));
+            Assert.That(flight.Training,Is.Null);
+            Assert.That(flight.AwaitingLift,Is.False);
+            Assert.That(flight.Elapsed,Is.Positive);
+            flight.Fail("Exercise retry");
+            Assert.That(scenario.ResetFlight(),Is.True);
+            Assert.That(flight.controller.Running,Is.True);
+            Assert.That(flight.RunNumber,Is.EqualTo(2));
+        }
+
+        [UnityTest]
         public IEnumerator EveryScenarioCombinationResolvesCargoSiteAndHandover()
         {
             yield return SceneManager.LoadSceneAsync("RescuePractice", LoadSceneMode.Single);

@@ -30,6 +30,7 @@ namespace AirBridge.UI
         private int lastHeading = -1, lastLabel = -1;
         private int lastPitch = int.MaxValue, lastRoll = int.MaxValue;
         private int lastTrackBearing = -1, lastTrackSide;
+        private bool? questLayout;
 
         public void Initialize(RectTransform canvas, MountainCourse world,
             FlightQuestPresentation views, FlightCamera flightCamera)
@@ -108,12 +109,26 @@ namespace AirBridge.UI
             outline.effectDistance = new Vector2(1f, -1f);
         }
 
+        private void PlaceCompass(bool quest)
+        {
+            if (questLayout == quest) return;
+            questLayout = quest;
+            // The 2 m headset canvas has 800 units per unit of tangent. Keep HDG
+            // near +10 degrees in both the lesson and the timed flight.
+            float top = quest ? -206f : -49f;
+            compass.anchoredPosition = new Vector2(-CompassWidth/2,top);
+            bearingValue.fontSize = quest ? 19 : 15;
+            bearingValue.rectTransform.sizeDelta = new Vector2(108,quest ? 24 : 19);
+            bearingValue.rectTransform.anchoredPosition = new Vector2((CompassWidth-108)/2,quest ? 4 : 0);
+            trackReadout.rectTransform.anchoredPosition = new Vector2(trackReadout.rectTransform.anchoredPosition.x,quest ? 22 : 18);
+        }
+
         private void LateUpdate()
         {
             if (!course) return;
             var flight = course.flight;
             bool active = course.scenario.Phase == RescuePhase.Flying && flight.State == FlightState.Flying &&
-                !flight.AwaitingDeparture && flight.controller.Running;
+                (flight.AwaitingDeparture || flight.controller.Running || flight.AwaitingLift || flight.DestinationContact);
             if (compass.gameObject.activeSelf != active)
             {
                 compass.gameObject.SetActive(active);
@@ -127,14 +142,16 @@ namespace AirBridge.UI
             }
             if (!active) return;
 
+            PlaceCompass(presentation.IsQuest);
             Quaternion pose = flight.transform.rotation;
             float heading = Mathf.Repeat(FlightCamera.HorizontalYaw(pose), 360f);
             UpdateCompass(heading);
             UpdateGroundTrack(heading, flight.Body.linearVelocity);
 
             bool chase = flightView.IsThirdPerson;
-            bool showAttitude = chase || ladder.TrackView(presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera,
-                hud, pose, heading, presentation.IsQuest);
+            bool noseVisible = ladder.TrackView(presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera,
+                hud, pose, heading, presentation.IsQuest, chase);
+            bool showAttitude = chase || noseVisible;
             if (pitchValue.gameObject.activeSelf != showAttitude)
             {
                 pitchValue.gameObject.SetActive(showAttitude);
@@ -146,7 +163,6 @@ namespace AirBridge.UI
             float pitch = Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
             Vector3 levelRight = Quaternion.AngleAxis(heading, Vector3.up) * Vector3.right;
             float roll = Vector3.SignedAngle(pose * Vector3.right, levelRight, forward);
-            if (chase) ladder.SetAttitude(pitch, roll);
             int roundedPitch = Mathf.RoundToInt(pitch);
             int roundedRoll = Mathf.RoundToInt(roll);
             if (lastPitch != roundedPitch)
@@ -257,19 +273,10 @@ namespace AirBridge.UI
         private Quaternion levelToView, aircraftToView;
         private Vector2 focalLength, opticalCenter, nosePoint;
         private bool projected, noseVisible;
-        private float pitch, roll;
+        private float horizonHalfHeight;
         private Vector2 NoseLimits => rectTransform.rect.size * .5f - new Vector2(30f, 30f);
 
-        public void SetAttitude(float noseElevation, float rightBank)
-        {
-            if (!projected && Mathf.Abs(noseElevation - pitch) < .05f && Mathf.Abs(Mathf.DeltaAngle(roll, rightBank)) < .05f) return;
-            projected = false;
-            pitch = noseElevation;
-            roll = rightBank;
-            SetVerticesDirty();
-        }
-
-        public bool TrackView(Camera camera, RectTransform hud, Quaternion aircraft, float heading, bool quest)
+        public bool TrackView(Camera camera, RectTransform hud, Quaternion aircraft, float heading, bool quest, bool chase)
         {
             var eye = camera.transform;
             Quaternion inverseView = Quaternion.Inverse(eye.rotation);
@@ -292,16 +299,22 @@ namespace AirBridge.UI
                 nextFocal = Vector2.Scale(halfSize, new Vector2(projection.m00, projection.m11));
                 nextCenter = Vector2.Scale(halfSize, new Vector2(-projection.m02, -projection.m12));
             }
-            if (projected && focalLength == nextFocal && opticalCenter == nextCenter &&
+            // The chase camera looks down at the drone. Keep the zero row visible above the
+            // normal ladder area until it leaves the display, without filling the HUD with extra ticks.
+            float nextHalfHeight = chase ? hud.rect.height * .5f - (quest ? 40f : 12f) : 0f;
+            if (projected && horizonHalfHeight == nextHalfHeight && focalLength == nextFocal && opticalCenter == nextCenter &&
                 Quaternion.Angle(levelToView, nextLevel) < .05f && Quaternion.Angle(aircraftToView, nextAircraft) < .05f)
                 return noseVisible;
 
             projected = true;
+            horizonHalfHeight = nextHalfHeight;
             levelToView = nextLevel;
             aircraftToView = nextAircraft;
             focalLength = nextFocal;
             opticalCenter = nextCenter;
             Vector2 limit = NoseLimits;
+            // Orbit can put a level aircraft nose above the short ticks, still in clear view.
+            limit.y = Mathf.Max(limit.y, horizonHalfHeight - 12f);
             noseVisible = TryProject(aircraftToView * Vector3.forward, out nosePoint) &&
                 Mathf.Abs(nosePoint.x) < limit.x && Mathf.Abs(nosePoint.y) < limit.y;
             SetVerticesDirty();
@@ -311,45 +324,21 @@ namespace AirBridge.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            if (!projected) return;
             Rect area = rectTransform.rect;
-            if (projected)
-            {
-                Vector2 half = area.size * .5f - new Vector2(8f, 8f);
-                var window = UnityEngine.Rect.MinMaxRect(-half.x, -half.y, half.x, half.y);
-                DrawViewLadder(mesh, area.center, window);
-                DrawNoseDirection(mesh, area.center);
-            }
-            else DrawChaseLadder(mesh, area.center + Vector2.down * 32f);
-        }
-
-        private void DrawChaseLadder(VertexHelper mesh, Vector2 center)
-        {
-            float angle = roll * Mathf.Deg2Rad;
-            Vector2 across = new(Mathf.Cos(angle), Mathf.Sin(angle));
-            Vector2 up = new(-across.y, across.x);
-            const float radius = 105f;
-            const float centerGap = 28f;
-
-            for (int rung = -90; rung <= 90; rung += 10)
-            {
-                float y = (rung - pitch) * 3.15f;
-                if (Mathf.Abs(y) > radius - 2f) continue;
-                float size = Mathf.Min(rung == 0 ? 96f : 73f, Mathf.Sqrt(radius * radius - y * y));
-                if (size <= centerGap) continue;
-                Vector2 row = center + up * y;
-                Color32 ink = RungColor(rung);
-                Stroke(mesh, row - across * size, row - across * centerGap, ink, rung == 0 ? 2.5f : 1.6f);
-                Stroke(mesh, row + across * centerGap, row + across * size, ink, rung == 0 ? 2.5f : 1.6f);
-            }
-
-            DrawAircraft(mesh, center, Vector2.right);
+            Vector2 half = area.size * .5f - new Vector2(8f, 8f);
+            var window = UnityEngine.Rect.MinMaxRect(-half.x, -half.y, half.x, half.y);
+            DrawViewLadder(mesh, area.center, window);
+            DrawNoseDirection(mesh, area.center);
         }
 
         private void DrawViewLadder(VertexHelper mesh, Vector2 center, Rect window)
         {
             // Each row samples a constant elevation. The zero row consists of horizontal world rays.
             float viewElevation = Mathf.Asin(Mathf.Clamp((levelToView * Vector3.up).z, -1f, 1f)) * Mathf.Rad2Deg;
-            Vector2 cornerRay = (window.size * .5f + new Vector2(Mathf.Abs(opticalCenter.x), Mathf.Abs(opticalCenter.y))) / focalLength;
+            float extent = Mathf.Max(window.yMax, horizonHalfHeight);
+            var zeroWindow = UnityEngine.Rect.MinMaxRect(window.xMin, -extent, window.xMax, extent);
+            Vector2 cornerRay = (zeroWindow.size * .5f + new Vector2(Mathf.Abs(opticalCenter.x), Mathf.Abs(opticalCenter.y))) / focalLength;
             float windowAngle = Mathf.Atan(cornerRay.magnitude) * Mathf.Rad2Deg;
             for (int rung = -85; rung <= 85; rung += 5)
             {
@@ -367,7 +356,7 @@ namespace AirBridge.UI
                     {
                         bool visible = TryProject(Direction(side * Mathf.Lerp(5.5f, end, (float)step / RungSegments)), out Vector2 next);
                         Vector2 from = previous, to = next;
-                        if (previousVisible && visible && ClipSegment(window, ref from, ref to))
+                        if (previousVisible && visible && ClipSegment(rung == 0 ? zeroWindow : window, ref from, ref to))
                         {
                             Vector2 overlap = (to - from).normalized * .4f;
                             starts[count] = center + from - overlap;
@@ -401,6 +390,9 @@ namespace AirBridge.UI
 
             // Use the forward vector before perspective division so the cue still points correctly behind the eye.
             Vector2 limit = NoseLimits;
+            // A steep chase angle can hold the return arrow here for the entire flight.
+            // Keep it below the weather advisory and above the transmitter.
+            if (horizonHalfHeight > 0f) limit.y = 148f;
             Vector2 direction = Vector2.Scale(focalLength, new Vector2(forward.x, forward.y));
             if (direction.sqrMagnitude < 100f) direction = Vector2.right;
             Vector2 point = center + direction / Mathf.Max(Mathf.Abs(direction.x) / limit.x, Mathf.Abs(direction.y) / limit.y);

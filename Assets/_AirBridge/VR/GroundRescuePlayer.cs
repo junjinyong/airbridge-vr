@@ -14,12 +14,15 @@ namespace AirBridge.VR
     {
         private const float DesktopEyeHeight = 1.64f;
         private const float FullResetHoldSeconds = 1.2f;
+        private const float DispatchSkipSeconds = 1.5f;
         [SerializeField] private RescueScenario scenario;
         [SerializeField] private CharacterController body;
         [SerializeField] private FlightCamera flightView;
         [SerializeField] private FlightQuestPresentation presentation;
         [SerializeField] private FlightInput flightInput;
-        private InputAction move, look, turn, interact, confirm, replay, menuDirection;
+        private InputAction move, look, turn, interact, confirm, replay, menuDirection, skipDispatch;
+        private AirBridge.UI.PreflightMenu preflight;
+        private bool lookingAroundMenu;
         private bool walking;
         private float heading, pitch, fall;
         private bool stickTurned;
@@ -42,12 +45,20 @@ namespace AirBridge.VR
         private float handsetRecoveryUntil;
         private bool handsetTrackingLost;
         private float resetPressedAt = -1f;
+        private float skipPressedAt = -1f;
+        internal float DispatchSkipProgress => skipPressedAt < 0f || scenario.Phase != RescuePhase.ListenToReport
+            ? 0f : Mathf.Clamp01((Time.unscaledTime - skipPressedAt) / DispatchSkipSeconds);
         private RescuePhase resetPressPhase;
 
         public TrackedRescueControllers hands;
         public AirBridge.UI.PilotStationLink StationLink { private get; set; }
         public string TargetPrompt { get; private set; }
+        internal Transform AircraftVisual => flightView.visual.transform;
         internal string TargetSupplyPurpose { get; private set; }
+        internal bool EditingSettings => preflight?.EditingSettings == true;
+        internal Transform PilotEye => Eyes.transform;
+        internal void RecoverTraining() => StationLink.RecoverTraining();
+        internal void EndTraining() => StationLink.FinishTraining();
         public bool Connecting => StationLink && StationLink.Linking;
         internal bool ResetHeld => resetPressedAt >= 0f;
         internal float ResetHoldProgress => !ResetHeld ? 0f :
@@ -63,10 +74,11 @@ namespace AirBridge.VR
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
             move.AddBinding("<XRController>{LeftHand}/primary2DAxis").WithProcessor("stickDeadzone(min=0.2,max=0.95)");
             look = new InputAction("Look around", binding: "<Mouse>/delta");
-            turn = new InputAction("Snap turn", binding: "<XRController>{RightHand}/primary2DAxis/x");
+            turn = new InputAction("Ground turn", binding: "<XRController>{RightHand}/primary2DAxis/x");
             interact = Button("Select object", "<Mouse>/leftButton", "<XRController>{RightHand}/triggerPressed");
             confirm = Button("Confirm exercise selection", "<Keyboard>/enter", "<XRController>{LeftHand}/primaryButton");
             replay = Button("Repeat exercise", "<Keyboard>/r", "<XRController>{RightHand}/primaryButton");
+            skipDispatch = Button("Skip dispatch", "<Keyboard>/space", "<XRController>{RightHand}/gripPressed");
             menuDirection = new InputAction("Exercise selection", expectedControlType: "Vector2");
             menuDirection.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow")
                 .With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow")
@@ -92,6 +104,8 @@ namespace AirBridge.VR
             if (!walking && presentation.IsQuest && !scenario.mountain)
                 originalEyeOffset = presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset;
             walking = true;
+            skipPressedAt = -1f;
+            if (scenario.mountain) skipDispatch.Enable();
             flightInput.enabled = flightView.enabled = false;
             foreach (var renderer in flightView.visual.GetComponentsInChildren<Renderer>())
                 renderer.shadowCastingMode = ShadowCastingMode.On;
@@ -101,10 +115,11 @@ namespace AirBridge.VR
             trackingOffset = Vector3.zero;
             awaitingHead = false;
             TargetPrompt = TargetSupplyPurpose = null;
-            pickupOutline.Show(null);
+            pickupOutline.Clear();
             if (hands) hands.SetOnFoot(true);
             pitch = 0;
-            if (lookAt is Vector3 target && !presentation.IsQuest)
+            if (lookAt is Vector3 target && !presentation.IsQuest &&
+                !(scenario.mountain && scenario.Phase == RescuePhase.ChooseExercise))
             {
                 Vector3 direction = target - (position + Vector3.up * eyeHeight);
                 float horizontal = Vector3.ProjectOnPlane(direction, Vector3.up).magnitude;
@@ -131,8 +146,15 @@ namespace AirBridge.VR
                 }
                 else presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = eyeHeight;
             }
-            else if (Application.isFocused) LockCursor();
             UpdateCamera();
+            if (scenario.mountain && scenario.Phase == RescuePhase.ChooseExercise)
+            {
+                preflight ??= new AirBridge.UI.PreflightMenu(scenario);
+                lookingAroundMenu = false;
+                preflight.Open(position + Vector3.up*height, Quaternion.Euler(0,yaw,0), presentation.IsQuest);
+                if (!presentation.IsQuest) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+            }
+            else if (!presentation.IsQuest && Application.isFocused) LockCursor();
         }
 
         private static bool HeadTracked()
@@ -176,7 +198,49 @@ namespace AirBridge.VR
             trackingOffset = Vector3.up * eyeHeight - eye.localPosition;
         }
 
-        public void ResetMissionView() => flightView.ResetMissionView();
+        public void ResetMissionView(bool tutorial = false) => flightView.ResetMissionView(tutorial || scenario.Options.ChaseView);
+
+        internal void ClosePreflight()
+        {
+            preflight?.Hide();
+            if (hands) hands.HideRay();
+            if (!presentation.IsQuest && Application.isFocused) LockCursor();
+        }
+
+        private void UpdatePreflight()
+        {
+            bool quest = presentation.IsQuest;
+            bool start = confirm.WasPressedThisFrame();
+            if (!quest)
+            {
+                bool held = Mouse.current != null && Mouse.current.rightButton.isPressed;
+                if (held != lookingAroundMenu)
+                {
+                    lookingAroundMenu = held;
+                    if (held) LockCursor();
+                    else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+                }
+                if (held)
+                {
+                    LookWithMouse();
+                    UpdateCamera();
+                    preflight.Point(default, out _);
+                    if (start) preflight.Select(true, false);
+                    return;
+                }
+            }
+            Ray ray = default;
+            bool valid = quest ? hands && hands.TryAim(out ray) : Mouse.current != null;
+            if (valid && !quest) ray = Eyes.ScreenPointToRay(Mouse.current.position.ReadValue());
+            bool inside = preflight.Point(ray, out float distance);
+            if (quest && hands)
+            {
+                if (valid) hands.DrawRay(ray, inside ? distance : 2f, inside);
+                else hands.HideRay();
+            }
+            if (start || (valid && inside && interact.WasPressedThisFrame()))
+                preflight.Select(start, quest);
+        }
 
         public void FaceConsole(Transform station)
         {
@@ -193,12 +257,12 @@ namespace AirBridge.VR
             walking = false;
             if (hands) hands.SetOnFoot(false);
             body.enabled = false;
-            foreach (var action in new[] { move, look, turn, interact, confirm, menuDirection }) action.Disable();
+            foreach (var action in new[] { move, look, turn, interact, confirm, menuDirection, skipDispatch }) action.Disable();
             if (!scenario.mountain) replay.Disable();
             if (visibleCarry) visibleCarry.SetActive(false);
             visibleCarry = null;
             TargetPrompt = TargetSupplyPurpose = null;
-            pickupOutline.Show(null);
+            pickupOutline.Clear();
             if (presentation.IsQuest && !scenario.mountain)
                 presentation.questOrigin.GetComponent<XROrigin>().CameraYOffset = originalEyeOffset;
             flightView.enabled = flightInput.enabled = true;
@@ -209,6 +273,7 @@ namespace AirBridge.VR
         {
             if (scenario.mountain && UpdateMissionReset()) return;
             if (!walking) return;
+            if (scenario.mountain) UpdateDispatchSkip();
             if (presentation.IsQuest && scenario.mountain)
             {
                 if (AtOpening && !HeadTracked()) QueueEyeAlignment();
@@ -218,6 +283,11 @@ namespace AirBridge.VR
                     awaitingHead = false;
                 }
                 UpdateCamera();
+            }
+            if (scenario.mountain && scenario.Phase == RescuePhase.ChooseExercise)
+            {
+                UpdatePreflight();
+                return;
             }
             bool locked = presentation.IsQuest || Cursor.lockState == CursorLockMode.Locked;
             if (!presentation.IsQuest && !locked && interact.WasPressedThisFrame() && Application.isFocused)
@@ -245,16 +315,9 @@ namespace AirBridge.VR
             if (!body.enabled) return;
             if (presentation.IsQuest)
             {
-                float axis = turn.ReadValue<float>();
-                if (!stickTurned && Mathf.Abs(axis) > .7f) { heading += 30 * Mathf.Sign(axis); stickTurned = true; }
-                else if (Mathf.Abs(axis) < .3f) stickTurned = false;
+                TurnOnFoot(turn.ReadValue<float>(), Time.deltaTime);
             }
-            else if (locked)
-            {
-                var delta = look.ReadValue<Vector2>();
-                heading += delta.x * .13f;
-                pitch = Mathf.Clamp(pitch - delta.y * .13f, -72, 72);
-            }
+            else if (locked) LookWithMouse();
 
             Vector2 axes = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1);
             bool observing = scenario.mountain && scenario.Phase is
@@ -287,12 +350,39 @@ namespace AirBridge.VR
                     TargetPrompt = TargetSupplyPurpose = null;
                 }
             }
-            pickupOutline.Show(pickup);
+            pickupOutline.Show(scenario, pickup);
             if (scenario.Phase == RescuePhase.Complete)
             {
                 if (!scenario.mountain && replay.WasPressedThisFrame()) scenario.BeginExercise();
                 else if (confirm.WasPressedThisFrame()) scenario.StartScenario();
             }
+        }
+
+        private void TurnOnFoot(float axis, float seconds)
+        {
+            float amount = Mathf.Abs(axis);
+            float delta;
+            if (!scenario.mountain || scenario.Options.SnapTurn)
+            {
+                if (amount < .3f) stickTurned = false;
+                if (stickTurned || amount <= .7f) return;
+                stickTurned = true;
+                delta = 30f * Mathf.Sign(axis);
+            }
+            else
+            {
+                if (amount <= .2f) return;
+                float t = Mathf.InverseLerp(.2f, 1f, amount);
+                delta = Mathf.Sign(axis) * 75f * seconds * t * (.5f + .5f * t);
+            }
+            if (scenario.mountain)
+            {
+                // Rotate around the tracked eye even after a physical step away from the capsule.
+                Vector3 offset = Quaternion.Euler(0, -heading, 0) * (Eyes.transform.position - transform.position);
+                trackingOffset += Quaternion.Euler(0, -delta, 0) * offset - offset;
+            }
+            heading = Mathf.Repeat(heading + delta, 360f);
+            UpdateCamera();
         }
 
         private bool RaycastTarget(Ray ray, float reach, out RaycastHit hit)
@@ -320,6 +410,20 @@ namespace AirBridge.VR
                 found = true;
             }
             return found;
+        }
+
+        private void UpdateDispatchSkip()
+        {
+            // Read before interaction so answering with the grip already held cannot skip.
+            if (scenario.Phase != RescuePhase.ListenToReport || !skipDispatch.IsPressed() || ResetHeld)
+            {
+                skipPressedAt = -1f;
+                return;
+            }
+            if (skipDispatch.WasPressedThisFrame()) skipPressedAt = Time.unscaledTime;
+            if (DispatchSkipProgress < 1f) return;
+            skipPressedAt = -1f;
+            scenario.SkipDispatch();
         }
 
         private bool UpdateMissionReset()
@@ -437,6 +541,13 @@ namespace AirBridge.VR
         private static Pose BlendPose(Pose from, Pose to, float weight) => new(
             Vector3.Lerp(from.position,to.position,weight),Quaternion.Slerp(from.rotation,to.rotation,weight));
 
+        private void LookWithMouse()
+        {
+            var delta = look.ReadValue<Vector2>();
+            heading += delta.x * .13f;
+            pitch = Mathf.Clamp(pitch - delta.y * .13f, -72, 72);
+        }
+
         private static void LockCursor() { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         private void RestoreCursor()
         {
@@ -444,14 +555,14 @@ namespace AirBridge.VR
             Cursor.visible = originalCursor;
         }
 
-        private void OnDisable() => pickupOutline.Show(null);
+        private void OnDisable() => pickupOutline.Clear();
 
         private void OnDestroy()
         {
             pickupOutline.Dispose();
             foreach (var subsystem in trackingSubsystems) subsystem.trackingOriginUpdated -= OnTrackingOriginUpdated;
             if (ownsDesktopCursor) RestoreCursor();
-            foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection }) action?.Dispose();
+            foreach (var action in new[] { move, look, turn, interact, confirm, replay, menuDirection, skipDispatch }) action?.Dispose();
         }
     }
 }

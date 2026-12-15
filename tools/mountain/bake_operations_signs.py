@@ -34,7 +34,7 @@ def operations_board():
     draw = ImageDraw.Draw(image)
     draw.rectangle((9, 9, width - 10, height - 10), outline="#596461", width=3)
     screws(draw, width, height, 22, 4)
-    draw.text((56, 112), "119 / AIR OPERATIONS", font=ImageFont.truetype(TYPEFACE, 72),
+    draw.text((56, 112), "119 | AIR OPERATIONS", font=ImageFont.truetype(TYPEFACE, 72),
               anchor="lm", fill=LETTERING)
     draw.line((57, 172, width - 58, 172), fill="#728580", width=2)
     draw.text((56, 222), "SOLGAE MOUNTAIN DISTRICT", font=ImageFont.truetype(TYPEFACE, 40),

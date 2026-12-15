@@ -1,4 +1,5 @@
 using System;
+using AirBridge.Mission;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,31 +11,74 @@ namespace AirBridge.VR
     {
         private static readonly int Center = Shader.PropertyToID("_OutlineCenter");
         private readonly Dictionary<Transform, List<MeshRenderer>> outlines = new();
-        private List<MeshRenderer> visible;
+        private static readonly int Tint = Shader.PropertyToID("_OutlineTint");
+        private static readonly int Width = Shader.PropertyToID("_OutlineWidth");
+        private readonly Dictionary<Transform, bool> eligible = new();
+        private MaterialPropertyBlock properties;
         private Transform target;
+        private RescuePhase? phase;
         private Material material;
 
-        internal void Show(Transform next)
+        internal void Show(RescueScenario scenario, Transform aimed)
         {
-            if (target == next) return;
-            SetVisible(visible, false);
-            visible = null;
-            target = next;
-            if (!target) return;
-
-            if (!outlines.TryGetValue(target, out visible))
+            if (phase != scenario.Phase)
             {
-                visible = CreateShells(target);
-                outlines.Add(target, visible);
+                Clear();
+                phase = scenario.Phase;
+                scenario.MarkInteractions(this);
             }
-            SetVisible(visible, true);
+            if (target == aimed) return;
+            if (target)
+            {
+                if (eligible.TryGetValue(target, out bool secondary)) Paint(target, false, secondary);
+                else Hide(target);
+            }
+            target = aimed;
+            if (target) Paint(target, true, false);
+        }
+
+        internal void Add(Transform item, bool secondary = false)
+        {
+            if (!item || !item.gameObject.activeInHierarchy) return;
+            eligible.Add(item, secondary);
+            Paint(item, false, secondary);
+        }
+
+        internal void Clear()
+        {
+            if (target) Hide(target);
+            foreach (var item in eligible.Keys) Hide(item);
+            eligible.Clear();
+            target = null;
+            phase = null;
+        }
+
+        private void Hide(Transform item)
+        {
+            foreach (var shell in outlines[item])
+                if (shell) shell.enabled = false;
+        }
+
+        private void Paint(Transform item, bool aimed, bool secondary)
+        {
+            if (!outlines.TryGetValue(item, out var shells))
+                outlines.Add(item, shells = CreateShells(item));
+            properties ??= new MaterialPropertyBlock();
+            properties.SetColor(Tint, aimed ? new Color(.49f,1f,.71f,.98f) :
+                new Color(1f,.52f,.045f,secondary ? .65f : .98f));
+            properties.SetFloat(Width, aimed ? 3.5f : secondary ? 1.25f : 2f);
+            foreach (var shell in shells)
+            {
+                properties.SetVector(Center, shell.GetComponent<MeshFilter>().sharedMesh.bounds.center);
+                shell.SetPropertyBlock(properties);
+                shell.enabled = true;
+            }
         }
 
         private List<MeshRenderer> CreateShells(Transform item)
         {
             if (!material) material = new Material(Resources.Load<Shader>("RescuePickupOutline"));
             var shells = new List<MeshRenderer>();
-            var properties = new MaterialPropertyBlock();
             foreach (var source in item.GetComponentsInChildren<MeshRenderer>())
             {
                 if (!source.enabled || !source.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
@@ -49,18 +93,9 @@ namespace AirBridge.VR
                 renderer.sharedMaterials = materials;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                properties.SetVector(Center, mesh.bounds.center);
-                renderer.SetPropertyBlock(properties);
                 shells.Add(renderer);
             }
             return shells;
-        }
-
-        private static void SetVisible(List<MeshRenderer> shells, bool show)
-        {
-            if (shells == null) return;
-            foreach (var shell in shells)
-                if (shell) shell.enabled = show;
         }
 
         public void Dispose()

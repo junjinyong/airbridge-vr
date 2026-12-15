@@ -85,9 +85,9 @@ def main(folder,out):
     hands=[project_model(folder/(side+'.glb'),center,pixels) for side,center in [('left',(335,233)),('right',(665,233))]]
     img=Image.fromarray(pixels);d=ImageDraw.Draw(img)
     font=lambda s:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',s)
-    d.text((500,35),'QUEST 3   /   FLIGHT CONTROLS',font=font(27),anchor='mm',fill='#e8f2e8')
-    for i,rows in enumerate([[('thumbstick','Move',102),('x_button','X  Start',185),('squeeze','Precision grip',294)],
-                              [('thumbstick','Turn / climb',94),('b_button','B  View',167),('a_button','A  Reset',240),('squeeze','Brake grip',313)]]):
+    d.text((500,35),'QUEST 3   |   FLIGHT CONTROLS',font=font(27),anchor='mm',fill='#e8f2e8')
+    for i,rows in enumerate([[('thumbstick','Move',102),('x_button','X → Start',185),('squeeze','Precision grip',294)],
+                              [('thumbstick','Turn and lift',94),('b_button','B → View',167),('a_button','A → Reset',240),('squeeze','Brake grip',313)]]):
         for node,label,y in rows:
             x1=211 if i==0 else 789
             tx,ty=hands[i][node]

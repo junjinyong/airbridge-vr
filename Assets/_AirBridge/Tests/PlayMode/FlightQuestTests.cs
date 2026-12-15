@@ -47,13 +47,16 @@ namespace AirBridge.Tests
                 Press(left.gripPressed,true);yield return null;yield return null;
                 Assert.That(mission.controller.Command.z,Is.EqualTo(.2f).Within(.01f));
                 Assert.That(mission.controller.YawCommand,Is.EqualTo(.2f).Within(.01f));
+                Assert.That(mission.controller.ActiveBrake,Is.False,"Left grip is precision only.");
                 Press(right.gripPressed,true);yield return null;yield return null;
                 Assert.That(mission.controller.Command,Is.EqualTo(Vector3.zero),"Right grip commands hover/braking.");
+                Assert.That(mission.controller.ActiveBrake,Is.True);
                 Press(right.secondaryButton,true);yield return null;yield return null;
                 Assert.That(view.IsThirdPerson,Is.True);
                 yield return null;Assert.That(view.IsThirdPerson,Is.True,"Holding B toggles only once.");
                 Press(right.primaryButton,true);yield return null;yield return null;
                 Assert.That(mission.State,Is.EqualTo(FlightState.Ready));
+                Assert.That(mission.controller.ActiveBrake,Is.False);
                 Assert.That(Vector3.Distance(mission.transform.position,mission.launch.position),Is.LessThan(.01f));
             }
             finally

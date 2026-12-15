@@ -121,7 +121,7 @@ namespace AirBridge.Editor
             image.rectTransform.anchoredPosition = new Vector2(-126,-100);
             image.rectTransform.sizeDelta = new Vector2(730,306.6f);
             hud.controllerGuide = guide;
-            hud.transform.Find("Credits").GetComponent<Text>().text = "OSM contributors / ODbL  |  Copernicus DEM  |  Innerscene, Kenney, Quaternius / CC0  |  Art: Wildfire Games • wildfiregames.com • creativecommons.org/licenses/by-sa/3.0";
+            hud.transform.Find("Credits").GetComponent<Text>().text = "OSM contributors (ODbL)  |  Copernicus DEM  |  Innerscene, Kenney, Quaternius (CC0)  |  Art: Wildfire Games • wildfiregames.com • creativecommons.org/licenses/by-sa/3.0";
             EditorSceneManager.MarkSceneDirty(flight);
             if (!EditorSceneManager.SaveScene(flight)) throw new InvalidOperationException("Flight scene save failed.");
             AssetDatabase.SaveAssets();

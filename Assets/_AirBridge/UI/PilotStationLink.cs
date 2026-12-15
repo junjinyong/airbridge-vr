@@ -21,6 +21,7 @@ namespace AirBridge.UI
         private AudioSource speaker;
         private AudioClip chime;
         private Coroutine transfer;
+        private FlightMission flight;
         public bool FeedActive => feed && feed.enabled;
         public bool Linking => transfer != null;
         public float FadeOpacity => shutter ? shutter.color.a : 0f;
@@ -47,21 +48,21 @@ namespace AirBridge.UI
             picture.color = Color.black;
             var header = PilotUi.Panel(rect,"Link header",PilotUi.TopLeft,0,0,704,53,PilotUi.Dark);
             callsign = PilotUi.Text(header,"Call sign",20,-4,665,47,28,PilotUi.Mint,true);
-            callsign.text = "AIRBRIDGE    /    CAMERA STANDBY";
+            callsign.text = "AIRBRIDGE    |    CAMERA STANDBY";
             introductoryMessage = PilotUi.Text(rect,"Centre briefing",23,-83,658,202,33,PilotUi.White);
-            introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae while the ambulance is on its way.\nStart at the dispatch phone.";
+            introductoryMessage.text = "EMERGENCY DRONE CENTER\n\nDeliver two kits to Solgae Village while the ambulance is on its way.\nStart at the dispatch phone.";
             var footer = PilotUi.Panel(rect,"Link prompt",PilotUi.TopLeft,0,-330,704,66,PilotUi.Dark);
             prompt = PilotUi.Text(footer,"Arm control",20,-2,667,35,27,PilotUi.White,true);
             flightControls = PilotUi.Text(footer,"Departure controls",20,-36,667,25,21,PilotUi.Muted);
             flightControls.gameObject.SetActive(false);
             prompt.text = "PILOT STATION";
+            flight = scenario.mountain.flight;
             var cameraObject = new GameObject("Station video camera",typeof(Camera));
             cameraObject.transform.SetParent(station,false);
             feed = cameraObject.GetComponent<Camera>();
             feed.CopyFrom(platform.desktopCamera);
             feed.enabled = false;
             feed.tag = "Untagged";
-            feed.stereoTargetEye = StereoTargetEyeMask.None;
             feed.cullingMask &= ~(1 << 5);
             feed.allowHDR = false;
             feed.allowMSAA = false;
@@ -102,7 +103,7 @@ namespace AirBridge.UI
         private void LateUpdate()
         {
             if (!mission) return;
-            bool preview = mission.Phase == RescuePhase.PilotBriefing || mission.Phase == RescuePhase.ReadyToFly;
+            bool preview = mission.Phase is RescuePhase.PilotBriefing or RescuePhase.ReadyToFly;
             if (feed.enabled != preview) SetPreview(preview);
             bool briefing = mission.Phase == RescuePhase.ChooseExercise;
             bool readyToBoard = mission.Phase == RescuePhase.ReadyToFly;
@@ -111,19 +112,19 @@ namespace AirBridge.UI
             introductoryMessage.gameObject.SetActive(briefing);
             flightControls.gameObject.SetActive(pilotBriefing);
             if (pilotBriefing) flightControls.text = presentation.IsQuest
-                ? "Right stick up to lift   ·   Right grip to brake"
-                : "E to lift   ·   Space to brake";
+                ? "Hold right grip to skip before tutorial liftoff"
+                : "Hold Space to skip before tutorial liftoff";
             if (!preview)
             {
-                callsign.text=briefing ? "AIRBRIDGE 119    /    SHIFT BRIEFING" : "AIRBRIDGE    /    CAMERA STANDBY";
-                prompt.text=briefing ? "SOLGAE    /    TWO DELIVERIES" : "PILOT STATION";
+                callsign.text=briefing ? "AIRBRIDGE 119    |    SHIFT BRIEFING" : "AIRBRIDGE    |    CAMERA STANDBY";
+                prompt.text=briefing ? "SOLGAE VILLAGE    |    TWO DELIVERIES" : "PILOT STATION";
             }
             if (!preview) return;
             var pose = pilotView.TakeoffView(presentation.IsQuest);
             feed.transform.SetPositionAndRotation(pose.position,pose.rotation);
-            callsign.text = readyToBoard ? "CARGO LOADED    /    AIRCRAFT READY" : "CAM 01    /    LIVE DOWNLINK";
+            callsign.text = readyToBoard ? "CARGO LOADED    |    AIRCRAFT READY" : "CAM 01    |    LIVE DOWNLINK";
             prompt.text = pilotBriefing
-                ? (presentation.IsQuest ? "X    /    ARM AIRCRAFT" : "ENTER    /    ARM AIRCRAFT")
+                ? (presentation.IsQuest ? "X  →  START TUTORIAL" : "ENTER  →  START TUTORIAL")
                 : "TAKE THE PILOT SEAT";
         }
 
@@ -153,6 +154,26 @@ namespace AirBridge.UI
                 transfer = StartCoroutine(HandOver());
         }
 
+        internal void RecoverTraining()
+        {
+            if (!Linking) transfer = StartCoroutine(Recover());
+        }
+
+        private IEnumerator Recover()
+        {
+            shutter.transform.SetAsLastSibling();
+            yield return Fade(0,1,.15f);
+            flight.Training.RestoreCheckpoint();
+            yield return null;
+            yield return Fade(1,0,.24f);
+            transfer = null;
+        }
+
+        internal void FinishTraining()
+        {
+            if (!Linking && flight.Training.Finished) transfer = StartCoroutine(HandOver());
+        }
+
         internal void CancelTransfer()
         {
             if (!Linking) return;
@@ -168,6 +189,7 @@ namespace AirBridge.UI
             speaker.PlayOneShot(chime);
             yield return Fade(0,1,.16f);
             if (mission.Phase == RescuePhase.PilotBriefing) mission.BeginFlight();
+            else if (flight.Training.Finished) mission.FinishTraining();
             yield return null;
             yield return Fade(1,0,.27f);
             transfer = null;

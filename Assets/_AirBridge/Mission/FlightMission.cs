@@ -26,8 +26,13 @@ namespace AirBridge.Mission
         public float landingSpeed = 0.8f;
         public float landingHoldSeconds = 1.5f;
         [Min(1)] public float timeLimitSeconds = 180f;
+        public PilotTraining Training { get; internal set; }
+        public PadDrill Drill => Training?.Step ?? PadDrill.Off;
+        public bool AwaitingLift { get; private set; }
+        private bool liftReleased;
+        internal bool Practicing => Drill != PadDrill.Off;
         public float TimeLeft => Mathf.Max(0, timeLimitSeconds - Elapsed);
-        public bool CanPilot => State == FlightState.Flying || State == FlightState.Succeeded;
+        public bool CanPilot => !AwaitingLift && (State == FlightState.Flying || State == FlightState.Succeeded);
         public float crashImpact = 5f;
         public float maximumLandingImpact = 5f;
         public float maximumHeight = 150f;
@@ -88,19 +93,23 @@ namespace AirBridge.Mission
 
         public void ResetMission()
         {
+            Training?.Clear();
             RunNumber=0;
             ResetFlight();
         }
 
-        public void ResetFlight()
+        public void ResetFlight() => ResetAt(launch.position, launch.rotation);
+
+        internal void ResetAt(Vector3 position, Quaternion heading)
         {
+            liftReleased = AwaitingLift = false;
             controller.Running=false;
             var body=GetComponent<Rigidbody>();
             if(!body.isKinematic) { body.linearVelocity=Vector3.zero;body.angularVelocity=Vector3.zero; }
             body.interpolation = RigidbodyInterpolation.None;
             body.isKinematic=true;
-            body.position=launch.position;body.rotation=launch.rotation;
-            transform.SetPositionAndRotation(launch.position,launch.rotation);
+            body.position=position;body.rotation=heading;
+            transform.SetPositionAndRotation(position,heading);
             Physics.SyncTransforms();
             controller.ResetController();
             State=FlightState.Ready;Elapsed=0;LandingProgress=0;DestinationContact=false;
@@ -111,19 +120,49 @@ namespace AirBridge.Mission
             Outcome="Ready at hospital";
         }
 
+        internal void BeginTraining(Collider apron, bool inMission)
+        {
+            ResetFlight();
+            Target(launch, apron, false);
+            landingRadius = 3.8f;
+            Training.Begin(inMission);
+            BeginFlight();
+        }
+
+        internal void PrepareLaunch()
+        {
+            ResetFlight();
+            State = FlightState.Flying;
+            AwaitingLift = true;
+            Outcome = "Lift off when ready";
+        }
+
+        internal void ReadLaunch(float climb, bool blocked)
+        {
+            if (!AwaitingLift) return;
+            if (blocked) { liftReleased = false; return; }
+            if (Mathf.Abs(climb) < .05f) liftReleased = true;
+            if (!liftReleased || climb < .15f) return;
+            AwaitingLift = false;
+            State = FlightState.Ready;
+            BeginFlight();
+        }
+
         public void BeginFlight()
         {
             if(State!=FlightState.Ready)return;
             controller.ResetController();Body.isKinematic=false;
             Body.interpolation=flightInterpolation;Body.WakeUp();controller.Running=true;
-            State=FlightState.Flying;Elapsed=0;RunNumber++;Outcome="Fly to the destination";
+            State=FlightState.Flying;Elapsed=0;
+            if (!Practicing) RunNumber++;
+            Outcome="Fly to the destination";
         }
 
         private void Update()
         {
-            if(State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
-            Elapsed+=Time.deltaTime;
-            if (TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
+            if(AwaitingLift || State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
+            if (!Practicing) Elapsed+=Time.deltaTime;
+            if (!Practicing && TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
                 Fail(FlightFailureCause.OutOfBounds, "Outside the training area");
             else if(transform.position.y<heightfield.Sample(transform.position.x,transform.position.z)-5)
@@ -136,6 +175,15 @@ namespace AirBridge.Mission
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
+                if (Practicing)
+                {
+                    controller.Running = false;
+                    controller.Command = Vector3.zero;
+                    controller.YawCommand = 0;
+                    State = FlightState.Succeeded;
+                    Outcome = "Practice complete";
+                    return;
+                }
                 if (intermediateDestination) FirstTouchdownSpeed = contactSpeed;
                 else FinalTouchdownSpeed = contactSpeed;
                 State=intermediateDestination ? FlightState.ParkedForDelivery : FlightState.Succeeded;
@@ -179,7 +227,7 @@ namespace AirBridge.Mission
                 groundContact = collision.GetContact(i).normal.y > .6f;
             if(groundContact && impact>maximumLandingImpact)
                 Fail(FlightFailureCause.HardLanding, "Hard landing: use precision descent");
-            else if(impact>crashImpact)Fail(FlightFailureCause.Collision, "Collision / crash");
+            else if(impact>crashImpact)Fail(FlightFailureCause.Collision, "Collision | crash");
             else
             {
                 foreach(var contact in collision.contacts)

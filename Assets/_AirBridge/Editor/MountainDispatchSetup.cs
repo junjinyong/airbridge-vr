@@ -18,6 +18,7 @@ namespace AirBridge.Editor
     /// <summary>Explicit scene authoring. Rebuild the exhibition scene from the shared flight rig and art sources.</summary>
     public static partial class MountainDispatchSetup
     {
+        private const float CenterZ = -305f, PadZ = -285f, ApronZ = PadZ - CenterZ;
         private const string Art = "Assets/_AirBridge/Environment/Mountain/";
         private const string Rural = "Assets/_AirBridge/Environment/Rural/";
         private const string Flight = "Assets/_AirBridge/Environment/Flight/";
@@ -69,15 +70,15 @@ namespace AirBridge.Editor
                 item.SetParent(center,false);
                 item.SetPositionAndRotation(pos,Quaternion.Euler(0,yaw,0));
             }
-            float floor=Ground(0,-272)+.08f;
-            Move(phoneDesk,new Vector3(-3.8f,floor,-274.5f),-132);
-            Move(station,new Vector3(4.3f,floor,-270.1f),0);
-            Move(spawn,new Vector3(-1.4f,floor+.05f,-272.45f),-132);
-            Move(flight.launch,new Vector3(0,Ground(0,-260)+.33f,-260),0);
-            Move(aed.transform,new Vector3(-4.97f,floor+1.09f,-268.85f),25);
-            Move(blanket.transform,new Vector3(-2.66f,floor+1.09f,-268.85f),0);
+            float floor=Ground(0,CenterZ)+.08f;
+            Move(phoneDesk,new Vector3(-3.8f,floor,CenterZ-2.5f),-132);
+            Move(station,new Vector3(4.3f,floor,CenterZ+1.9f),0);
+            Move(spawn,new Vector3(-1.4f,floor+.05f,CenterZ-.45f),-132);
+            Move(flight.launch,new Vector3(0,Ground(0,PadZ)+.29f,PadZ),0);
+            Move(aed.transform,new Vector3(-4.97f,floor+1.09f,CenterZ+3.15f),25);
+            Move(blanket.transform,new Vector3(-2.66f,floor+1.09f,CenterZ+3.15f),0);
             var pouch=Parcel(center,true);
-            pouch.transform.position=new Vector3(-3.82f,floor+1.18f,-268.85f);
+            pouch.transform.position=new Vector3(-3.82f,floor+1.18f,CenterZ+3.15f);
             var held=Parcel(player.transform,false);held.SetActive(false);
             var entry=supplies.GetArrayElementAtIndex(1);
             entry.FindPropertyRelative("id").stringValue="medicine";

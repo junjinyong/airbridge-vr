@@ -197,7 +197,7 @@ public static class BuildPart2Flight
         var scaler=go.GetComponent<UnityEngine.UI.CanvasScaler>();scaler.uiScaleMode=UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
         var hud=go.AddComponent<FlightHud>();hud.mission=mission;hud.cameraView=view;
         Panel("Header",go.transform,new Vector2(.5f,1),new Vector2(0,0),new Vector2(1280,62));
-        Text("Title",go.transform,new Vector2(0,1),new Vector2(18,-12),new Vector2(390,35),22,Color.white).text="AIRBRIDGE / FLIGHT TRAINING";
+        Text("Title",go.transform,new Vector2(0,1),new Vector2(18,-12),new Vector2(390,35),22,Color.white).text="AIRBRIDGE | FLIGHT TRAINING";
         hud.state=Text("MissionState",go.transform,new Vector2(1,1),new Vector2(-18,-16),new Vector2(660,28),19,Color.white);hud.state.alignment=TextAnchor.MiddleRight;
         var left=Panel("Telemetry panel",go.transform,new Vector2(0,1),new Vector2(16,-80),new Vector2(235,185));
         hud.telemetry=Text("Telemetry",left,new Vector2(0,1),new Vector2(14,-12),new Vector2(210,165),21,Color.white);
@@ -209,6 +209,6 @@ public static class BuildPart2Flight
         button.gameObject.AddComponent<UnityEngine.UI.Image>().color=new Color(.08f,.4f,.45f);
         hud.actionButton=button.gameObject.AddComponent<UnityEngine.UI.Button>();hud.actionButton.targetGraphic=button.GetComponent<UnityEngine.UI.Image>();
         hud.buttonText=Text("Action label",button,new Vector2(.5f,.5f),Vector2.zero,new Vector2(350,40),21,Color.white);hud.buttonText.alignment=TextAnchor.MiddleCenter;
-        Text("Credits",go.transform,new Vector2(0,0),new Vector2(14,5),new Vector2(1250,25),13,Color.white).text="Training prototype / uncalibrated physics | OSM contributors (ODbL) | Copernicus WorldDEM-30: DLR / Airbus, EU / ESA | Art: Innerscene, Kenney, Quaternius (CC0)";
+        Text("Credits",go.transform,new Vector2(0,0),new Vector2(14,5),new Vector2(1250,25),13,Color.white).text="Training prototype (uncalibrated physics) | OSM contributors (ODbL) | Copernicus WorldDEM-30: DLR and Airbus, EU and ESA | Art: Innerscene, Kenney, Quaternius (CC0)";
     }
 }

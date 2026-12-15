@@ -12,9 +12,13 @@ namespace AirBridge.VR
         public FlightCamera cameraView;
         public RescueScenario rescueScenario;
         private InputAction move,height,yaw,pitch,precision,brake,start,reset,view;
-        private InputAction look, freeLook, roll, centerView;
+        private InputAction look, freeLook, roll, centerView, orbitModifier;
+        private bool stickReserved;
+        internal Vector2 FlightStick => stickReserved ? Vector2.zero : PilotStick;
         public Vector2 MoveStick => enabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
         public Vector2 PilotStick => enabled && yaw != null ? new Vector2(yaw.ReadValue<float>(), height.ReadValue<float>()) : Vector2.zero;
+        internal float OrbitInput => pitch.ReadValue<float>();
+        internal bool BrakePressed => brake.WasPressedThisFrame();
         public bool Braking => enabled && brake != null && brake.IsPressed();
         public bool Precision => enabled && precision != null && precision.IsPressed();
         public bool ViewHeld => enabled && view != null && view.IsPressed();
@@ -22,6 +26,8 @@ namespace AirBridge.VR
         private float triggerDownAt = -1f;
         private bool hintSent;
         private bool startRequested,resetRequested,viewRequested;
+        private float keyDirection;
+        private double turnStarted;
         public float RadioHold => triggerDownAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime-triggerDownAt)/.7f);
         private void OnEnable()
         {
@@ -37,6 +43,7 @@ namespace AirBridge.VR
             freeLook=new InputAction("Hold flight free look",InputActionType.Button,"<Mouse>/rightButton");
             roll=Axis("Flight view roll","<Keyboard>/z","<Keyboard>/x");
             centerView=new InputAction("Center flight view",InputActionType.Button,"<Keyboard>/v");
+            orbitModifier=new InputAction("Chase orbit",InputActionType.Button,"<XRController>{LeftHand}/triggerPressed");
             precision=Button("FlightPrecision","<Keyboard>/leftShift","<XRController>{LeftHand}/gripPressed");
             brake=Button("FlightBrake","<Keyboard>/space","<XRController>{RightHand}/gripPressed");
             start=Button("FlightStart","<Keyboard>/enter","<XRController>{LeftHand}/primaryButton");
@@ -51,7 +58,7 @@ namespace AirBridge.VR
             repeatOrder = new InputAction("Replay flight order", InputActionType.Button, "<Keyboard>/t");
             requestHint = new InputAction("Request flight hint", InputActionType.Button, "<Keyboard>/g");
             start.performed+=_=>startRequested=true;view.performed+=_=>viewRequested=true;
-            foreach(var action in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
+            foreach(var action in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,orbitModifier,precision,brake,start,view,radioTrigger,repeatOrder,requestHint})action.Enable();
         }
         private static InputAction Axis(string name,string negative,string positive)
         {
@@ -60,11 +67,37 @@ namespace AirBridge.VR
         }
         private static InputAction Button(string name,string keyboard,string xr)
         { var a=new InputAction(name,InputActionType.Button);a.AddBinding(keyboard);a.AddBinding(xr);return a; }
+        internal bool FlightNeutral => MoveStick == Vector2.zero && PilotStick == Vector2.zero &&
+            !Braking && !Precision && !ViewHeld && !radioTrigger.IsPressed() &&
+            !repeatOrder.IsPressed() && !requestHint.IsPressed() && !orbitModifier.IsPressed();
+
         private void Update()
         {
-            if(viewRequested){ viewRequested=false;cameraView.ToggleView(); }
+            // Look, head tracking and reset stay live throughout a lesson. Never queue a
+            // button held over the instructor's last word as the next piloting action.
+            var lesson = mission.Training;
+            ReadChaseStick();
+            if (lesson?.ControlsLocked == true)
+            {
+                keyDirection = 0;
+                triggerDownAt = -1f;
+                viewRequested = startRequested = false;
+                if (!cameraView.UsesHeadTracking) ReadDesktopLook();
+                mission.controller.ActiveBrake = false;
+                mission.controller.Command = Vector3.zero;
+                mission.controller.YawCommand = 0;
+                return;
+            }
+            if(viewRequested && (!mission.Practicing || lesson.FreeView))
+            {
+                viewRequested=false;
+                cameraView.ToggleView();
+                if (mission.Practicing) mission.Training.SwitchView();
+            }
+            viewRequested = false;
             if(resetRequested)
             {
+                keyDirection = 0;
                 resetRequested=false;startRequested=false;
                 if (rescueScenario == null || !rescueScenario.ResetFlight())
                 {
@@ -76,19 +109,66 @@ namespace AirBridge.VR
             if(startRequested)
             {
                 startRequested=false;
+                if (mission.Practicing && lesson.OfferRetry)
+                {
+                    lesson.Retry();
+                    return;
+                }
                 if (rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
                 mission.BeginFlight();
             }
             ReadRadio();
+            if (lesson?.ControlsLocked == true) return; // Radio playback took control this frame.
             if (!cameraView.UsesHeadTracking) ReadDesktopLook();
-            float turn=yaw.ReadValue<float>();
             bool braking=brake.IsPressed();
-            float lift=braking ? 0f : height.ReadValue<float>();
+            float lift=braking || stickReserved ? 0f : height.ReadValue<float>();
             Vector2 horizontal=Vector2.ClampMagnitude(move.ReadValue<Vector2>(),1);
             float scale=precision.IsPressed()?0.2f:1f;
+            if (mission.AwaitingLift)
+                mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
             mission.ResumeAfterDelivery(lift);
+            mission.controller.ActiveBrake = braking && mission.CanPilot && mission.controller.Running;
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
-            mission.controller.YawCommand=mission.CanPilot?turn*scale:0;
+            mission.controller.YawCommand = ReadTurn() * scale;
+        }
+
+        private void ReadChaseStick()
+        {
+            bool orbit = cameraView.UsesHeadTracking && cameraView.IsThirdPerson && orbitModifier.IsPressed();
+            if (orbit)
+            {
+                stickReserved = true;
+                // Keep gravity vertical in VR. Only move the observer's position.
+                cameraView.AdjustPitch(PilotStick.y * 35f * Time.deltaTime);
+            }
+            // Releasing the modifier or switching to first person mid-gesture must
+            // not turn the remainder of the gesture into a climb, yaw or relaunch.
+            else if (stickReserved && PilotStick == Vector2.zero) stickReserved = false;
+        }
+
+        // Shape the requested rate, never the PID response or the camera pose.
+        private float ReadTurn()
+        {
+            float input = mission.CanPilot && !stickReserved ? yaw.ReadValue<float>() : 0f;
+            bool gentle = rescueScenario && rescueScenario.Options.GentleTurn;
+            if (!gentle || input == 0f)
+            {
+                keyDirection = 0;
+                return input;
+            }
+            if (yaw.activeControl?.device is not Keyboard)
+            {
+                keyDirection = 0;
+                // Gentle softens small stick movements after the existing deadzone.
+                return input * Mathf.Lerp(.8f, 1f, Mathf.Abs(input));
+            }
+            if (input != keyDirection)
+            {
+                keyDirection = input;
+                turnStarted = Time.timeAsDouble;
+            }
+            float held = (float)(Time.timeAsDouble - turnStarted);
+            return input * Mathf.SmoothStep(.35f, 1f, held / .24f);
         }
 
         private void ReadDesktopLook()
@@ -101,7 +181,7 @@ namespace AirBridge.VR
             const float mouseDegreesPerPixel = .18f;
             float step = 60f * Time.deltaTime;
             Vector2 delta = freeLook.IsPressed() ? look.ReadValue<Vector2>() * mouseDegreesPerPixel : Vector2.zero;
-            cameraView.AdjustDesktopLook(delta.x,pitch.ReadValue<float>() * step - delta.y,roll.ReadValue<float>() * step);
+            cameraView.AdjustDesktopLook(delta.x,-delta.y,roll.ReadValue<float>() * step,pitch.ReadValue<float>() * step);
         }
 
         private void ReadRadio()
@@ -112,8 +192,10 @@ namespace AirBridge.VR
                 triggerDownAt = -1f;
                 return;
             }
-            if (repeatOrder.WasPressedThisFrame()) radio.ReplayOrder();
-            if (requestHint.WasPressedThisFrame()) radio.RequestHint();
+            void Replay() { if (mission.Practicing) mission.Training.Replay(); else radio.ReplayOrder(); }
+            void Hint() { if (mission.Practicing) mission.Training.Hint(); else radio.RequestHint(); }
+            if (repeatOrder.WasPressedThisFrame()) Replay();
+            if (requestHint.WasPressedThisFrame()) Hint();
             if (radioTrigger.WasPressedThisFrame())
             {
                 triggerDownAt = Time.unscaledTime;
@@ -122,22 +204,29 @@ namespace AirBridge.VR
             if (triggerDownAt < 0f) return;
             if (RadioHold >= 1f && !hintSent)
             {
-                radio.RequestHint();
+                Hint();
                 hintSent = true;
             }
             if (radioTrigger.WasReleasedThisFrame())
             {
-                if (!hintSent) radio.ReplayOrder();
+                if (!hintSent) Replay();
                 triggerDownAt = -1f;
             }
         }
         private void OnDisable()
         {
-            foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
+            keyDirection = 0;
+            stickReserved = false;
+            foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,orbitModifier,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
             reset=null;
             triggerDownAt = -1f;
             startRequested=resetRequested=viewRequested=false;
-            if(mission!=null && mission.controller!=null){mission.controller.Command=Vector3.zero;mission.controller.YawCommand=0;}
+            if (mission && mission.controller)
+            {
+                mission.controller.ActiveBrake = false;
+                mission.controller.Command = Vector3.zero;
+                mission.controller.YawCommand = 0;
+            }
         }
     }
 }

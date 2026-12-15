@@ -14,6 +14,7 @@ namespace AirBridge.UI
         private GroundRescuePlayer ground;
         private TrackedRescueControllers hands;
         private ControllerCue left, right;
+        private ControllerGroundGhost groundGhost;
         private GameObject transmitter;
         private Text missionInput;
         private RectTransform resetProgress;
@@ -31,8 +32,8 @@ namespace AirBridge.UI
             right = new ControllerCue(hands.rightModel,hands.beam.sharedMaterial);
 
             var centerBottom = new Vector2(.5f,0f);
-            var input = PilotUi.Rect(hud,"Mission input",new Vector2(.5f,1f),180,-109,88,29);
-            missionInput = PilotUi.Text(input,"Key",0,0,88,29,18,PilotUi.Amber,true);
+            var input = PilotUi.Rect(hud,"Mission input",new Vector2(.5f,1f),180,-109,120,29);
+            missionInput = PilotUi.Text(input,"Key",0,0,120,29,18,PilotUi.Amber,true);
             var outline = missionInput.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color32(10,20,25,230);
             missionInput.gameObject.SetActive(false);
@@ -55,9 +56,12 @@ namespace AirBridge.UI
             bool complete = phase == RescuePhase.Complete;
             float hold = ground.ResetHoldProgress;
             bool resetCue = failed || ground.ResetHeld;
-            bool leftPrimary = !resetCue && (start || arm || unload || complete);
+            bool retry = flight.Training?.OfferRetry == true;
+            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete || retry);
 
-            bool showTouch = platform.IsQuest && (unload || depart || (airbornePhase && resetCue));
+            bool view = flight.Drill is PadDrill.Onboard or PadDrill.View;
+            bool replay = flight.Drill == PadDrill.Replay;
+            bool showTouch = platform.IsQuest && (view || retry || replay || unload || depart || (airbornePhase && resetCue));
             transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
             hands.SetFlightCue(showTouch);
 
@@ -66,18 +70,45 @@ namespace AirBridge.UI
             {
                 var eye = platform.questCamera;
                 bool leftVisible = left.Draw(eye,hands.ContactPoint(true,TouchPart.Primary),leftPrimary);
-                TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick : TouchPart.None;
+                TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick :
+                    flight.Training?.Recommended == PadDrill.Off ? TouchPart.None :
+                    view ? TouchPart.Secondary : replay ? TouchPart.Trigger : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
-                string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : "A";
-                glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X / A" : rightGlyph;
+                // The crash camera has its own clearance. At a receipt keep the low flight
+                // view and real grip poses intact, even when the tracking volume crosses the yard.
+                if ((unload || depart || complete || phase is RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection ||
+                     (airbornePhase && !failed && flight.DestinationContact)) &&
+                    (NearSoil(hands.leftModel) || NearSoil(hands.rightModel)))
+                {
+                    groundGhost ??= new ControllerGroundGhost(hands);
+                    groundGhost.Draw(eye, flight.heightfield, flight.transform.position,
+                        leftVisible ? hands.ContactPoint(true, TouchPart.Primary) : null,
+                        rightVisible ? hands.ContactPoint(false, next) : null);
+                }
+                string rightGlyph = next==TouchPart.None || rightVisible ? null : next==TouchPart.Stick ? "↑" : next==TouchPart.Secondary ? "B" : next==TouchPart.Trigger ? null : "A";
+                glyph = leftPrimary && !leftVisible ? rightGlyph==null ? "X" : "X or A" : rightGlyph;
             }
-            else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R / ENTER" : null;
+            else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R or ENTER" : null;
 
-            missionInput.gameObject.SetActive(glyph!=null);
-            if (glyph!=null) missionInput.text=glyph;
+            missionInput.gameObject.SetActive(!start && !flight.Practicing && glyph!=null);
+            if (glyph!=null)
+            {
+                missionInput.text=glyph;
+                ((RectTransform)missionInput.transform.parent).anchoredPosition = !platform.IsQuest ?
+                    new Vector2(180,-109) : airbornePhase ? new Vector2(PilotUi.QuestObjectiveCenterX-60,-407) : new Vector2(180,-201);
+            }
             resetProgress.parent.gameObject.SetActive(hold>0f);
             resetProgress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,96f*hold);
         }
+
+        private bool NearSoil(Transform model)
+        {
+            if (!model.gameObject.activeInHierarchy) return false;
+            var p = model.position;
+            return p.y < course.flight.heightfield.Sample(p.x,p.z) + .2f;
+        }
+
+        private void OnDestroy() => groundGhost?.Dispose();
 
         private sealed class ControllerCue
         {

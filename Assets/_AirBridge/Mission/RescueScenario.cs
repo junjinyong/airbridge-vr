@@ -5,6 +5,29 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
+    internal enum InputOverlayMode { TrainingOnly, Auto, Always }
+
+    // Session settings belong to the operator, not the current attempt.
+    internal sealed class PreflightOptions
+    {
+        internal bool GentleTurn, LargeCaptions;
+        internal bool ChaseView, SnapTurn;
+        private InputOverlayMode? inputOverlay;
+
+        internal InputOverlayMode Overlay(bool quest) =>
+            inputOverlay ?? (quest ? InputOverlayMode.Auto : InputOverlayMode.TrainingOnly);
+
+        internal void CycleOverlay(bool quest)
+        {
+            inputOverlay = Overlay(quest) switch
+            {
+                InputOverlayMode.TrainingOnly when quest => InputOverlayMode.Auto,
+                InputOverlayMode.Always => InputOverlayMode.TrainingOnly,
+                _ => InputOverlayMode.Always
+            };
+        }
+    }
+
     public enum RescuePhase
     {
         FlightOnly, ChooseExercise, AnswerPhone, ListenToReport, ConfirmReport, CollectSupply,
@@ -26,6 +49,7 @@ namespace AirBridge.Mission
         [SerializeField] private RescueArrival[] arrivals;
 
         public MountainCourse mountain;
+        internal PreflightOptions Options { get; } = new();
         private MountainOrder order;
         private static readonly string[] PracticeModes = { "Full mission", "Dispatch only", "Flight only", "Handover only" };
         private RescueCatalog catalog;
@@ -42,7 +66,7 @@ namespace AirBridge.Mission
         private RescueHandover Handover => mountain ? order.handover : catalog.Handovers[handoverIndex];
         public RescuePhase Phase { get; private set; }
         public bool IsGroundPhase => Phase != RescuePhase.FlightOnly && Phase != RescuePhase.Flying;
-        public bool HasCargo => (Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
+        public bool HasCargo => (HoldingHandset || Phase is RescuePhase.LoadSupply or RescuePhase.CollectSupply or
             RescuePhase.ReadyToFly or RescuePhase.PilotBriefing or RescuePhase.Flying or RescuePhase.UnloadSupply or
             RescuePhase.WitnessFirstCollection or RescuePhase.WitnessCollection) && loaded > 0;
         public int LoadedCount => loaded;
@@ -78,8 +102,11 @@ namespace AirBridge.Mission
             if (!mountain) return;
             order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
             mountain.InitializeRadio(order);
+            flight.Training = new PilotTraining(flight,player);
             StartScenario();
         }
+
+        private void OnDestroy() { if (flight) flight.Training?.Dispose(); }
 
         public void StartScenario()
         {
@@ -151,6 +178,7 @@ namespace AirBridge.Mission
         public void BeginExercise()
         {
             bool fromStartScreen = Phase == RescuePhase.ChooseExercise;
+            if (mountain && fromStartScreen) player.ClosePreflight();
             ResetDeliveryFeedback();
             receiverConfirmed = false;
             if (mountain) { mountain.ResetCourse(); player.ResetMissionView(); }
@@ -221,6 +249,44 @@ namespace AirBridge.Mission
             player.Enter(hospitalSpawn.position, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, target.position);
         }
 
+        internal void BeginTutorial()
+        {
+            if (!mountain || Phase != RescuePhase.ChooseExercise) return;
+            player.ClosePreflight();
+            BeginTraining(inMission: false);
+        }
+
+        private void BeginTraining(bool inMission)
+        {
+            var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
+            mountain.ResetSortie();
+            mountain.ShowLoadedKits(inMission ? loaded : 0);
+            Phase = RescuePhase.Flying;
+            flight.BeginTraining(apron, inMission);
+            // The lesson starts in chase view. The sortie restores the operator's preferred view.
+            player.ResetMissionView(tutorial: true);
+            player.Exit(centerFlightView: true);
+        }
+
+        internal void FinishTraining()
+        {
+            if (!flight.Practicing) return;
+            if (!flight.Training.InMission) { StartScenario(); return; }
+            PrepareSortie();
+        }
+
+        private void PrepareSortie()
+        {
+            flight.Training.Clear();
+            mountain.ResetSortie();
+            loaded = RequestedQuantity;
+            mountain.ShowLoadedKits(loaded);
+            flight.PrepareLaunch();
+            Phase = RescuePhase.Flying;
+            player.ResetMissionView();
+            player.Exit(centerFlightView: true);
+        }
+
         public bool BeginFlight()
         {
             if (mountain && Phase == RescuePhase.ReadyToFly)
@@ -230,6 +296,7 @@ namespace AirBridge.Mission
                 return true;
             }
             if (Phase != (mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly)) return false;
+            if (mountain) { BeginTraining(inMission: true); return true; }
             if (practice == 1)
             {
                 Phase = RescuePhase.Complete;
@@ -244,23 +311,32 @@ namespace AirBridge.Mission
         public bool ResetFlight()
         {
             if (Phase != RescuePhase.Flying) return false;
-            flight.ResetFlight();
             if (mountain)
             {
-                mountain.ResetSortie();
-                loaded = RequestedQuantity;
-                mountain.ShowLoadedKits(loaded);
+                if (player.Connecting) return false;
+                if (!flight.Practicing) PrepareSortie();
+                else if (flight.State == FlightState.Failed) flight.Training.Retry();
+                else if (flight.Training.InMission)
+                    BeginTraining(flight.Training.InMission);
+                else StartScenario();
+                return true;
             }
-            Phase = mountain ? RescuePhase.PilotBriefing : RescuePhase.ReadyToFly;
+            flight.ResetFlight();
+            Phase = RescuePhase.ReadyToFly;
             if (practice == 2) return BeginFlight();
-            if (mountain) player.FaceConsole(station);
-            else LookAtHospital(station);
+            LookAtHospital(station);
             return true;
         }
 
         private void Update()
         {
-            if (Phase != RescuePhase.Flying || flight.State != FlightState.Succeeded) return;
+            if (Phase != RescuePhase.Flying) return;
+            if (flight.Practicing)
+            {
+                if (flight.Training.Finished && !player.Connecting) player.EndTraining();
+                return;
+            }
+            if (flight.State != FlightState.Succeeded) return;
             if (mountain)
             {
                 mountain.Radio.Stop();
@@ -326,6 +402,22 @@ namespace AirBridge.Mission
             player.Enter(stand, Mathf.Atan2(towardDrone.x, towardDrone.z) * Mathf.Rad2Deg, drone);
         }
 
+        // Rebuild eligible targets only on a phase change. All available kits get the same cue.
+        internal void MarkInteractions(RescuePickupOutline outline)
+        {
+            if (!mountain) return;
+            switch (Phase)
+            {
+                case RescuePhase.AnswerPhone: outline.Add(dockedHandset.transform); break;
+                case RescuePhase.CollectSupply:
+                    foreach (var item in supplies) outline.Add(item.shelfItem.transform);
+                    outline.Add(dockedHandset.transform, secondary: true);
+                    break;
+                case RescuePhase.LoadSupply: outline.Add(player.AircraftVisual); break;
+                case RescuePhase.ReadyToFly: outline.Add(station); break;
+            }
+        }
+
         public string PromptFor(Transform hit) => PromptFor(hit, out _, out _);
 
         internal string PromptFor(Transform hit, out Transform pickup, out string purpose)
@@ -352,11 +444,20 @@ namespace AirBridge.Mission
                 if (hit.IsChildOf(phone))
                 {
                     pickup = dockedHandset.transform;
-                    return "Listen to the briefing again";
+                    return mountain ? "Replay dispatch" : "Listen to the briefing again";
                 }
             }
-            if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform)) return $"Load {SupplyLabel} onto drone";
-            if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station)) return "Take the pilot seat";
+            if (Phase == RescuePhase.LoadSupply && hit.IsChildOf(flight.transform))
+            {
+                // Outline the airframe only, even when the first kit is already on board.
+                pickup = player.AircraftVisual;
+                return $"Load {SupplyLabel} onto drone";
+            }
+            if (Phase == RescuePhase.ReadyToFly && hit.IsChildOf(station))
+            {
+                if (mountain) pickup = station;
+                return "Take the pilot seat";
+            }
             if (Phase == RescuePhase.UnloadSupply && hit.IsChildOf(flight.transform)) return $"Remove {SupplyLabel} from drone";
             if (Phase != RescuePhase.HandoverSupply) return null;
             if (Handover.interaction == "Table" && hit.IsChildOf(arrival.dropOff)) return "Place supplies on the marked table";
@@ -368,7 +469,7 @@ namespace AirBridge.Mission
         }
 
 
-        public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  /  {flight.Elapsed:0} s" : practice switch
+        public string ResultSummary => mountain ? $"{mountain.DeliveredCount}/{RequestedQuantity} delivered  |  {flight.Elapsed:0} s" : practice switch
         {
             1 => $"Dispatch complete\n{RequestedQuantity} × {SupplyLabel} loaded and pilot station reached.",
             2 => $"Safe landing confirmed in {flight.Elapsed:0.0} s.",
@@ -473,6 +574,19 @@ namespace AirBridge.Mission
             }
             yield return Speak("flight-" + Route.id, Route.opening);
             yield return Speak("handover-" + Handover.id, Handover.opening);
+            FinishReport();
+        }
+
+        internal void SkipDispatch()
+        {
+            if (!mountain || Phase != RescuePhase.ListenToReport) return;
+            // Cancel the whole sequence, including the wait before the next clip.
+            StopAudio();
+            FinishReport();
+        }
+
+        private void FinishReport()
+        {
             dockedHandset.SetActive(true);
             ReportSubtitle = null;
             callAudio.volume = phoneVolume;

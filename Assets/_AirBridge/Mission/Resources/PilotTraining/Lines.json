@@ -1,0 +1,32 @@
+{
+  "lines": [
+    {"id":"Orient","pc":"The white nose marker shows where the drone points. Raise and lower your camera with the up and down arrows. Then bring the marker back into view.","quest":"The white marker shows the drone's heading. Look around, then face the marker. Moving your head won't steer the drone. To adjust the camera, hold the left trigger and move the right stick."},
+    {"id":"Lift","pc":"Hold E to climb to five meters, then release to hover.","quest":"Push the right stick up to climb to five meters, then release to hover."},
+    {"id":"Forward","pc":"Hold W to move forward for five seconds. Watch the drone move. Release the key at the chime.","quest":"Push the left stick forward for five seconds. Watch the drone move. Center the stick at the chime."},
+    {"id":"Back","pc":"Hold S to fly backward for five seconds. Release at the chime.","quest":"Pull the left stick back for five seconds. Center it at the chime."},
+    {"id":"Left","pc":"Hold A to slide left for five seconds. Notice the nose still points forward.","quest":"Hold the left stick to the left for five seconds. Notice the nose still points forward."},
+    {"id":"Right","pc":"Hold D to slide right for five seconds. Release at the chime.","quest":"Move the left stick right for five seconds. Center it at the chime."},
+    {"id":"YawLeft","pc":"Hold the left arrow to turn just past a half turn. Watch the compass. Release at the chime.","quest":"Push the right stick left to turn just past a half turn. Watch the compass. Center the stick at the chime."},
+    {"id":"YawRight","pc":"Hold the right arrow to turn back to your original heading. Release at the chime.","quest":"Push the right stick right to return to your original heading. Center the stick at the chime."},
+    {"id":"Brake","pc":"Hold Space to brake. Wait for the drone to settle into a hover.","quest":"Squeeze the right grip to brake. Hold it until the drone settles."},
+    {"id":"Replay","pc":"Tap T once to hear the return order. During a mission, G requests a hint.","quest":"Tap and release the right trigger once to hear the return order. During a mission, hold it for a hint."},
+    {"id":"Radio","pc":"Training flight, return to the marked pad. Keep your approach slow and steady."},
+    {"id":"Settle","pc":"Keep descending slowly until landing is confirmed."},
+    {"id":"Complete","pc":"Nicely done. You're ready for a delivery."},
+    {"id":"Passed","pc":"Tutorial complete. Both kits are on board. Lift off when ready."},
+    {"id":"Skip","pc":"Tutorial skipped. Lift off when ready."},
+    {"id":"Crash","pc":"Training paused. Tap R to return to the last checkpoint.","quest":"Training paused. Tap A on the right controller to return to the last checkpoint."},
+    {"id":"Face","pc":"Follow the white arrow back to the nose. V resets your camera.","quest":"Turn your head toward the white arrow to find the nose marker."},
+    {"id":"Slow","pc":"Use precision mode before you get any closer to the ground."},
+    {"id":"RunUp","pc":"Hold W to reach five meters per second. At the chime, release W and hold Space until you stop.","quest":"Push the left stick forward to reach five meters per second. At the chime, center the stick and hold the right grip until you stop."},
+    {"id":"Gate","pc":"Free flight. Avoid hazards marked in red. Fly through the orange gate. If it's out of sight, follow the orange arrow.","quest":"Free flight. Avoid hazards marked in red. Fly through the orange gate. If it's out of sight, follow the orange arrow."},
+    {"id":"GateClimb","pc":"Find the second gate. Line up your heading and height, then fly through.","quest":"Find the second gate. Line up your heading and height, then fly through."},
+    {"id":"GateDescent","pc":"One more gate. Take your time and fly through the opening.","quest":"One more gate. Take your time and fly through the opening."},
+    {"id":"Onboard","pc":"Press C for the onboard camera. You can switch views during free flight.","quest":"Press B on the right controller for the onboard camera. You can switch views during free flight."},
+    {"id":"View","pc":"Press C to return to chase view for the approach.","quest":"Press B on the right controller to return to chase view for the approach."},
+    {"id":"TurnHome","pc":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone.","quest":"Point the nose toward the landing pad. Follow the turn indicator, then steady the drone."},
+    {"id":"Return","pc":"Approach the landing pad at about six meters. When the dashed circle reaches the pad, hold Space to brake. Hover inside the ring.","quest":"Approach the landing pad at about six meters. When the dashed circle reaches the pad, hold the right grip to brake. Hover inside the ring."},
+    {"id":"Lower","pc":"Release Space. Hold Q to descend. Below four meters, hold left Shift with Q until you land.","quest":"Release the right grip. Ease the right stick down. Below four meters, hold the left grip as you descend."},
+    {"id":"Final","pc":"Hold left Shift and Q together to land gently.","quest":"Hold the left grip and keep the right stick down to land gently."}
+  ]
+}

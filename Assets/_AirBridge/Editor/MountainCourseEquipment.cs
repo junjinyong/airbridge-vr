@@ -71,7 +71,7 @@ namespace AirBridge.Editor
             Vector3 beforeWires = G(12,58,21);
             Vector3 rightOfWires = G(34,80,25);
             Vector3 afterWires = G(44,121,29);
-            course.corridor = new[]{AboveRoad(-260,17), AboveRoad(-182,25), AboveRoad(-140,22), AboveRoad(-112,20),
+            course.corridor = new[]{AboveRoad(PadZ,13), AboveRoad(-260,17), AboveRoad(-182,25), AboveRoad(-140,22), AboveRoad(-112,20),
                 AboveRoad(-72,18), AboveRoad(-52,17), AboveRoad(-30,14), course.valleyCheckpoint,
                 AboveRoad(13,11), G(-15,35,18), beforeWires,
                 rightOfWires, afterWires, G(47,153,24)};

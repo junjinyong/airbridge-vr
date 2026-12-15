@@ -24,6 +24,12 @@ namespace AirBridge.UI
 
     internal static class PilotUi
     {
+        // One 5° pitch interval at the centre of the 2 m Quest HUD (800 * tan 5°).
+        internal const float QuestPitchStep = 70f;
+        // Leave half a step more room below the controls than below the side panels.
+        // The recorded 1080p frame has about 100 pixels per step.
+        internal const float QuestControlDrop = 1.5f * QuestPitchStep;
+        internal const float QuestObjectiveCenterX = -286f;
         public static readonly Color Glass = new Color32(13,32,40,181);
         public static readonly Color Dark = new Color32(14,31,37,232);
         public static readonly Color White = new Color32(242,247,243,255);

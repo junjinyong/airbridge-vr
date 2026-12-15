@@ -74,7 +74,7 @@ namespace AirBridge.Mission
             if (hint >= 0 && order.request != null)
             {
                 yield return Speak(order.request);
-                Caption = "119   /   WAITING FOR REPLY";
+                Caption = "119   |   WAITING FOR REPLY";
                 yield return new WaitForSecondsRealtime(.65f);
             }
             yield return Speak(line);

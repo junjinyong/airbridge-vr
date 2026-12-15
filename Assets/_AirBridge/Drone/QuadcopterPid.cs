@@ -11,6 +11,14 @@ public sealed class QuadcopterPid : MonoBehaviour
     public Rigidbody rb;
     public Vector3 Command { get; set; }
     public float YawCommand { get; set; }
+    public bool ActiveBrake { get; set; }
+
+    // Horizontal velocity feedback in degrees per m/s. The attitude loop and rotor
+    // limits still govern how quickly the aircraft actually tilts and decelerates.
+    private const float BrakeSlope = 12f;
+    private const float BrakeAttitudeGain = .19f;
+    private float BrakeTilt => Mathf.Min(23f, maximumTilt);
+
     public bool Running { get; set; }
     public float horizontalSpeed = 8f;
     public float climbSpeed = 3f;
@@ -19,6 +27,7 @@ public sealed class QuadcopterPid : MonoBehaviour
     public float maximumRotorForce = 12f;
     public float[] RotorForces { get; } = new float[4];
     private float payloadMass;
+    internal float PayloadMass => payloadMass;
     private void Awake() { ResetController(); }
     private void FixedUpdate() { if (Running) Step(Time.fixedDeltaTime); }
 
@@ -196,7 +205,7 @@ public sealed class QuadcopterPid : MonoBehaviour
 		last_time=Time.fixedTime-0.02;
         error_prior1=error_prior2=error_prior3=error_prior4=error_prior5=error_prior6=0;
         integral_prior1=integral_prior2=integral_prior3=integral_prior4=integral_prior5=integral_prior6=0;
-        Command=Vector3.zero; YawCommand=0;
+        Command=Vector3.zero; YawCommand=0; ActiveBrake=false;
         System.Array.Clear(RotorForces,0,4);
     }
 
@@ -263,6 +272,13 @@ public sealed class QuadcopterPid : MonoBehaviour
 
         dt=Mathf.Max(deltaTime,0.0001f);
 
+        // Speed feedback is signed speed squared. At a neutral stop, stored
+        // braking error otherwise tilts the craft back through zero for seconds.
+        // Release only that axis's integrator. Never write pose or velocity.
+        const float stoppedSquared = .15f * .15f;
+        if (Command.z == 0 && Mathf.Abs(v_scalar_z) < stoppedSquared) integral_prior1 = 0;
+        if (Command.x == 0 && Mathf.Abs(v_scalar_x) < stoppedSquared) integral_prior2 = 0;
+
 		actual_value1=v_scalar_z;
 		error1=desired_value1-actual_value1;
 		integral1=Mathf.Clamp(integral_prior1+error1*dt,-10f,10f);
@@ -281,6 +297,17 @@ public sealed class QuadcopterPid : MonoBehaviour
 
 		float pitchTarget=Mathf.Clamp(-output1,-maximumTilt,maximumTilt);
 		float rollTarget=Mathf.Clamp(-output2,-maximumTilt,maximumTilt);
+        if (ActiveBrake)
+        {
+            // Remove the previous acceleration bias. A vector limit keeps the
+            // stopping response consistent for diagonal and forward approaches.
+            integral_prior1 = integral_prior2 = integral_prior5 = 0f;
+            var velocity = new Vector2(Vector3.Dot(rb.linearVelocity,z_parallel),
+                                      Vector3.Dot(rb.linearVelocity,x_parallel));
+            var tilt = Vector2.ClampMagnitude(-velocity * BrakeSlope, BrakeTilt);
+            pitchTarget = tilt.x;
+            rollTarget = tilt.y;
+        }
 		// Model a heavier load taking longer to build accelerating tilt. Velocity correction
 		// and braking keep the original response, as do the steady-state speed targets.
 		bool accelerating = pitchTarget*Command.z + rollTarget*Command.x > 0f;
@@ -292,7 +319,8 @@ public sealed class QuadcopterPid : MonoBehaviour
 		error3=desired_value3-actual_value3;
 		integral3=Mathf.Clamp(integral_prior3+error3*dt,-10f,10f);
 		derivative3=(error3-error_prior3)/dt;
-		output3=(Kp_r*error3+Ki_r*integral3+Kd_r*derivative3+bias3);
+		float attitudeGain = ActiveBrake ? BrakeAttitudeGain : Kp_r;
+		output3=(attitudeGain*error3+Ki_r*integral3+Kd_r*derivative3+bias3);
 		error_prior3=error3;
 		integral_prior3=integral3;
 
@@ -300,7 +328,7 @@ public sealed class QuadcopterPid : MonoBehaviour
 		error4=desired_value4-actual_value4;
 		integral4=Mathf.Clamp(integral_prior4+error4*dt,-10f,10f);
 		derivative4=(error4-error_prior4)/dt;
-		output4=(Kp_r*error4+Ki_r*integral4+Kd_r*derivative4+bias4);
+		output4=(attitudeGain*error4+Ki_r*integral4+Kd_r*derivative4+bias4);
 		error_prior4=error4;
 		integral_prior4=integral4;
 
@@ -310,6 +338,12 @@ public sealed class QuadcopterPid : MonoBehaviour
 		derivative5=(error5-error_prior5)/dt;
 		// A released kit changes mass without changing the pilot's speed target.
 		float hoverForce=rb.mass*Physics.gravity.magnitude/4f;
+        if (ActiveBrake)
+        {
+            // Hold vertical thrust while banking and bleed off climb/descent.
+            hoverForce /= Mathf.Max(.8f, t.up.y);
+            hoverForce -= rb.mass * actual_value5 * .45f;
+        }
 		output5=Kp5*error5+Ki5*integral5+Kd5*derivative5+hoverForce;
 		error_prior5=error5;
 		integral_prior5=integral5;

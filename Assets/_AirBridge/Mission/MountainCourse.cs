@@ -82,8 +82,20 @@ namespace AirBridge.Mission
         private Renderer[] parcelRenderers;
         private bool parcelHidden;
         private MountainLandingArea landingArea;
+        private TrainingMarkers trainingMarkers;
         public float VillageDistance => Vector2.Distance(Plan(flight.transform.position), Plan(village.position));
-        public string Advisory { get; private set; }
+        public enum FlightAdvisory { None, Departure, Rain, Crosswind, EnRoute, Village, Search }
+        public FlightAdvisory AdvisoryKind { get; private set; }
+        public string Advisory => AdvisoryKind switch
+        {
+            FlightAdvisory.Departure => "DEPARTURE",
+            FlightAdvisory.Rain => "RAIN  |  LOW VISIBILITY",
+            FlightAdvisory.Crosswind => "CROSSWIND  FROM WEST",
+            FlightAdvisory.EnRoute => "EN ROUTE",
+            FlightAdvisory.Village => "VILLAGE AHEAD",
+            FlightAdvisory.Search => "VISUAL SEARCH",
+            _ => null
+        };
         private Vector3[] birdHomes;
         private Transform[] port, starboard;
         private Renderer[][] birdRenderers;
@@ -126,7 +138,13 @@ namespace AirBridge.Mission
 
         private void Awake()
         {
+            var woodland = new GameObject("Slope and ridge woodland");
+            woodland.transform.SetParent(transform,false);
+            woodland.AddComponent<AirBridge.Environment.Mountain.SolgaeWoodland>()
+                .Populate(flight.heightfield, corridor, flight.launch.position, valleyCheckpoint.z,
+                    wireBypassMarker ? wireBypassMarker.transform.position.z : float.PositiveInfinity);
             aircraftMass = flight.Body.mass;
+            resident.Watch(flight.transform);
             flockSafeCeiling = flight.heightfield.Sample(valleyCheckpoint.x,valleyCheckpoint.z) + FlockSafeHeightAboveValleyGround;
             if (weatherSky)
             {
@@ -150,6 +168,7 @@ namespace AirBridge.Mission
             }
             route = new MountainGuidancePath(corridor, guidance);
             landingArea = new MountainLandingArea(transform, guidance.sharedMaterial);
+            trainingMarkers = new TrainingMarkers(transform,guidance.sharedMaterial);
             var wires = GetComponentInChildren<PowerLineHazard>();
             if (!wires) wires = FindFirstObjectByType<PowerLineHazard>();
             if (wires)
@@ -181,7 +200,9 @@ namespace AirBridge.Mission
 
         private void LateUpdate()
         {
-            if ((flight.State is FlightState.Flying or FlightState.ParkedForDelivery) && ValleyCleared)
+            if (flight.Practicing) trainingMarkers.Paint(flight);
+            else trainingMarkers.Hide();
+            if (flight.State == FlightState.Flying && !flight.AwaitingDeparture && ValleyCleared && !flight.Practicing)
                 landingArea.Show(flight);
             else
                 landingArea.Hide();
@@ -204,6 +225,7 @@ namespace AirBridge.Mission
         {
             SetParcelHidden(false);
             landingArea?.Hide();
+            trainingMarkers?.Hide();
         }
 
         public void ResetCourse()
@@ -247,7 +269,7 @@ namespace AirBridge.Mission
             if (firstResident) firstResident.gameObject.SetActive(false);
             rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             UpdateFlock(0,false);
-            Advisory = null;
+            AdvisoryKind = FlightAdvisory.None;
         }
 
         public void SelectDepartureTarget()
@@ -346,6 +368,7 @@ namespace AirBridge.Mission
         private void OnDestroy()
         {
             landingArea?.DestroyMesh();
+            trainingMarkers?.DestroyMesh();
             if (!activeSky) return;
             if (RenderSettings.skybox==activeSky) RenderSettings.skybox=originalSky;
             if (sun) sun.intensity=daylight;
@@ -355,6 +378,12 @@ namespace AirBridge.Mission
         private void Update()
         {
             if (arc && arc.enabled && Time.time >= arcUntil) arc.enabled = false;
+            if (flight.Practicing)
+            {
+                flight.Training.Sample();
+                return;
+            }
+            if (flight.AwaitingLift) return;
             if (flight.State is (FlightState.Flying or FlightState.ParkedForDelivery or FlightState.Succeeded)
                 && flight.Elapsed > telemetryElapsed)
             {
@@ -407,9 +436,9 @@ namespace AirBridge.Mission
             emission.rateOverTime = RainIntensity * 290;
             if (RainIntensity > .02f && !rain.isPlaying) rain.Play();
             if (RainIntensity <= .02f && rain.isEmitting) rain.Stop();
-            Advisory = Searching ? "VISUAL SEARCH" : z < -230 ? "DEPARTURE" :
-                RainIntensity > .12f ? "RAIN  /  LOW VISIBILITY" : Crosswind > .2f ? "CROSSWIND  FROM WEST" :
-                z < 127 ? "EN ROUTE" : "VILLAGE AHEAD";
+            AdvisoryKind = Searching ? FlightAdvisory.Search : z < -230 ? FlightAdvisory.Departure :
+                RainIntensity > .12f ? FlightAdvisory.Rain : Crosswind > .2f ? FlightAdvisory.Crosswind :
+                z < 127 ? FlightAdvisory.EnRoute : FlightAdvisory.Village;
             if (wireVolumes != null && wireVolumes.Length > 0 && Time.time >= wireSampleAt)
             {
                 wireSampleAt=Time.time+.10f;
@@ -446,7 +475,8 @@ namespace AirBridge.Mission
 
         private void FixedUpdate()
         {
-            if (flight.State != FlightState.Flying) return;
+            if (flight.Practicing) { flight.Training.Stabilize(); return; }
+            if (flight.AwaitingLift || flight.State != FlightState.Flying) return;
             // A crosswind rolls an uncompensated airframe and costs lift. Level the tracked view independently.
             Vector3 commanded = Quaternion.Euler(0,flight.transform.eulerAngles.y,0) * flight.controller.Command;
             bool braced = pilot && pilot.Braking;
@@ -619,7 +649,7 @@ namespace AirBridge.Mission
             {
                 if (!atPickup) atPickup = receiver.WalkTo(pickupStance, .025f, flight.heightfield);
                 Transform parcel = first ? firstParcel.transform : loadedParcel.transform;
-                if (!atPickup || !receiver.ReachFor(parcel.position + Vector3.up * .075f, first ? .77f : .50f)) return;
+                if (!atPickup || !receiver.ReachForCase(parcel, first ? .77f : .50f)) return;
                 if (first)
                 {
                     parcel.SetParent(receiver.hand, true);

@@ -5,7 +5,7 @@ https://huggingface.co/hexgrad/Kokoro-82M
 Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
 
-Poly Haven CC0 textures. Diffuse downloads reduced to 512 px. The rock is blended into the terrain albedo; the receiving yard uses a feathered gravel adaptation and the painted supply sign uses the cedar surface.
+Poly Haven CC0 textures. Diffuse downloads reduced to 512 px. The rock texture is blended into the terrain albedo and desaturated for the exposed outcrops in SolgaeCanopy.png. The receiving yard uses a feathered gravel adaptation and the painted supply sign uses the cedar surface.
 https://polyhaven.com/license
 https://polyhaven.com/a/wood_planks_dirt
 https://polyhaven.com/a/corrugated_iron
@@ -20,7 +20,7 @@ https://mint.gg/free-3d-models/brown-jersey-cow
 Source GLB: https://cdn.mint.gg/owned-artifacts/bef10c4f600130b62f0a3da125ddcaaaa1786472b46543616e198e4073d1775c
 SHA-256: 6da1faadb777780a63bc41258ff33c5c65d75b984bcf24063cd0bb052aed7a24
 
-Elms, pine atlas and meadow detail: Wildfire Games, CC BY-SA 3.0. The mountain pines use AirBridge-authored bent boughs with the adapted pine atlas. The textured pine adaptation is supplied under the same licence. See RuralFlight.txt.
+Elms, pine atlas and meadow detail: Wildfire Games, CC BY-SA 3.0. The mountain pines use AirBridge-authored bent boughs with the adapted pine atlas. SolgaeCanopy.png uses views of the adapted pine with raised boughs and the elms, including cropped foliage for shrubs. The textured pine and canopy atlas are supplied under the same CC BY-SA 3.0 licence. See RuralFlight.txt.
 Articulated Touch Plus controller meshes, texture and HUD icons adapted from immersive-web/webxr-input-profiles, meta-quest-touch-plus profile.
 https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/meta-quest-touch-plus
 MIT License
