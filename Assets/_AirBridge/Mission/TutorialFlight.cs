@@ -82,7 +82,7 @@ namespace AirBridge.Mission
 
         private void ResetLesson()
         {
-            stopOffset = Vector3.zero;
+            ClearPrediction();
             listenUntil = observeUntil = secondsMoving = 0;
             advance = waitNeutral = replayHeard = recovering = false;
         }

@@ -139,11 +139,10 @@ namespace AirBridge.Mission
             dot.y = center.y + .05f;
             projection.transform.position = dot;
             Tint(projection,drill.InRing ? Green : Orange);
-            Vector3 offset = drill.StopOffset;
-            stop.enabled = projection.enabled && offset.sqrMagnitude > .001f;
-            if (stop.enabled)
+            var predicted = drill.StopPoint;
+            stop.enabled = projection.enabled && predicted.HasValue;
+            if (stop.enabled && predicted is Vector3 point)
             {
-                var point = flight.Body.position + offset;
                 point.y = center.y + .025f;
                 if (flight.heightfield) point.y = Mathf.Max(point.y,flight.heightfield.Sample(point.x,point.z)+.08f);
                 stop.transform.position = point;

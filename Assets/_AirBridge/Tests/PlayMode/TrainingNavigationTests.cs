@@ -98,6 +98,25 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
+        public IEnumerator QuestCoachKeepsTheStepAndFullOpeningCaptionVisible()
+        {
+            yield return Open(true);
+            yield return new WaitForSecondsRealtime(.3f);
+            var coach=(RectTransform)view.hud.transform.Find("Tutorial coach");
+            var header=coach.Find("Training header");
+            var count=header.Find("Training progress").GetComponent<UnityEngine.UI.Text>();
+            var note=header.Find("Coaching").GetComponent<UnityEngine.UI.Text>();
+            var instruments=(RectTransform)view.hud.transform.Find("Flight instruments");
+            Assert.That(count.text,Does.Contain("01/21"));
+            Assert.That(note.text,Does.Contain("right stick"));
+            Assert.That(count.preferredWidth,Is.LessThanOrEqualTo(count.rectTransform.rect.width));
+            Assert.That(note.cachedTextGenerator.characterCountVisible,Is.GreaterThanOrEqualTo(note.text.Length-1));
+            Assert.That(coach.anchoredPosition.x+coach.rect.width,Is.LessThan(-180f));
+            float bottom=view.hud.transform.InverseTransformPoint(coach.TransformPoint(coach.rect.min)).y;
+            Assert.That(bottom,Is.GreaterThan(instruments.anchoredPosition.y));
+        }
+
+        [UnityTest]
         public IEnumerator HeadMotionFindsGateWithoutSteering()
         {
             yield return Open(true);
@@ -231,6 +250,27 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
+        public IEnumerator BrakeReleaseRestartsTheEstimateOnTheNewTrack()
+        {
+            using var device = new TestKeyboard();
+            yield return Open(false);
+            Pose(new Vector3(0,6,-22));
+            StartAt(PadDrill.Return);
+            yield return new WaitUntil(()=>!lesson.ControlsLocked);
+            flight.Body.linearVelocity = Vector3.forward*6;
+            InputSystem.QueueStateEvent(device.Device,new KeyboardState(Key.Space));
+            yield return new WaitUntil(()=>flight.controller.ActiveBrake);
+            yield return null;
+            Assert.That(lesson.StopOffset.z,Is.GreaterThan(1f));
+            InputSystem.QueueStateEvent(device.Device,new KeyboardState());
+            yield return new WaitUntil(()=>!flight.controller.ActiveBrake);
+            flight.Body.linearVelocity = Vector3.right*5;
+            yield return null;
+            yield return null;
+            Assert.That(lesson.StopOffset.x,Is.GreaterThan(1f),"The old stop must not persist after releasing the brake.");
+        }
+
+        [UnityTest]
         public IEnumerator StopMarkerAnticipatesBrakingBeforeReachingTheRing()
         {
             using var device = new TestKeyboard();
@@ -250,11 +290,18 @@ namespace AirBridge.Tests
             Assert.That(lesson.StopOffset.z,Is.InRange(2.5f,5.5f));
             var stop = marker.transform.position;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+            yield return new WaitUntil(()=>flight.controller.ActiveBrake);
+            yield return null;
+            var locked = marker.transform.position;
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.That(marker.enabled);
+            Assert.That(Vector3.Distance(marker.transform.position,locked),Is.LessThan(.001f));
             yield return new WaitUntil(()=>lesson.HoverProgress>0,System.TimeSpan.FromSeconds(3),
                 ()=>Assert.Fail($"No hover: brake {flight.controller.ActiveBrake}, step {lesson.Step}, velocity {flight.Body.linearVelocity}, pad {lesson.PadOffset}"));
             yield return null;
             Assert.That(flight.controller.ActiveBrake);
-            Assert.That(marker.enabled,Is.False);
+            Assert.That(marker.enabled,Is.True,"Show the estimate alongside the actual stop briefly.");
+            Assert.That(Vector3.Distance(marker.transform.position,locked),Is.LessThan(.001f));
             Assert.That(Mathf.Abs(flight.Body.position.z - stop.z),Is.LessThan(1f));
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space,Key.Q));
             yield return null;
@@ -268,6 +315,7 @@ namespace AirBridge.Tests
             yield return null;
             Assert.That(lesson.Step,Is.EqualTo(PadDrill.Descend));
             Assert.That(lesson.ControlsLocked,Is.False,"Do not interrupt an early descent with narration.");
+            Assert.That(marker.enabled,Is.False);
             Assert.That(flight.controller.ActiveBrake,Is.False);
             yield return new WaitUntil(()=>lesson.Recommended==PadDrill.Precision,System.TimeSpan.FromSeconds(4),
                 ()=>Assert.Fail("No precision cue at 4 m."));

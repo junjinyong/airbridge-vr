@@ -7,6 +7,8 @@
 3. 임포트와 컴파일이 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택합니다. **Play → Game 뷰 → Start Mission**으로 시작합니다. 종료하려면 Editor 상단의 Play 버튼을 다시 누릅니다.
 4. Quest용 APK를 빌드할 때는 같은 Editor 설치에 **Android Build Support**, **Android SDK & NDK Tools**, **OpenJDK**를 추가합니다. 노트북에서 Play만 할 때에는 이 모듈과 헤드셋, Python, CLI 없이도 진행할 수 있습니다.
 
+처음 열 때 Unity가 패키지를 내려받고 `Library/`를 생성합니다. 원본 지도나 음성 합성 도구는 데이터를 다시 만들 때만 쓰입니다.
+
 일상 작업은 저장된 씬을 엽니다. `Create Workflow Demo (once)`와 `Create Gangwon Prototype (once)`는 최초 생성 도구입니다. `Rebuild Mountain Course`는 시연 씬을 다시 작성하므로 지형 제작을 의도할 때만 사용합니다.
 
 ## 구조 임무 데모
@@ -20,7 +22,7 @@
 - **시야 확인**은 3인칭에서 시작합니다. PC에서는 ↑와 ↓로 카메라를 올렸다 내리고 처음 각도 근처에서 잠시 멈추세요. 시점을 잃었으면 V로 복구할 수 있습니다. Quest에서는 고개를 옆으로 돌렸다가 흰 기수 표시를 다시 봅니다. 고개를 돌려도 드론은 회전하지 않습니다. 왼쪽 트리거와 오른쪽 스틱으로 카메라 높이를 조절하는 기능은 선택 사항입니다.
 - **기본 조작**으로 5 m까지 이륙하고 전후좌우로 각 5초씩 이동한 뒤 양쪽으로 180°씩 선회합니다. 확인음이 들리면 손을 놓고 관성을 살펴보세요. 제동 연습에서는 W 또는 왼쪽 스틱 전진으로 5 m/s까지 가속합니다. **BRAKE NOW** 신호가 나오면 전진을 놓고 Space 또는 오른쪽 그립을 기체가 멈출 때까지 유지하세요.
 - **자유비행**은 C 또는 오른쪽 B로 1인칭으로 전환해 시작합니다. 세 게이트를 순서대로 통과하세요. 연습 중에는 반대편에서 통과해도 됩니다. 주황색 화살표는 현재 화면 밖의 게이트를, 흰색 표시는 기수를 가리킵니다. 고개를 돌려 게이트가 보이면 주황색 화살표는 사라져도 기체를 돌릴 각도는 남습니다. T 또는 오른쪽 트리거를 한 번 짧게 눌러 복귀 무전을 들으세요. **Return order received**가 뜨면 다시 누를 필요가 없습니다. 다음 안내에 맞춰 3인칭으로 돌아오세요.
-- **복귀와 착륙**은 ←/→ 또는 오른쪽 스틱으로 기수를 착륙장 쪽으로 돌려 시작합니다. 바닥의 H는 착륙장, 작은 점은 기체 바로 아래, 이동 중 보이는 **점선 원**은 지금부터 제동을 유지하면 멈출 것으로 예상되는 곳입니다. 약 6 m 높이에서 점선 원이 착륙장에 들어오면 **Space 또는 오른쪽 그립**을 눌러 감속하고 원 안에서 1초 정도 정지하세요.
+- **복귀와 착륙**은 ←/→ 또는 오른쪽 스틱으로 기수를 착륙장 쪽으로 돌려 시작합니다. 바닥의 H는 착륙장, 작은 점은 기체 바로 아래, 이동 중 보이는 **점선 원**은 지금부터 제동을 유지하면 멈출 것으로 예상되는 곳입니다. 제동을 시작하면 점선 원은 지면에 고정됩니다. 멈춘 뒤 잠시 작은 점과 비교할 수 있습니다. 이동 중 제동을 풀면 다시 예측합니다. 약 6 m 높이에서 점선 원이 착륙장에 들어오면 **Space 또는 오른쪽 그립**을 눌러 감속하고 원 안에서 1초 정도 정지하세요.
 - **제동을 푼 뒤** Q 또는 오른쪽 스틱 아래로 하강합니다. 4 m 부근부터 **왼쪽 Shift 또는 왼쪽 그립**을 함께 유지하면 천천히 내려갑니다. 이미 낮다면 바로 정밀 하강하세요. 착륙장을 벗어나면 다시 정렬하고, 복귀 중 먼저 안전하게 착륙해도 수료합니다.
 - **막힐 때** 반대로 움직여도 이전에 쌓은 이동 시간은 남습니다. 반대로 돌면 실제로 돌아온 각도만큼 선회 진행률이 줄어듭니다. 기본 조작을 약 2초간 잘못하면 올바른 입력이 강조됩니다. 진전이 없으면 10초 뒤 추가 안내가 나오고 20초 뒤 Enter 또는 왼쪽 X로 해당 구간을 다시 해 볼 수 있습니다. 기다려도 강제로 이동하지 않습니다. 연습 범위는 출발점에서 수평 105 m, 위로 58 m입니다. 추락하거나 이 범위를 벗어나면 R 또는 오른쪽 A로 해당 구간에 복귀합니다. 제동은 가속부터, 정밀 착륙은 하강부터 다시 연습합니다.
 - **임무 내 Tutorial**은 수료하거나 건너뛰면 본 비행 출발장에서 대기합니다. 연습 이륙 전에만 Space 또는 오른쪽 그립을 1.5초 눌러 건너뛸 수 있습니다. 흰 원이 차기 전에 놓으면 취소됩니다. 연습 비행 중에는 같은 조작으로 제동합니다.
@@ -31,13 +33,15 @@
 
 | 항목 | 기본값 | 다른 선택 |
 | --- | --- | --- |
-| Input overlay | Training only · 단독·임무 내 Tutorial에 표시 | Always · 본 임무의 지상 조작과 비행에도 표시 |
+| Input overlay | PC는 Training only · Quest는 Auto | Always · Quest에서는 Training only도 선택 가능 |
 | Turn sensitivity | Standard · PC는 즉시 최대 회전 속도를 요청하고 Touch는 스틱 입력에 비례 | Gentle · PC는 0.24초에 걸쳐 가속, Touch는 작은 입력을 완화 |
 | Starting view | First person · 본 비행과 비행 재시도 | Third person · Tutorial은 설정에 관계없이 3인칭으로 시작 |
 | Ground turning (Quest 전용) | Smooth · 오른쪽 스틱 좌우 20% 이내는 정지, 최대 75°/s | Snap 30° · 한 번 꺾을 때마다 30° 회전. 다음 회전 전에 스틱을 중앙으로 |
 | Captions | 기본 크기 | 큰 글씨 · 긴 문장은 두 줄에 맞춰 기본 크기까지 줄어들 수 있습니다 |
 
-녹화용 **Always**를 선택하면 본 임무의 입력 도식이 Tutorial 때보다 왼쪽 아래에 붙습니다. 이 도식은 하단 중앙의 드론 조종기, 추적된 손의 실제 위치에 나타나는 3D Touch 모델과 구분됩니다. 입력 표시에서 주황색 윤곽은 다음 조작, 청록색은 실제 입력, 녹색은 성공, 붉은색은 교정을 뜻합니다. 키 입력은 파일에 저장하지 않습니다. 두 선회 모드의 최대 목표 각속도는 45°/s이며 정밀 모드에서는 9°/s입니다.
+**Training only**는 두 Tutorial에서만 입력 도식을 표시합니다. Quest의 **Auto**는 본 비행에도 표시합니다. 두 모드 모두 3D Touch가 필요한 단계에서는 도식을 숨깁니다. 손을 잠깐 시야 밖으로 옮겨도 바뀌지 않습니다. 녹화용 **Always**는 지상 조작과 비행에서 3D Touch와 함께 표시할 수 있습니다. 메뉴와 수령 연출 중에는 꺼집니다. 본 임무에서는 도식이 연습 때보다 왼쪽 아래에 붙습니다. Quest의 **Auto**와 **Always**는 조종기 위치가 같습니다. 녹화 범위는 기기 설정에 따라 달라질 수 있으니 제출 전 짧은 16:9 영상에서 아래쪽 두 조종기가 모두 보이는지 확인하세요.
+
+입력 표시에서 주황색 윤곽은 다음 조작, 청록색은 실제 입력, 녹색은 성공, 붉은색은 교정을 뜻합니다. 예외로 Quest의 그립 입력(LG·RG)은 항상 하늘색입니다. 키 입력은 파일에 저장하지 않습니다. 두 선회 모드의 최대 목표 각속도는 45°/s이며 정밀 모드에서는 9°/s입니다.
 
 **임무 조작**
 
@@ -71,7 +75,7 @@
 | 어느 단계에서든 임무 시작 화면으로 돌아가기 | R 1.2초 누르기 | 오른쪽 A 1.2초 누르기 |
 | 완료 후 지령부터 다시 시작 / 시작 화면으로 돌아가기 | R 짧게 / Enter | 오른쪽 A 짧게 / 왼쪽 X |
 
-트리거는 검지로, 그립은 중지로 누릅니다. 솔개마을 데모에서는 오른쪽 트리거를 지상 선택과 비행 무전에 쓰며, 왼쪽 트리거는 3인칭 카메라 조절에 씁니다. 비행 중 왼쪽 그립은 스틱 입력을 평소의 20%로 줄이고, 오른쪽 그립은 누르는 동안 이동·상승·하강 입력을 막고 제동합니다. 별도 호버 토글은 없습니다. 정밀 착륙할 때는 오른쪽 그립을 놓고 왼쪽 그립을 유지하세요.
+트리거는 검지로, 그립은 중지로 누릅니다. 양손 3D Touch에서 그립을 살짝 쥐면 옆 버튼이 하늘색으로 변하고, 누름이 인식되면 더 밝아집니다. 손가락을 얹기만 하면 켜지지 않습니다. 솔개마을 데모에서는 오른쪽 트리거를 지상 선택과 비행 무전에 쓰며, 왼쪽 트리거는 3인칭 카메라 조절에 씁니다. 비행 중 왼쪽 그립은 스틱 입력을 평소의 20%로 줄이고, 오른쪽 그립은 누르는 동안 이동·상승·하강 입력을 막고 제동합니다. 별도 호버 토글은 없습니다. 정밀 착륙할 때는 오른쪽 그립을 놓고 왼쪽 그립을 유지하세요.
 
 **임무 진행과 HUD 읽기**
 
@@ -194,6 +198,31 @@ unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeo
 unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --log-file Artifacts/Logs/build-rescue-android.log --no-tail --timeout 1200 --json
 ```
 
+### 솔개마을 PR 검증
+
+새 사본에서 조작·비행·두 배송과 양쪽 HUD를 대조하려면 다음 검사를 실행합니다. 먼저 해당 사본을 연 Editor를 닫고 저장소 루트에 `Artifacts/TestResults/` 폴더를 준비합니다. Quest 입력은 모의 입력입니다. 두 경로의 21단계를 실시간으로 끝까지 진행하는 검사는 위의 Tutorial 검사 네 개로 별도 실행합니다.
+
+```bash
+unity test . --mode PlayMode --filter 'AirBridge.Tests.MountainMissionTests;AirBridge.Tests.TrainingNavigationTests;AirBridge.Tests.SolgaePresentationTests;AirBridge.Tests.PreflightTests.WoodlandRespectsSolgaeFlightAndVillage;AirBridge.Tests.PreflightTests.LensSamplesOnceForBothEyesAndClearsAfterRain' --output Artifacts/TestResults/solgae.xml --timeout 1800 --json
+```
+
+### Quest 반복 빌드
+
+같은 Android 작업 경로와 출력 폴더를 재사용하면 Unity가 이전 빌드와 비교해 바뀐 부분을 처리합니다. 원본 Editor를 계속 쓰면서 배치 빌드가 필요할 때는 별도 Android 작업 사본 하나를 유지합니다.
+
+- 사본의 Editor를 닫고 `Assets/`와 모든 `.meta`, `Packages/`, `ProjectSettings/`를 검토할 버전과 맞춥니다. 옮기거나 삭제한 파일도 대조하고, 사본에만 있는 작업은 먼저 보존합니다.
+- 사본의 `Library/`는 해당 경로에서 Unity가 생성한 상태로 유지합니다. 다른 프로젝트의 캐시를 덮어쓰거나 원본과 공유하지 않습니다. 새 팀원 환경을 검증할 때는 별도의 깨끗한 사본을 사용합니다.
+- 소스 일부만 바뀌어도 기기에서 시험하려면 새 APK가 필요합니다. 설치 시 앱 데이터를 지우는 절차와 빌드 캐시는 독립적입니다. [빌드 시간 비교](workflow-profiling.md#quest-빌드-비교) · [Unity 6.3 캐시 안내](https://docs.unity3d.com/6000.3/Documentation/Manual/build-cache-location-reference.html)
+
+### Windows 보관본
+
+[평가 안내와 조교 답변](evaluation.md#두-실행본의-용도)에 따라 Windows에서 별도로 실행 가능한 보관본을 준비합니다. 이 저장소의 [전시용 빌드 메뉴](../../Assets/_AirBridge/Editor/FlightBuild.cs)는 Linux와 Android를 지원합니다. 아래는 **Windows에서 검증할 절차**입니다.
+
+1. 팀에서 정한 APK와 같은 버전의 소스·에셋으로 시작합니다. [빌드 기록](status.md#device-artifact-provenance)에서 검증한 대상을 확인하고, APK를 만든 뒤 추가된 변경이 있다면 두 플랫폼에서 다시 확인할 범위를 기록합니다.
+2. Unity **6000.3.24f1**에서 **File → Build Profiles**를 열고 Windows용 프로필을 만듭니다. 일반 PC용으로는 x86-64를 권장합니다. 이 프로필에서 **Add Settings → Scene List**를 추가하고 [RescueMission.unity](../../Assets/_AirBridge/Scenes/RescueMission.unity)만 활성화합니다. [공용 씬 목록](../../ProjectSettings/EditorBuildSettings.asset)의 첫 씬은 초기 실험용 `WorkflowDemo`입니다. 공용 순서는 유지하세요. [Unity의 프로필별 씬 목록](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profile-scene-list)
+3. 프로필을 활성화하고 빈 출력 폴더에 **Build**합니다. 예를 들어 `Artifacts/Builds/RescueMission/Windows/`에 만든 `AirBridge.exe`, `AirBridge_Data/`, `UnityPlayer.dll`과 함께 생성된 런타임 파일을 원래 구조대로 USB에 복사합니다. `DoNotShip` 디버그 자료는 제외합니다. [Unity Windows 실행 파일 구성](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/windows/standalone-binaries)
+4. 다른 Windows PC에서 USB 사본을 로컬로 복사한 뒤 헤드셋 없이 실행합니다. **Solgae Village** 메뉴, 마우스 선택, 전화 음성, 적재, 이륙·제동·착륙과 재시도를 확인합니다. 버전·실행 환경·결과를 기록합니다. 예비 프로젝트에는 `Assets/`와 모든 `.meta`, `Packages/`, `ProjectSettings/`를 포함하고 캐시·계정·서명 키는 제외합니다.
+
 ### PC 데모 실행
 
 PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래는 [기본 빌드](#자동-테스트와-빌드)를 저장소 루트에서 실행하는 예시입니다. 검증용 빌드를 따로 보관했다면 [버전별 경로](status.md#device-artifact-provenance)에서 해당 실행 파일을 선택합니다. 새로 clone한 환경에서는 먼저 Linux 빌드를 만듭니다.
@@ -259,6 +288,7 @@ AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
 
 - 운용센터에서 한 걸음 옆으로 이동한 뒤 Smooth로 약하게·강하게 돌려 봅니다. 머리가 옆으로 끌리거나 어지럽지 않은지, Snap 30°가 더 편한지 묻습니다.
 - 두 마당에서 수령을 기다리며 손을 높였다 낮춥니다. 흙에 가려진 부분만 반투명해지는지, 양쪽 눈에서 버튼과 지면 경계가 편안하게 보이는지 묻습니다. 첫 재이륙 전 HUD와 양손도 확인합니다.
+- **Auto**에서 3D Touch와 입력 도식이 교대하는지, 그립을 가볍게 쥘 때와 누를 때 밝기가 다른지 확인합니다. 정면을 보며 연습·본 비행의 HDG와 남은 시간을 읽어 봅니다.
 - **Input overlay → Always**로 녹화한 가로 16:9 파일을 재생합니다. Tutorial과 본 비행에서 좌하단 도식이 잘리거나 자막·중앙 조종기를 가리는지 묻습니다. 헤드셋 안에서 본 위치와 실제 녹화 구도를 구분합니다.
 
 검토자는 바뀐 동작부터 확인하고 지령·적재·조종석·비행·수령이 이어지는지 확인합니다. 조작을 바꿨다면 PC와 Quest의 대응 입력, 1·3인칭, 실패 후 재시도와 완료 후 재시작을 비교합니다. 독립 비행은 병원 출발·양 스틱·정밀 비행과 제동·링 접촉, 관측 지도는 고개 추적·타일 교체를 확인합니다. 사용한 커밋이나 APK 해시와 기기 모델을 기록하고 **자동 시작 확인과 직접 플레이한 범위**를 구분합니다. 프레임 시간과 메모리는 측정값으로 남깁니다. [검증 기록](status.md#validation)
@@ -298,6 +328,8 @@ AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
 | 휴대폰으로 소규모 검토 | 같은 Wi‑Fi와 Meta 계정으로 접속하고 휴대폰의 Bluetooth를 켭니다. Meta Horizon 앱 기기 목록에서 Quest를 선택한 뒤 **Cast**를 누릅니다. [Meta 모바일 캐스트 안내](https://www.meta.com/help/quest/192719842695017/) |
 
 #### 제출용 영상 녹화하기
+
+[과제 안내 4쪽](../course/project.pdf#page=4)은 시연 영상에 Quest 자체 녹화 또는 Oculus Link를 이용한 Unity Game 뷰 녹화를 안내합니다. 이 프로젝트에서는 Quest 자체 녹화를 권합니다. 발표 영상과 시연 영상은 별도 MP4입니다. [분량·제출처와 추천 구성](evaluation.md)
 
 제출용 권장값은 **가로 1920 × 1080, 20 Mbps**입니다. 헤드셋의 **Camera → 카메라 설정 → 동영상 화면 비율 → 가로(16:9)**를 선택합니다. **설정 더 보기 → 동영상 압축 품질**에서 **20 Mbps**를 고른 뒤 **Camera → Record video**로 녹화합니다. 파일을 옮길 때는 USB로 연결해 헤드셋에서 파일 접근을 승인하고, 노트북의 파일 탐색기에서 `Oculus/Videoshots/`를 엽니다. macOS에서는 MVDH의 File Manager를 사용할 수 있습니다. [Quest 카메라 설정](https://www.meta.com/ko-kr/help/quest/2514032915451395/) · [Meta 녹화·전송 가이드](https://developers.meta.com/vr/resources/video-capture-mr-vr/)
 

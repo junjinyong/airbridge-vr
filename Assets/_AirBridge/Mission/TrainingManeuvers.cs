@@ -20,9 +20,13 @@ namespace AirBridge.Mission
             Quaternion.Euler(0, FlightCamera.HorizontalYaw(flight.transform.rotation), 0) * Vector3.forward);
         public bool BrakeHeld => pilot.Braking;
         private const float PrecisionHeight = 4.1f;
-        private Vector3 stopOffset;
-        public Vector3 StopOffset => CheckingHover && !ControlsLocked && !Observing && !flight.DestinationContact
-            ? stopOffset : Vector3.zero;
+        private Vector3? predictedPoint;
+        private bool brakeLatched;
+        private float settledAt;
+        private bool CanPredict => CheckingHover && !ControlsLocked && !Observing && !flight.DestinationContact;
+        internal Vector3? StopPoint => CanPredict ? predictedPoint : null;
+        public Vector3 StopOffset => StopPoint is Vector3 point
+            ? Vector3.ProjectOnPlane(point - flight.Body.position,Vector3.up) : Vector3.zero;
         public bool PromptBrake => Recommended == PadDrill.Brake && CheckingHover;
         private bool Descending => flight.controller.Command.y < 0 || flight.Body.linearVelocity.y < -.35f;
         private bool SlowHorizontal => Vector3.ProjectOnPlane(flight.Body.linearVelocity, Vector3.up).sqrMagnitude <= .25f;
@@ -54,23 +58,46 @@ namespace AirBridge.Mission
             }
         }
 
-        // Empirical fit to PID stops from 1–8 m/s, straight and diagonal, with 0–2 kits.
-        // A banking aircraft takes longer to reverse its tilt than one already coasting.
+        private void ClearPrediction()
+        {
+            predictedPoint = null;
+            brakeLatched = false;
+            settledAt = -1f;
+        }
+
         private void UpdateStopPrediction()
         {
-            stopOffset = Vector3.zero;
-            if (!CheckingHover || ControlsLocked || Observing || flight.DestinationContact) return;
+            if (!CanPredict) { ClearPrediction(); return; }
+            if (BrakeHeld && brakeLatched)
+            {
+                // Keep the original world mark beside the live ground dot briefly at rest.
+                if (!SlowHorizontal) settledAt = -1f;
+                else if (settledAt < 0f) settledAt = Now;
+                else if (Now - settledAt >= .65f) predictedPoint = null;
+                return;
+            }
+            ClearPrediction();
+            brakeLatched = BrakeHeld;
             var body = flight.Body;
             var velocity = Vector3.ProjectOnPlane(body.linearVelocity,Vector3.up);
             float speed = velocity.magnitude;
             if (speed <= .5f) return;
             var direction = velocity / speed;
+            var right = Vector3.Cross(Vector3.up,direction);
             var up = body.rotation * Vector3.up;
+            var tiltRate = Vector3.Cross(body.angularVelocity,up);
+            // Fit to 450 simulated stops including changes of direction. Residual bank
+            // carries the aircraft across its current track while the PID levels it.
+            float load = flight.controller.PayloadMass;
             float lean = Mathf.Clamp(Vector3.Dot(up,direction),-.6f,.6f);
-            float rate = Mathf.Clamp(Vector3.Dot(Vector3.Cross(body.angularVelocity,up),direction),-3f,3f);
+            float side = Mathf.Clamp(Vector3.Dot(up,right),-.6f,.6f);
+            float rate = Mathf.Clamp(Vector3.Dot(tiltRate,direction),-3f,3f);
+            float rollRate = Mathf.Clamp(Vector3.Dot(tiltRate,right),-3f,3f);
             float forward = Mathf.Max(0f,lean);
-            float distance = speed * (.33f + .09f * speed + .31f * lean) + 2.35f * forward * forward + .20f * rate;
-            stopOffset = direction * Mathf.Max(0f,distance);
+            float distance = speed * (.337f + .091f*speed + .324f*lean - .042f*load)
+                + 2.27f*forward*forward + .22f*rate - .23f*side*side;
+            float drift = (1.46f + .10f*load)*side + (.05f + .136f*load)*rollRate;
+            predictedPoint = body.position + direction*Mathf.Max(0f,distance) + right*drift;
         }
 
         private void ClearFrom(PadDrill next)

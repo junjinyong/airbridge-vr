@@ -1538,6 +1538,7 @@ namespace AirBridge.Tests
                 InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
                 InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 InputSystem.RegisterLayout(@"{""name"":""AirBridgePilotLeft"",""extend"":""XRController"",""controls"":[
+                    {""name"":""grip"",""layout"":""Axis""},
                     {""name"":""primaryButton"",""layout"":""Button""},{""name"":""secondaryButton"",""layout"":""Button""},
                     {""name"":""primaryTouched"",""layout"":""Button""},{""name"":""primary2DAxis"",""layout"":""Vector2""},
                     {""name"":""gripPressed"",""layout"":""Button""}]}");
@@ -1559,7 +1560,7 @@ namespace AirBridge.Tests
                 {
                     using(StateEvent.From(left,out var e))
                     {
-                        ((ButtonControl)left[button]).WriteValueIntoEvent(value,e);
+                        ((AxisControl)left[button]).WriteValueIntoEvent(value,e);
                         ((ButtonControl)left["isTracked"]).WriteValueIntoEvent(1f,e);
                         ((IntegerControl)left["trackingState"]).WriteValueIntoEvent(3,e);
                         ((QuaternionControl)left["deviceRotation"]).WriteValueIntoEvent(Quaternion.identity,e);
@@ -1575,6 +1576,27 @@ namespace AirBridge.Tests
                 Set("primaryTouched",1); yield return null; yield return null;
                 var rig=Object.FindFirstObjectByType<TrackedRescueControllers>();
                 Assert.That(rig.Contact(true),Is.EqualTo(TouchPart.Primary));
+                var diagram=views.hud.transform.Find("Input overlay").gameObject;
+                Assert.That(diagram.activeSelf,Is.False,"Auto leaves the pilot station to the tracked hands.");
+                var squeeze=hand.Find("squeeze pivot/squeeze").GetComponent<MeshRenderer>();
+                var tint=new MaterialPropertyBlock();
+                Set("grip",.2f); yield return null; yield return null;
+                squeeze.GetPropertyBlock(tint);
+                var lightGrip=tint.GetColor("_BaseColor");
+                Assert.That(lightGrip.b,Is.GreaterThan(lightGrip.g));
+                Assert.That(lightGrip.g,Is.GreaterThan(lightGrip.r));
+                Assert.That(lightGrip.g,Is.GreaterThan(0));
+                Assert.That(rig.Contact(true),Is.EqualTo(TouchPart.Primary),"A light squeeze is not a grip press.");
+                Set("grip",0); yield return null;
+                Set("gripPressed",1); yield return null; yield return null;
+                squeeze.GetPropertyBlock(tint);
+                var firmGrip=tint.GetColor("_BaseColor");
+                Assert.That(firmGrip.b,Is.GreaterThan(lightGrip.b));
+                Assert.That(firmGrip.g/firmGrip.b,Is.EqualTo(lightGrip.g/lightGrip.b).Within(.001f));
+                Assert.That(firmGrip.r/firmGrip.b,Is.EqualTo(lightGrip.r/lightGrip.b).Within(.001f));
+                Assert.That(rig.Contact(true),Is.EqualTo(TouchPart.Grip));
+                Set("gripPressed",0); yield return null; yield return null;
+                Assert.That(squeeze.HasPropertyBlock(),Is.False);
                 Assert.That(hand.Find("Thumb contact").gameObject.activeInHierarchy,Is.True);
                 Assert.That(link.Linking,Is.False,"Resting a thumb must not confirm the mission.");
                 var ring=hand.Find("Next action ring").GetComponent<LineRenderer>();
@@ -1745,7 +1767,11 @@ namespace AirBridge.Tests
                 Assert.That(attitudeHud.GetComponent<PilotPanel>(),Is.Null);
                 var clock=(RectTransform)views.hud.transform.Find("Flight clock");
                 Assert.That(clock.anchorMin,Is.EqualTo(Vector2.one*.5f));
-                Assert.That(clock.anchoredPosition.x+clock.rect.width/2,Is.Zero.Within(.01f));
+                var compassRect=(RectTransform)headingHud;
+                Assert.That(clock.anchoredPosition.x,Is.GreaterThan(compassRect.rect.width/2));
+                Vector3 hdg=eye.InverseTransformPoint(bearing.rectTransform.TransformPoint(bearing.rectTransform.rect.center));
+                Assert.That(Mathf.Atan2(hdg.y,hdg.z)*Mathf.Rad2Deg,Is.InRange(9f,11f));
+                Assert.That(bearing.fontSize,Is.GreaterThanOrEqualTo(19));
                 Assert.That(clock.Find("Time left").GetComponent<UnityEngine.UI.Text>().color.a,Is.InRange(.5f,.9f));
                 Quaternion beforeBank=flight.Body.rotation;
                 var previousInterpolation=flight.Body.interpolation;
@@ -2018,6 +2044,7 @@ namespace AirBridge.Tests
                     Assert.That(hand.gameObject.activeInHierarchy,Is.EqualTo(touchVisible),$"Left Touch in {stage}");
                     Assert.That(rig.rightModel.gameObject.activeInHierarchy,Is.EqualTo(touchVisible),$"Right Touch in {stage}");
                     Assert.That(radioDeck.activeInHierarchy,Is.EqualTo(radioVisible),$"Transmitter in {stage}");
+                    Assert.That(diagram.activeSelf,Is.EqualTo(radioVisible),$"Auto overlay in {stage}");
                 }
 
                 void SetRightButton(string button,float value)

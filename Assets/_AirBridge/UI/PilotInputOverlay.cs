@@ -26,7 +26,8 @@ namespace AirBridge.UI
         private bool quest,ground,shown,training;
         private Vector2 leftStick,rightStick,leftCue,rightCue;
         private static readonly Color Base = new Color32(13,31,42,209), Edge = new Color32(175,219,221,143),
-            Active = new Color32(95,245,218,255), Good = new Color32(122,255,141,255), Wrong = new Color32(255,114,95,255);
+            Active = new Color32(95,245,218,255), Grip = new Color32(85,199,255,255),
+            Good = new Color32(122,255,141,255), Wrong = new Color32(255,114,95,255);
 
         private sealed class Hand
         {
@@ -88,10 +89,12 @@ namespace AirBridge.UI
         {
             quest=touch; ground=walking;
             training=practice;
-            rectTransform.anchoredPosition = practice
+            rectTransform.localScale = Vector3.one * (touch ? 1.06f : 1f);
+            var position = practice
                 ? (touch ? new Vector2(157,238) : new Vector2(66,208))
                 : (touch ? new Vector2(105,166) : new Vector2(32,161));
-            rectTransform.localScale = Vector3.one * (touch ? 1.06f : 1f);
+            if (touch && !walking) position.y-=QuestControlDrop;
+            rectTransform.anchoredPosition=position;
             for (int i=0;i<Total;i++)
             {
                 var part=(Part)i;
@@ -111,14 +114,16 @@ namespace AirBridge.UI
             SetVerticesDirty();
         }
 
-        internal void Paint(RescueScenario scenario,bool touch)
+        internal void Paint(RescueScenario scenario,bool touch,bool usesHandModels)
         {
             var flight=scenario.mountain.flight;
             var drill=flight.Training;
             bool walking=scenario.Phase!=RescuePhase.Flying;
             bool available = scenario.Phase is not (RescuePhase.ChooseExercise or RescuePhase.Complete or
                 RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection) && !scenario.mountain.ReleasingKit;
-            bool visible=available && (flight.Practicing || scenario.Options.AlwaysShowInputs);
+            var mode = scenario.Options.Overlay(touch);
+            bool visible = available && (mode == InputOverlayMode.Always ||
+                ((flight.Practicing || mode == InputOverlayMode.Auto) && !(touch && usesHandModels)));
             if (shown!=visible)
             {
                 shown=visible;
@@ -126,7 +131,8 @@ namespace AirBridge.UI
                 if (shown) Layout(touch,walking,flight.Practicing);
             }
             if (!shown) return;
-            if (quest!=touch || ground!=walking || training!=flight.Practicing) Layout(touch,walking,flight.Practicing);
+            if (quest!=touch || ground!=walking || training!=flight.Practicing)
+                Layout(touch,walking,flight.Practicing);
             Array.Clear(value,0,Total);
             Vector2 l=default,r=default;
             if (quest)
@@ -195,6 +201,7 @@ namespace AirBridge.UI
                 bool opposite=part==Part.LStick && Vector2.Dot(l,lc)<-.1f || part==Part.RStick && Vector2.Dot(r,rc)<-.1f;
                 Color tint = confirmed && down ? Good : locked ? Muted :
                     error && (!suggested || opposite) ? Wrong : Active;
+                if (part is Part.LG or Part.RG) tint=Grip;
                 Color fill = down ? tint : Base;
                 Color border = down ? White : released[i]>Time.unscaledTime ? tint :
                     suggested && !locked ? Color.Lerp(Amber,White,.25f+.24f*Mathf.Sin(Time.unscaledTime*6)) : Edge;

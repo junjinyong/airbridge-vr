@@ -235,9 +235,19 @@ namespace AirBridge.Tests
                 Assert.That(panel.Find("Flight desk/Option 0/Value").GetComponent<Text>().text,Is.EqualTo("Gentle"));
                 Assert.That(panel.position, Is.EqualTo(fixedPoint));
                 Assert.That(Label(4), Is.EqualTo("Input overlay"));
-                Assert.That(panel.Find("Flight desk/Option 4/Value").GetComponent<Text>().text,Is.EqualTo("Training only"));
+                var overlayOption = panel.Find("Flight desk/Option 4/Value").GetComponent<Text>();
+                Assert.That(overlayOption.text,Is.EqualTo(quest ? "Auto" : "Training only"));
                 yield return Select(4);
-                Assert.That(panel.Find("Flight desk/Option 4/Value").GetComponent<Text>().text,Is.EqualTo("Always"));
+                Assert.That(overlayOption.text,Is.EqualTo("Always"));
+                yield return Select(4);
+                Assert.That(overlayOption.text,Is.EqualTo("Training only"));
+                if (quest)
+                {
+                    yield return Select(4);
+                    Assert.That(overlayOption.text,Is.EqualTo("Auto"));
+                }
+                yield return Select(4);
+                Assert.That(overlayOption.text,Is.EqualTo("Always"));
                 yield return Select(3);
                 Assert.That(Label(1), Is.EqualTo("Tutorial"));
                 if (tutorial)

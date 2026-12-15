@@ -89,7 +89,12 @@ namespace AirBridge.UI
                 if (quest) Option(5,30,229,430,"Ground turning",options.SnapTurn ? "Snap 30°" : "Smooth");
                 Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
                 Option(3,610,20,140,"Back","‹");
-                Option(4,474,201,276,"Input overlay",options.AlwaysShowInputs ? "Always" : "Training only");
+                Option(4,474,201,276,"Input overlay",options.Overlay(quest) switch
+                {
+                    InputOverlayMode.Auto => "Auto",
+                    InputOverlayMode.Always => "Always",
+                    _ => "Training only"
+                });
             }
             else
             {
@@ -173,7 +178,7 @@ namespace AirBridge.UI
                     case 1: options.ChaseView = !options.ChaseView; break;
                     case 2: options.LargeCaptions = !options.LargeCaptions; break;
                     case 3: settings=false; break;
-                    case 4: options.AlwaysShowInputs = !options.AlwaysShowInputs; break;
+                    case 4: options.CycleOverlay(quest); break;
                     case 5: options.SnapTurn = !options.SnapTurn; break;
                 }
             }

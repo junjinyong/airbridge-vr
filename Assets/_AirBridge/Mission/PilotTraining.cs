@@ -97,6 +97,7 @@ namespace AirBridge.Mission
 
         private void EnterStep(PadDrill step, bool narrate)
         {
+            ClearPrediction();
             Step = step;
             ResetAssistance();
             lastYaw = FlightCamera.HorizontalYaw(flight.transform.rotation);

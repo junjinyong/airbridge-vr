@@ -5,11 +5,27 @@ using UnityEngine;
 
 namespace AirBridge.Mission
 {
+    internal enum InputOverlayMode { TrainingOnly, Auto, Always }
+
     // Session settings belong to the operator, not the current attempt.
     internal sealed class PreflightOptions
     {
-        internal bool GentleTurn, LargeCaptions, AlwaysShowInputs;
+        internal bool GentleTurn, LargeCaptions;
         internal bool ChaseView, SnapTurn;
+        private InputOverlayMode? inputOverlay;
+
+        internal InputOverlayMode Overlay(bool quest) =>
+            inputOverlay ?? (quest ? InputOverlayMode.Auto : InputOverlayMode.TrainingOnly);
+
+        internal void CycleOverlay(bool quest)
+        {
+            inputOverlay = Overlay(quest) switch
+            {
+                InputOverlayMode.TrainingOnly when quest => InputOverlayMode.Auto,
+                InputOverlayMode.Always => InputOverlayMode.TrainingOnly,
+                _ => InputOverlayMode.Always
+            };
+        }
     }
 
     public enum RescuePhase

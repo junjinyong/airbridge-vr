@@ -27,6 +27,7 @@ public sealed class QuadcopterPid : MonoBehaviour
     public float maximumRotorForce = 12f;
     public float[] RotorForces { get; } = new float[4];
     private float payloadMass;
+    internal float PayloadMass => payloadMass;
     private void Awake() { ResetController(); }
     private void FixedUpdate() { if (Running) Step(Time.fixedDeltaTime); }
 

@@ -8,7 +8,7 @@ namespace AirBridge.UI
     internal sealed class PilotTrainingPanel
     {
         private static readonly string[] Waves = { "· · I ·   LISTEN", "· I · I   LISTEN", "I · I ·   LISTEN" };
-        private readonly RectTransform root, fill, information, gauge;
+        private readonly RectTransform root, strip, bar, fill, information, gauge;
         internal RectTransform Header => root;
         internal RectTransform Data => information;
         private readonly Text status, action, key, note, detail, feedback;
@@ -17,35 +17,31 @@ namespace AirBridge.UI
         private float refreshAt;
         private PadDrill lastStep, lastCue;
         private bool wasObserving, wasLocked, wasListening, wasContact;
+        private bool questLayout;
 
         internal PilotTrainingPanel(Transform canvas)
         {
             var top = new Vector2(.5f,1);
-            const float width = 450;
-            root = Rect(canvas, "Tutorial coach", top,
-                -width-54,-102,width,137);
-            var strip = Panel(root,"Training header",TopLeft,0,0,width,137,Dark);
-            status = Text(strip,"Training progress",16,-3,159,28,15,Mint,true);
-            feedback = Text(strip,"Confirmed",width-270,-3,254,28,15,Mint,true);
+            root = Rect(canvas, "Tutorial coach", top,0,0,0,0);
+            strip = Panel(root,"Training header",TopLeft,0,0,0,0,Dark);
+            status = Text(strip,"Training progress",0,0,0,0,15,Mint,true);
+            feedback = Text(strip,"Confirmed",0,0,0,0,15,Mint,true);
             feedback.alignment = TextAnchor.MiddleRight;
-            var bar = Line(strip,"Progress track",0,-133,width,4,new Color32(49,78,89,255));
-            fill = Line(bar.transform,"Completed",0,0,0,4,Mint).rectTransform;
+            bar = Line(strip,"Progress track",0,0,0,4,new Color32(49,78,89,255)).rectTransform;
+            fill = Line(bar,"Completed",0,0,0,4,Mint).rectTransform;
 
-            const float start = -31;
-            var chip = Panel(strip,"Highlighted control",TopLeft,16,start,146,32,Mint);
+            var chip = Panel(strip,"Highlighted control",TopLeft,0,0,0,0,Mint);
             chipFace = chip.GetComponent<PilotPanel>();
-            key = Text(chip,"Button",4,0,138,32,18,Dark,true);
+            key = Text(chip,"Button",0,0,0,0,18,Dark,true);
             key.alignment = TextAnchor.MiddleCenter;
             key.resizeTextForBestFit = true;
             key.resizeTextMinSize = 13;
             key.resizeTextMaxSize = 19;
-            action = Text(strip,"Instruction",173,start,263,32,21,White,true);
+            action = Text(strip,"Instruction",0,0,0,0,21,White,true);
             action.resizeTextForBestFit=true;
-            action.resizeTextMinSize=14;
             action.resizeTextMaxSize=21;
-            note = Text(strip,"Coaching",16,start-33,width-32,67,18,White);
+            note = Text(strip,"Coaching",0,0,0,0,18,White);
             note.resizeTextForBestFit = true;
-            note.resizeTextMinSize = 14;
             information = Panel(root,"Training data",TopLeft,558,0,450,52,Dark);
             detail = Text(information,"Pad guidance",10,-1,430,50,17,White,true);
             detail.alignment = TextAnchor.MiddleCenter;
@@ -53,7 +49,50 @@ namespace AirBridge.UI
             detail.resizeTextMinSize=13;
             gauge = Line(information,"Forward speed",0,-48,0,4,Amber).rectTransform;
             skip = SkipPrompt.Create(canvas,"Tutorial skip");
+            Layout(false);
             root.gameObject.SetActive(false);
+        }
+
+        private void Layout(bool quest)
+        {
+            questLayout = quest;
+            // Stack the control and action on the left. Keep both sides
+            // clear of the 360-unit heading tape and the projected nose.
+            static void Place(RectTransform rect,float x,float y,float w,float h)
+            {
+                rect.anchoredPosition = new Vector2(x,y);
+                rect.sizeDelta = new Vector2(w,h);
+            }
+            if (quest)
+            {
+                Place(root,-470,-150,286,212);
+                Place(status.rectTransform,10,-3,124,26);
+                Place(feedback.rectTransform,136,-3,140,26);
+                Place(chipFace.rectTransform,10,-31,266,29);
+                Place(key.rectTransform,4,0,258,29);
+                Place(action.rectTransform,10,-62,266,50);
+                Place(note.rectTransform,10,-112,266,92);
+                information.anchoredPosition = new Vector2(652,26);
+            }
+            else
+            {
+                Place(root,-504,-102,450,137);
+                Place(status.rectTransform,16,-3,159,28);
+                Place(feedback.rectTransform,180,-3,254,28);
+                Place(chipFace.rectTransform,16,-31,146,32);
+                Place(key.rectTransform,4,0,138,32);
+                Place(action.rectTransform,173,-31,263,32);
+                Place(note.rectTransform,16,-64,418,67);
+                information.anchoredPosition = new Vector2(558,0);
+            }
+            strip.sizeDelta = root.sizeDelta;
+            Place(bar,0,4-root.rect.height,root.rect.width,4);
+            information.localScale = Vector3.one * (quest ? .89f : 1f);
+            action.alignment = quest ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            action.resizeTextMinSize = quest ? 18 : 14;
+            note.resizeTextMinSize = quest ? 16 : 14;
+            status.fontSize = feedback.fontSize = quest ? 14 : 15;
+            refreshAt = 0;
         }
 
         public void Paint(FlightMission flight, bool quest, bool large)
@@ -67,6 +106,7 @@ namespace AirBridge.UI
             }
             skip.Show(visible ? training.HoldProgress : 0,quest,visible && training.CanSkip,quest ? 225 : 175);
             if (!visible) return;
+            if (questLayout != quest) Layout(quest);
             var step = training.Step;
             var cue = training.Recommended;
             // Throttle telemetry, never a handoff between narration, action and confirmation.
@@ -88,7 +128,8 @@ namespace AirBridge.UI
             var target = training.NeedsHeading ? PadDrill.Orient : step;
             float progress = finished ? 1 : training.Completed/(float)training.Count;
             fill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,root.rect.width * progress);
-            status.text = $"TUTORIAL    |    {Mathf.Min(training.Count,training.Completed+(training.Observing ? 0 : 1)):00}/{training.Count}";
+            int number = Mathf.Min(training.Count,training.Completed+(training.Observing ? 0 : 1));
+            status.text = quest ? $"TUTORIAL  {number:00}/{training.Count}" : $"TUTORIAL    |    {number:00}/{training.Count}";
             feedback.text = failed ? "TRAINING PAUSED" : finished ? "READY" :
                 training.OfferRetry ? (quest ? "X  →  RETRY STEP" : "ENTER  →  RETRY STEP") :
                 training.CanSkip ? (quest ? "Hold R grip to skip" : "Hold Space to skip") :
@@ -169,6 +210,19 @@ namespace AirBridge.UI
                 }
             }
             note.text = correct ? training.Correction : message;
+            if (quest)
+            {
+                // Longer narration can grow into the gap above telemetry without
+                // shrinking every caption or moving the controls between steps.
+                float height = Mathf.Clamp(Mathf.Ceil(note.preferredHeight)+4f,92f,144f);
+                if (height != note.rectTransform.rect.height)
+                {
+                    note.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
+                    root.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,120f+height);
+                    strip.sizeDelta = root.sizeDelta;
+                    bar.anchoredPosition = new Vector2(0,4-root.rect.height);
+                }
+            }
 
             bool showPad = (training.Landing || step == PadDrill.Return) && !failed;
             var assistance = failed || finished || training.RadioText != null ? null : training.Assistance;

@@ -66,8 +66,9 @@ namespace AirBridge.Tests
             views.ConfigureForPlatform(false);
             var canvas = (RectTransform)views.hud.transform;
             yield return new WaitForSecondsRealtime(.2f);
-            Assert.That(((RectTransform)canvas.Find("Pilot radio")).anchoredPosition.x,
-                Is.EqualTo(-((RectTransform)canvas.Find("Pilot radio")).rect.width * .5f));
+            var radio = (RectTransform)canvas.Find("Pilot radio");
+            Assert.That(radio.anchoredPosition, Is.EqualTo(new Vector2(-radio.rect.width * .5f, radio.rect.height + 36f)));
+            Assert.That(((RectTransform)canvas.Find("Flight instruments")).anchoredPosition.y, Is.EqualTo(64f));
             if (canvas.rect.width < 960f) yield break;
             var centre = (RectTransform)canvas.Find("Flight coaching");
             var left = (RectTransform)canvas.Find("Flight instruments");
@@ -75,6 +76,56 @@ namespace AirBridge.Tests
             float half = (canvas.rect.width - centre.rect.width) * .5f;
             Assert.That(left.anchoredPosition.x + left.rect.width, Is.LessThan(half));
             Assert.That(-right.anchoredPosition.x, Is.LessThan(half));
+        }
+
+        [UnityTest]
+        public IEnumerator QuestFlightReadoutsLeaveRoomBelowTheHorizon()
+        {
+            yield return SceneManager.LoadSceneAsync("RescueMission");
+            yield return null;
+            var views = Object.FindFirstObjectByType<FlightQuestPresentation>();
+            var mission = Object.FindFirstObjectByType<MountainCourse>().scenario;
+            views.ConfigureForPlatform(true);
+            mission.StartScenario();
+            yield return null;
+            mission.BeginExercise();
+            yield return null;
+            mission.StopAllCoroutines();
+            typeof(RescueScenario).GetMethod("PrepareSortie", Private).Invoke(mission, null);
+            yield return new WaitForSecondsRealtime(.3f);
+
+            RectTransform Panel(string name) => (RectTransform)views.hud.transform.Find(name);
+            var diagram = Panel("Input overlay");
+            var radio = Panel("Pilot radio");
+            void CheckFlightLayout()
+            {
+                var objective = Panel("Mission");
+                Assert.That(objective.anchoredPosition + objective.rect.center, Is.EqualTo(new Vector2(-286,-366)));
+                Assert.That(Panel("Flight instruments").anchoredPosition.y, Is.EqualTo(-76f));
+                Assert.That(Panel("Vertical speed scale").anchoredPosition.y, Is.EqualTo(-188f));
+                Assert.That(Panel("Navigation").anchoredPosition, Is.EqualTo(new Vector2(-351,-60)));
+                float bottom = views.hud.transform.InverseTransformPoint(objective.TransformPoint(objective.rect.min)).y;
+                Assert.That(bottom, Is.GreaterThan(Panel("Flight coaching").anchoredPosition.y));
+                Assert.That(radio.anchoredPosition.x, Is.EqualTo(-radio.rect.width * .5f));
+                Assert.That(Panel("Flight clock").anchoredPosition, Is.EqualTo(new Vector2(198f, 151f)));
+                Assert.That(diagram.gameObject.activeInHierarchy, Is.True);
+                Assert.That(diagram.anchoredPosition.y, Is.EqualTo(61f));
+                Assert.That(radio.anchoredPosition.y - radio.rect.height, Is.EqualTo(-69f).Within(.01f));
+                // Estimate against the low frame of the team's 1080p Quest clip.
+                // Its optical center is at row 429 and one pitch step spans 100 px.
+                foreach (var panel in new[] { diagram, radio })
+                {
+                    float y = views.hud.transform.InverseTransformPoint(panel.TransformPoint(panel.rect.min)).y;
+                    Assert.That(1080f - (429f - y*100f/70f), Is.GreaterThan(20f), panel.name);
+                }
+            }
+            CheckFlightLayout();
+
+            // Always changes visibility only. It must not move the instruments.
+            var options = typeof(RescueScenario).GetProperty("Options", Private).GetValue(mission);
+            options.GetType().GetMethod("CycleOverlay", Private).Invoke(options, new object[] {true});
+            yield return new WaitForSecondsRealtime(.3f);
+            CheckFlightLayout();
         }
 
         [UnityTest]

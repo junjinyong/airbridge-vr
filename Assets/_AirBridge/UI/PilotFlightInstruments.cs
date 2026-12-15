@@ -30,6 +30,7 @@ namespace AirBridge.UI
         private int lastHeading = -1, lastLabel = -1;
         private int lastPitch = int.MaxValue, lastRoll = int.MaxValue;
         private int lastTrackBearing = -1, lastTrackSide;
+        private bool? questLayout;
 
         public void Initialize(RectTransform canvas, MountainCourse world,
             FlightQuestPresentation views, FlightCamera flightCamera)
@@ -108,6 +109,20 @@ namespace AirBridge.UI
             outline.effectDistance = new Vector2(1f, -1f);
         }
 
+        private void PlaceCompass(bool quest)
+        {
+            if (questLayout == quest) return;
+            questLayout = quest;
+            // The 2 m headset canvas has 800 units per unit of tangent. Keep HDG
+            // near +10 degrees in both the lesson and the timed flight.
+            float top = quest ? -206f : -49f;
+            compass.anchoredPosition = new Vector2(-CompassWidth/2,top);
+            bearingValue.fontSize = quest ? 19 : 15;
+            bearingValue.rectTransform.sizeDelta = new Vector2(108,quest ? 24 : 19);
+            bearingValue.rectTransform.anchoredPosition = new Vector2((CompassWidth-108)/2,quest ? 4 : 0);
+            trackReadout.rectTransform.anchoredPosition = new Vector2(trackReadout.rectTransform.anchoredPosition.x,quest ? 22 : 18);
+        }
+
         private void LateUpdate()
         {
             if (!course) return;
@@ -127,6 +142,7 @@ namespace AirBridge.UI
             }
             if (!active) return;
 
+            PlaceCompass(presentation.IsQuest);
             Quaternion pose = flight.transform.rotation;
             float heading = Mathf.Repeat(FlightCamera.HorizontalYaw(pose), 360f);
             UpdateCompass(heading);

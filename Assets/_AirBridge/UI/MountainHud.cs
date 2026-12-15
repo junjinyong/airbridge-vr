@@ -45,7 +45,8 @@ namespace AirBridge.UI
         private bool tookOff, practicedDescent, lessonForQuest;
         private CanvasGroup radioOpacity;
         private RectTransform radioDeck;
-        private float sideShift;
+        private float sideShift = float.NaN;
+        private bool questLayout, flyingLayout;
         private float nextPaint;
         private RescuePhase paintedPhase;
         private FlightState paintedFlightState;
@@ -267,7 +268,6 @@ namespace AirBridge.UI
         {
             if (!objective) return;
             dispatchHold.Show(player.DispatchSkipProgress, presentation.IsQuest, course.scenario.Phase == RescuePhase.ListenToReport);
-            inputs.Paint(course.scenario,presentation.IsQuest);
             tutorial.Paint(course.flight,presentation.IsQuest,course.scenario.Options.LargeCaptions);
             PaintLesson();
             if (Time.unscaledTime < nextPaint && paintedPhase == course.scenario.Phase &&
@@ -317,21 +317,43 @@ namespace AirBridge.UI
             return tookOff ? PilotLesson.None : PilotLesson.Lift;
         }
 
+        private void PlaceReadouts(bool air)
+        {
+            bool quest=presentation.IsQuest;
+            float shift=quest ? -22f : Mathf.Clamp((1280f-hazardCanvas.rect.width)*.5f,0f,142f);
+            if (sideShift == shift && questLayout == quest && flyingLayout == air) return;
+            sideShift=shift;
+            questLayout=quest;
+            flyingLayout=air;
+            // Only reposition information panels. The world horizon, nose and
+            // hazard projections depend on the original tracking-space canvas.
+            float drop=quest ? 2f*QuestPitchStep : 0f;
+            instruments.anchoredPosition=new Vector2(151f-shift,64f-drop);
+            rateTape.anchoredPosition=new Vector2(151f-shift,-48f-drop);
+            radioDeck.anchoredPosition=new Vector2(-radioDeck.rect.width/2,
+                radioDeck.rect.height+36f-(quest ? QuestControlDrop : 0f));
+            map.anchoredPosition=new Vector2(-329f+shift,quest ? 80f-drop : 94f);
+            // Leave the middle of the ladder visible. Wrap long flight objectives
+            // above the lift cue instead of scaling the type down to one line.
+            bool compact=quest && air;
+            var title=(RectTransform)objective.transform.parent;
+            title.sizeDelta=compact ? new Vector2(272,80) : new Vector2(350,55);
+            title.anchoredPosition=compact ? new Vector2(QuestObjectiveCenterX-title.rect.width/2,-326) :
+                new Vector2(-175,quest ? -188 : -96);
+            phaseName.rectTransform.sizeDelta=new Vector2(title.rect.width-8,20);
+            objective.rectTransform.sizeDelta=new Vector2(title.rect.width-10,compact ? 56 : 29);
+            objective.fontSize=compact ? 23 : 22;
+            lessonPanel.anchoredPosition=new Vector2(-238,quest ? -57 : -23);
+            flightClock.anchoredPosition=quest ? new Vector2(198,151) : new Vector2(-65,89);
+            weather.anchoredPosition=new Vector2(-128.5f,quest ? -263 : -159);
+        }
+
         private void Paint()
         {
             var mission=course.scenario;
             var flight=course.flight;
             var phase=mission.Phase;
-            // The PC canvas scales with height. Keep the centre coaching column clear
-            // on 16:10 and narrower windows. The Quest canvas stays at 1280 x 720.
-            float shift = Mathf.Clamp((1280f - hazardCanvas.rect.width) * .5f, 0f, 142f);
-            if (sideShift != shift)
-            {
-                sideShift = shift;
-                instruments.anchoredPosition = new Vector2(151f - shift, 64f);
-                rateTape.anchoredPosition = new Vector2(151f - shift, -48f);
-                map.anchoredPosition = new Vector2(-329f + shift, 94f);
-            }
+            PlaceReadouts(phase==RescuePhase.Flying);
             paintedPhase=phase;
             paintedFlightState=flight.State;
             bool air=phase==RescuePhase.Flying;
@@ -367,12 +389,14 @@ namespace AirBridge.UI
                 RescuePhase.PilotBriefing=>"Connect to aircraft",
                 RescuePhase.Flying when failed=>"Retry from launch",
                 RescuePhase.Flying when parked=>course.ReleasingKit ? "Lowering blanket kit" : "Unload the first kit",
-                RescuePhase.Flying when staged=>"Lift off for delivery 02",
-                RescuePhase.Flying when course.ReturningToValley=>"Return to the valley gate",
-                RescuePhase.Flying when course.ApproachingValley=>"Descend to the amber gate",
-                RescuePhase.Flying when course.wireBypassMarker && course.wireBypassMarker.activeSelf=>"Pass right of the power lines",
+                RescuePhase.Flying when staged=>questLayout ? "Lift off for\ndelivery 02" : "Lift off for delivery 02",
+                RescuePhase.Flying when course.ReturningToValley=>questLayout ? "Return to the\nvalley gate" : "Return to the valley gate",
+                RescuePhase.Flying when course.ApproachingValley=>questLayout ? "Descend to the\namber gate" : "Descend to the amber gate",
+                RescuePhase.Flying when course.wireBypassMarker && course.wireBypassMarker.activeSelf=>
+                    questLayout ? "Pass right of\nthe power lines" : "Pass right of the power lines",
                 RescuePhase.Flying when LandingMode=>"Land in the yard",
-                RescuePhase.Flying when course.Searching=>course.DeliveredCount==0 ? "Find the farmyard" : "Find the waving resident",
+                RescuePhase.Flying when course.Searching && course.DeliveredCount==0=>"Find the farmyard",
+                RescuePhase.Flying when course.Searching=>questLayout ? "Find the waving\nresident" : "Find the waving resident",
                 RescuePhase.Flying when flight.HeightAboveGround < 1.2f=>"Raise the aircraft",
                 RescuePhase.Flying=>"Fly to Solgae",
                 RescuePhase.WitnessFirstCollection when course.ReleasingKit=>"Unloading blanket kit",
@@ -396,7 +420,9 @@ namespace AirBridge.UI
             else if ((air && !failed) || firstReceipt) caption=course.Radio?.Caption;
             var captionAnchor = new Vector2(.5f, parked || staged ? 1f : 0f);
             dispatch.anchorMin = dispatch.anchorMax = captionAnchor;
-            dispatch.anchoredPosition = new Vector2(-243, parked || staged ? -164f : 267f);
+            float captionY = air && presentation.IsQuest ? 234f : 267f;
+            if (parked || staged) captionY = presentation.IsQuest ? -264f : -164f;
+            dispatch.anchoredPosition = new Vector2(-243, captionY);
             dispatch.gameObject.SetActive(!string.IsNullOrEmpty(caption));
             if (caption!=null)
             {
@@ -472,6 +498,8 @@ namespace AirBridge.UI
         private void LateUpdate()
         {
             if (!hazardCanvas) return;
+            // PilotControlHints selects the 3D models earlier in this same LateUpdate.
+            inputs.Paint(course.scenario,presentation.IsQuest,player.hands && player.hands.UsesHandModels);
             gateCue.Track(course.flight,presentation);
             var camera=presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
             bool flying=course.scenario.Phase==RescuePhase.Flying && course.flight.State==FlightState.Flying;

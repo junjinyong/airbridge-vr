@@ -16,6 +16,8 @@ namespace AirBridge.VR
         private bool handsetHeld;
         private bool onFoot = true;
         private bool flightCue;
+        // Stable across tracking loss and looking away from either hand.
+        internal bool UsesHandModels => onFoot || flightCue;
         public TouchPart Contact(bool leftHand) => (leftHand ? leftControls : rightControls).Contact;
         public Vector3 ContactPoint(bool leftHand, TouchPart part) => (leftHand ? leftControls : rightControls).Point(part);
 

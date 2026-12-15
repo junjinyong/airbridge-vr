@@ -91,7 +91,12 @@ namespace AirBridge.UI
             else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R or ENTER" : null;
 
             missionInput.gameObject.SetActive(!start && !flight.Practicing && glyph!=null);
-            if (glyph!=null) missionInput.text=glyph;
+            if (glyph!=null)
+            {
+                missionInput.text=glyph;
+                ((RectTransform)missionInput.transform.parent).anchoredPosition = !platform.IsQuest ?
+                    new Vector2(180,-109) : airbornePhase ? new Vector2(PilotUi.QuestObjectiveCenterX-60,-407) : new Vector2(180,-201);
+            }
             resetProgress.parent.gameObject.SetActive(hold>0f);
             resetProgress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,96f*hold);
         }

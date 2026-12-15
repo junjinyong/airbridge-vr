@@ -6,13 +6,15 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 
 서울대학교 *VR/AR의 개론 및 실습 (001)* · 2026년 2학기 팀 프로젝트
 
+**[최종 평가와 시연 준비](docs/project/evaluation.md)** · 12월 15일 23:59 최종 결과물, 17일 현장 부착용 발표자료, 18일 Quest 3 체험과 TV 미러링. 보관용 [Windows 실행본](docs/project/development.md#windows-보관본)은 USB에 준비합니다.
+
 ## 한 판의 흐름
 
 운용센터의 **Solgae Village** 패널에서 시작합니다.
 
 - **Start Mission**을 선택하면 브리핑부터 두 건의 배송까지 진행합니다. 주황색 윤곽은 지금 선택할 수 있는 물체입니다. 가리키면 형광 녹색으로 바뀝니다.
-- **Tutorial**을 선택하면 시간 제한 없이 빈 기체로 연습합니다. 3인칭으로 조작과 제동을 익힌 뒤 1인칭으로 게이트 3개를 통과합니다. 흰 표식은 기수 방향, 주황색 화살표는 화면 밖의 게이트를 가리킵니다. 복귀 무전을 한 번 듣고 3인칭으로 돌아오면 이동 중 점선 원이 예상 정지 위치를 보여줍니다. 착륙하면 메뉴로 돌아옵니다. [제동·착륙과 구간 재시도](docs/project/development.md#구조-임무-데모)
-- **Settings**에서 비행 선회 감도, 본 비행 시작 시점(기본 1인칭), 자막 크기를 고릅니다. Quest에서는 보행 중 연속 회전과 30° 단위 회전 중 하나를 선택합니다. 입력 도식은 연습 중 자동으로 보입니다. 본 임무 녹화에도 조작을 표시하려면 **Input overlay → Always**를 선택하세요.
+- **Tutorial**을 선택하면 시간 제한 없이 빈 기체로 연습합니다. 3인칭으로 조작과 제동을 익힌 뒤 1인칭으로 게이트 3개를 통과합니다. 흰 표식은 기수 방향, 주황색 화살표는 화면 밖의 게이트를 가리킵니다. 복귀 무전을 한 번 듣고 3인칭으로 돌아오면 점선 원이 예상 정지 위치를 보여줍니다. 제동하는 동안 원이 지면에 고정됩니다. 착륙하면 메뉴로 돌아옵니다. [제동·착륙과 구간 재시도](docs/project/development.md#구조-임무-데모)
+- **Settings**에서 비행 선회 감도, 본 비행 시작 시점(기본 1인칭), 자막 크기를 고릅니다. Quest에서는 보행 중 연속 회전과 30° 단위 회전 중 하나를 선택합니다. 입력 도식의 기본값은 PC에서 **Training only**, Quest에서 **Auto**입니다. Auto는 3D Touch를 표시하는 동안 2D 도식을 숨깁니다. 녹화에 두 표시를 모두 담으려면 **Input overlay → Always**를 선택하세요.
 
 ### 본 임무
 
@@ -27,15 +29,15 @@ AirBridge는 드론 조작과 함께 **지령을 이해하고, 비행 중 위험
 - **Quest 3** — 솔개마을 APK 설치가 확인되면 USB 케이블을 뺍니다. 헤드셋 라이브러리의 **알 수 없는 출처 → AirBridge Workflow Demo**를 열고 **Solgae Village** 패널을 오른손으로 가리킨 뒤 트리거로 선택합니다. 왼쪽 **X**로 임무를 바로 시작할 수 있습니다. [APK 빌드](docs/project/development.md#자동-테스트와-빌드) · [Quest 설치](docs/project/development.md#quest-검증-시점과-연결) · [화면 공유와 녹화](docs/project/development.md#quest-시연-화면과-녹화)
 - **노트북** — 저장소를 내려받고 Unity Hub에서 **6000.3.24f1 LTS**를 설치합니다. **Add project from disk**로 저장소 루트를 엽니다. 임포트가 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. **Game** 화면에서 우클릭을 누른 채 주변을 둘러볼 수 있습니다. 왼쪽 클릭으로 메뉴를 선택하거나 **Enter**로 임무를 바로 시작합니다. [개발 환경 설정](docs/project/development.md#프로젝트를-처음-받았을-때)
 
-빌드한 실행 파일은 각자 PC의 `Artifacts/Builds/`에 있습니다. 저장소에는 소스와 실행에 필요한 에셋을 공유합니다. [PC 빌드와 전체화면 실행](docs/project/development.md#pc-데모-실행) · [PC·Quest 전체 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
+저장소에는 씬·코드·가공된 에셋·음성이 들어 있습니다. Editor에서 플레이할 때 원본 지도 다운로드나 음성 재생성이 필요 없습니다. APK와 PC 실행 파일은 [각자 빌드](docs/project/development.md#자동-테스트와-빌드)하면 `Artifacts/Builds/`에 생성됩니다. [PC 전체화면 실행](docs/project/development.md#pc-데모-실행) · [PC·Quest 조작과 착륙 기준](docs/project/development.md#구조-임무-데모)
 
 ## 함께 개발할 때
 
 **개발용 씬** — `RescuePractice`에서는 인제 배경의 신고·비행·인계를 조합해 연습하고, `Part2Flight`에서는 비행만 따로 시험합니다. [다른 씬과 실행 방법](docs/project/development.md#씬과-조작) · [디렉터리와 코드 역할](docs/project/architecture.md#runtime-files)
 
-**현재 진행 상황** — [조작·화면, 조종 교육, 산림 개선](docs/project/requirements-review.md#솔개마을-후속-작업)을 구현했습니다. 확장한 출발장에서 실제 배송과 같은 비행 물리로 연습합니다. 메뉴에서는 빈 기체로, 임무에서는 두 키트를 싣고 연습하므로 가속감이 다릅니다.
+**구현 범위** — 연습과 배송은 같은 비행 물리를 사용합니다. 두 키트를 실으면 빈 기체보다 가속과 상승이 느려집니다. 배터리는 시간과 상승량으로 추정하며, 하중별 전력 소모와 현장 응급처치 교육은 남은 과제입니다. [요구사항과 남은 일](docs/project/requirements-review.md#남아-있는-일)
 
-**검증 범위** — 능동 제동과 착륙 안내를 적용한 Linux 전체화면 데모를 팀원이 직접 플레이했습니다. 이번 변경은 Unity에서 PC와 모의 Touch 입력으로 검사했습니다. Quest 3 실기 검증은 이전 TutorialNavigation 빌드까지 마쳤고, 새 조작감과 양안 가독성·성능은 기기에서 확인해야 합니다. [빌드별 결과와 다음 점검](docs/project/status.md#validation)
+**검증 범위** — Linux 전체화면과 Quest 3에서 직접 플레이했습니다. 최신 Quest HUD는 설치와 실행을 확인했고, 착용 시 가독성과 16:9 녹화 여백은 확인이 남았습니다. [빌드별 결과와 다음 점검](docs/project/status.md#validation)
 
 1. 최신 `main`에서 짧은 작업 브랜치를 만들고 저장된 씬에서 시작합니다. 팀원은 Unity Editor에서 직접 작업하거나, Codex에 자연어로 요청해 공식 Unity CLI와 Pipeline으로 같은 Editor를 조작할 수 있습니다. 누군가 플레이 중이면 편집·재실행 전에 조작 순서를 맞춥니다.
 2. 노트북에서 변경을 확인하고, 큰 변경이나 최종 시연 전에는 Quest에서도 확인합니다. 코드·씬·필수 에셋과 `.meta`를 함께 공유합니다. SDK·계정과 `Artifacts/`의 APK·영상·로그는 각자 관리합니다.
