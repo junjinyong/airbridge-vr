@@ -47,6 +47,7 @@ namespace AirBridge.Mission
         [SerializeField] private RescueArrival[] arrivals;
 
         public MountainCourse mountain;
+        internal ChallengeLeaderboard Leaderboard => flight.Challenge.Board;
         internal PreflightOptions Options { get; } = new();
         private MountainOrder order;
         private static readonly string[] PracticeModes = { "Full mission", "Dispatch only", "Flight only", "Handover only" };
@@ -101,10 +102,11 @@ namespace AirBridge.Mission
             order = JsonUtility.FromJson<MountainOrder>(mountain.briefing.text);
             mountain.InitializeRadio(order);
             flight.Training = new PilotTraining(flight,player);
+            flight.Challenge = new FlightChallenge(mountain,player);
             StartScenario();
         }
 
-        private void OnDestroy() { if (flight) flight.Training?.Dispose(); }
+        private void OnDestroy() { if (flight) { flight.Training?.Dispose(); flight.Challenge?.Dispose(); } }
 
         public void StartScenario()
         {
@@ -118,7 +120,7 @@ namespace AirBridge.Mission
             receiverConfirmed = false;
             arrival = null;
             supply = null;
-            if (mountain) player.ResetMissionView();
+            if (mountain) { flight.Challenge?.Close(); player.ResetMissionView(); }
             dockedHandset.SetActive(true);
             foreach (var item in supplies) item.shelfItem.SetActive(false);
             if (mountain) { flight.ResetMission(); mountain.ResetCourse(); }
@@ -258,6 +260,7 @@ namespace AirBridge.Mission
         {
             var apron = mountain.transform.Find("119 drone operations center/Launch apron/Apron").GetComponent<BoxCollider>();
             mountain.ResetSortie();
+            if (!inMission) flight.loadedItems=Array.Empty<string>();
             mountain.ShowLoadedKits(inMission ? loaded : 0);
             Phase = RescuePhase.Flying;
             flight.BeginTraining(apron, inMission);
@@ -269,7 +272,7 @@ namespace AirBridge.Mission
         internal void FinishTraining()
         {
             if (!flight.Practicing) return;
-            if (!flight.Training.InMission) { StartScenario(); return; }
+            if (!flight.Training.InMission) { flight.Challenge.StartFree(); return; }
             PrepareSortie();
         }
 
@@ -312,7 +315,8 @@ namespace AirBridge.Mission
             if (mountain)
             {
                 if (player.Connecting) return false;
-                if (!flight.Practicing) PrepareSortie();
+                if (flight.InChallenge) flight.Challenge.Retry();
+                else if (!flight.Practicing) PrepareSortie();
                 else if (flight.State == FlightState.Failed) flight.Training.Retry();
                 else if (flight.Training.InMission)
                     BeginTraining(flight.Training.InMission);
@@ -334,6 +338,7 @@ namespace AirBridge.Mission
                 if (flight.Training.Finished && !player.Connecting) player.EndTraining();
                 return;
             }
+            if (flight.InChallenge) { flight.Challenge.Tick(); return; }
             if (flight.State != FlightState.Succeeded) return;
             if (mountain)
             {

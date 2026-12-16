@@ -601,6 +601,18 @@ namespace AirBridge.Tests
                 Assert.That(course.Searching || course.loadedParcel.activeSelf,Is.False);
                 yield return new WaitForSecondsRealtime(.15f);
                 AssertResultReset();
+                scenario.StartScenario();
+                yield return null;
+                scenario.BeginTutorial();
+                yield return null;
+                Assert.True(flight.Practicing);
+                Assert.That(scenario.LoadedCount,Is.Zero);
+                flight.Challenge.StartFree();
+                yield return null;
+                Assert.That(flight.Challenge.Phase,Is.EqualTo(ChallengePhase.FreeFlight));
+                Assert.That(course.DeliveredCount,Is.Zero);
+                Assert.False(course.Guiding || course.loadedParcel.activeSelf || course.firstParcel.activeSelf);
+                Assert.That(course.Radio.Caption,Is.Null.Or.Empty);
             }
             finally {Time.timeScale=oldScale;}
         }

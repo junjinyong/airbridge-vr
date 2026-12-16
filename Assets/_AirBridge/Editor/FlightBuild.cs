@@ -28,9 +28,13 @@ namespace AirBridge.Editor
         public static void BuildRescueAndroid() => BuildAndroid(true);
 
         [MenuItem("AirBridge/Rescue Mission/Build Linux demo")]
-        public static void BuildRescueLinux()
+        public static void BuildRescueLinux() => BuildLinux("Artifacts/Builds/RescueMission/Linux");
+
+        [MenuItem("AirBridge/Rescue Mission/Build Flight Challenge Linux demo")]
+        public static void BuildChallengeLinux() => BuildLinux("Artifacts/Builds/RescueMission/FlightChallenge/Linux");
+
+        private static void BuildLinux(string folder)
         {
-            const string folder="Artifacts/Builds/RescueMission/Linux";
             Directory.CreateDirectory(folder);
             var report=BuildPipeline.BuildPlayer(new[]{RescueScenePath},folder+"/AirBridge.x86_64",
                 BuildTarget.StandaloneLinux64,BuildOptions.None);

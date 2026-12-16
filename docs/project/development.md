@@ -18,10 +18,10 @@
 **Solgae Village** 패널은 운용센터 벽 앞에 고정돼 있습니다. 노트북은 마우스 왼쪽 클릭, Quest는 오른손 조준과 트리거로 선택합니다.
 
 - **Start Mission**을 선택하거나 첫 메뉴에서 `Enter` / 왼쪽 `X`를 누르면 브리핑이 시작됩니다. 조종석에서 전체화면 Tutorial을 마치거나 건너뛴 뒤 실제 출격할 때부터 240초를 셉니다.
-- 메뉴의 **Tutorial**은 빈 기체로 연습한 뒤 메뉴로 돌아옵니다. 임무 중에는 두 키트를 싣고 같은 21단계를 연습합니다. 연습 중에는 시간과 배터리가 줄지 않습니다. 회색 LISTEN 표시 중에는 비행 입력이 잠기고 기체가 감속합니다. RELEASE가 뜨면 누르던 조작을 놓으세요. 카메라와 머리 추적은 계속 작동합니다.
+- **Flight Challenge**는 빈 기체로 Tutorial을 마치면 [자유비행과 점수 도전](#flight-challenge)으로 이어집니다. 임무 중에는 두 키트를 싣고 같은 21단계를 연습합니다. 연습 중에는 시간과 배터리가 줄지 않습니다. 회색 LISTEN 표시 중에는 비행 입력이 잠기고 기체가 감속합니다. RELEASE가 뜨면 누르던 조작을 놓으세요. 카메라와 머리 추적은 계속 작동합니다.
 - **시야 확인**은 3인칭에서 시작합니다. PC에서는 ↑와 ↓로 카메라를 올렸다 내리고 처음 각도 근처에서 잠시 멈추세요. 시점을 잃었으면 V로 복구할 수 있습니다. Quest에서는 고개를 옆으로 돌렸다가 흰 기수 표시를 다시 봅니다. 고개를 돌려도 드론은 회전하지 않습니다. 왼쪽 트리거와 오른쪽 스틱으로 카메라 높이를 조절하는 기능은 선택 사항입니다.
 - **기본 조작**으로 5 m까지 이륙하고 전후좌우로 각 5초씩 이동한 뒤 양쪽으로 180°씩 선회합니다. 확인음이 들리면 손을 놓고 관성을 살펴보세요. 제동 연습에서는 W 또는 왼쪽 스틱 전진으로 5 m/s까지 가속합니다. **BRAKE NOW** 신호가 나오면 전진을 놓고 Space 또는 오른쪽 그립을 기체가 멈출 때까지 유지하세요.
-- **자유비행**은 C 또는 오른쪽 B로 1인칭으로 전환해 시작합니다. 세 게이트를 순서대로 통과하세요. 연습 중에는 반대편에서 통과해도 됩니다. 주황색 화살표는 현재 화면 밖의 게이트를, 흰색 표시는 기수를 가리킵니다. 고개를 돌려 게이트가 보이면 주황색 화살표는 사라져도 기체를 돌릴 각도는 남습니다. T 또는 오른쪽 트리거를 한 번 짧게 눌러 복귀 무전을 들으세요. **Return order received**가 뜨면 다시 누를 필요가 없습니다. 다음 안내에 맞춰 3인칭으로 돌아오세요.
+- **Tutorial 게이트 연습**은 C 또는 오른쪽 B로 1인칭으로 전환해 시작합니다. 세 게이트를 순서대로 통과하세요. 연습 중에는 반대편에서 통과해도 됩니다. 주황색 화살표는 현재 화면 밖의 게이트를, 흰색 표시는 기수를 가리킵니다. 고개를 돌려 게이트가 보이면 주황색 화살표는 사라져도 기체를 돌릴 각도는 남습니다. T 또는 오른쪽 트리거를 한 번 짧게 눌러 복귀 무전을 들으세요. **Return order received**가 뜨면 다시 누를 필요가 없습니다. 다음 안내에 맞춰 3인칭으로 돌아오세요.
 - **복귀와 착륙**은 ←/→ 또는 오른쪽 스틱으로 기수를 착륙장 쪽으로 돌려 시작합니다. 바닥의 H는 착륙장, 작은 점은 기체 바로 아래, 이동 중 보이는 **점선 원**은 지금부터 제동을 유지하면 멈출 것으로 예상되는 곳입니다. 제동을 시작하면 점선 원은 지면에 고정됩니다. 멈춘 뒤 잠시 작은 점과 비교할 수 있습니다. 이동 중 제동을 풀면 다시 예측합니다. 약 6 m 높이에서 점선 원이 착륙장에 들어오면 **Space 또는 오른쪽 그립**을 눌러 감속하고 원 안에서 1초 정도 정지하세요.
 - **제동을 푼 뒤** Q 또는 오른쪽 스틱 아래로 하강합니다. 4 m 부근부터 **왼쪽 Shift 또는 왼쪽 그립**을 함께 유지하면 천천히 내려갑니다. 이미 낮다면 바로 정밀 하강하세요. 착륙장을 벗어나면 다시 정렬하고, 복귀 중 먼저 안전하게 착륙해도 수료합니다.
 - **막힐 때** 반대로 움직여도 이전에 쌓은 이동 시간은 남습니다. 반대로 돌면 실제로 돌아온 각도만큼 선회 진행률이 줄어듭니다. 기본 조작을 약 2초간 잘못하면 올바른 입력이 강조됩니다. 진전이 없으면 10초 뒤 추가 안내가 나오고 20초 뒤 Enter 또는 왼쪽 X로 해당 구간을 다시 해 볼 수 있습니다. 기다려도 강제로 이동하지 않습니다. 연습 범위는 출발점에서 수평 105 m, 위로 58 m입니다. 추락하거나 이 범위를 벗어나면 R 또는 오른쪽 A로 해당 구간에 복귀합니다. 제동은 가속부터, 정밀 착륙은 하강부터 다시 연습합니다.
@@ -41,12 +41,22 @@
 
 **Input overlay**는 2D 키보드·Touch 도식만 바꿉니다. **Off**에서도 음성·자막·추천 조작과 3D 손 모델, 비행 조종기를 쓸 수 있습니다.
 
-- **Training only**는 메뉴에서 시작한 Tutorial과 두 물자를 실은 Tutorial에서만 표시합니다. **Auto**는 Quest에서 본 비행까지 표시합니다. 두 모드 모두 3D Touch가 필요한 동안에는 도식을 숨깁니다. 추적이 잠시 끊겨도 도식이 다시 켜지지 않습니다.
+- **Training only**는 두 모드의 Tutorial에서만 표시합니다. **Auto**는 Quest에서 자유비행·점수 도전과 본 비행까지 표시합니다. 두 모드 모두 3D Touch가 필요한 동안에는 도식을 숨깁니다. 추적이 잠시 끊겨도 도식이 다시 켜지지 않습니다.
 - **Always**는 지상 조작과 비행을 녹화할 때 씁니다. 3D Touch와 동시에 보일 수 있지만 메뉴, 하역·수령 연출과 결과 화면에서는 숨깁니다. Quest의 하단 두 조종기는 연습과 본 비행에서 같은 자리에 있습니다. PC 키보드는 본 비행에서 더 왼쪽 아래로 이동합니다.
 
 입력 표시에서 주황색 윤곽은 다음 조작, 청록색은 실제 입력, 녹색은 성공, 붉은색은 교정을 뜻합니다. 예외로 Quest의 그립 입력(LG·RG)은 항상 하늘색입니다. 키 입력은 파일에 저장하지 않습니다. 두 선회 모드의 최대 목표 각속도는 45°/s이며 정밀 모드에서는 9°/s입니다.
 
-**임무 조작**
+### Flight Challenge
+
+수업에 제출한 APK는 이전 메뉴를 사용합니다. 새 게임은 아래 **Build Flight Challenge Linux demo**로 별도 빌드하세요. 게임과 배송은 같은 씬을 씁니다.
+
+- **Tutorial** 이륙 전 Space 또는 오른쪽 그립을 1.5초 누르면 건너뜁니다. **Free Flight**는 3인칭입니다. 양방향 주황 게이트는 선택 사항입니다. 패드에서 2 m 넘게 상승한 뒤 반경 3.8 m 안에 안정적으로 내리거나 Enter 또는 왼쪽 X를 1.5초 유지하세요. 비행 중 제동은 그대로 쓸 수 있습니다.
+- **Score Challenge**에서 E 또는 오른쪽 스틱을 위로 유지하면 3초 뒤 GO부터 비행 시간을 잽니다. 동전 100개는 각 5점, 80초 이내 완주는 200점이며 이후 초당 2점씩 줄어듭니다. 과녁 중심에서 2·5·8·12 m 이내 착륙 시 각각 300·230·150·70점입니다. 바깥에 안전하게 내리면 시계가 계속 돌아가며 다시 이륙할 수 있습니다.
+- 추락하면 조작을 놓으세요. 횟수 제한 없이 직전 체크포인트에서 복구합니다. 모은 동전은 유지하고 복구 시간은 빼며 회당 50점을 감점합니다. 완주하면 별 하나, 600점부터 둘, 850점부터 셋입니다.
+- 결과 연출은 4.5초입니다. 상위 5개 기록에 들면 영문 대문자와 숫자를 합쳐 최대 8자로 이름을 입력합니다. PC는 Backspace로 수정하고 Enter로 저장합니다. Quest는 오른손으로 가리켜 트리거로 선택하고 Save 또는 왼쪽 X로 저장합니다. 이름을 비워 확정하거나 Quest에서 Skip을 누르면 PILOT으로 남습니다. 동점은 같은 순위로 표시하며 먼저 세운 기록부터 다섯 자리까지 채웁니다.
+- A·D 또는 왼쪽 스틱으로 결과 메뉴를 고르고 Enter 또는 왼쪽 X로 확정합니다. 점수 비행 재도전은 곧바로 1인칭 출발 대기로 돌아갑니다. 기록은 기기별로 저장됩니다. **Settings → Clear scores → Erase leaderboard**를 선택하면 모두 지워집니다. 앱을 삭제해도 사라집니다.
+
+### 임무 조작
 
 - 메뉴에서는 제자리에서 주변을 살필 수 있습니다. 노트북은 우클릭을 놓으면 다시 메뉴를 선택할 수 있습니다. 임무를 시작한 뒤에는 마우스로 시선을 돌리고 흰 십자선으로 겨냥합니다. 첫 클릭은 Game 뷰에 포커스를 주거나 커서를 고정할 수 있습니다. Editor에서 Esc로 커서를 돌려받습니다.
 - Quest에서는 고개와 독립적으로 오른손으로 겨냥합니다. 수화기가 오른손 모델을 대신하고 귀에 가까울수록 크게 들립니다. 잠시 추적이 끊겨도 수화기 위치와 음량을 유지합니다.
@@ -60,11 +70,12 @@
 | 수화기·키트·기체·조종석 선택 | 가까이 가서 마우스로 겨냥하고 왼쪽 클릭 | 오른손 컨트롤러로 가리켜 오른쪽 트리거 |
 | 119 통화·재청취 건너뛰기 | 수화기를 든 뒤 Space 1.5초 | 수화기를 든 뒤 오른쪽 그립 1.5초 |
 | 119 통화 처음부터 다시 듣기 | 물품 선택 중 전화기 클릭 | 물품 선택 중 전화기를 가리키고 오른쪽 트리거 |
-| 임무 내 Tutorial 건너뛰기 (연습 이륙 전) | Space를 새로 1.5초 누르기 | 오른쪽 그립을 새로 1.5초 누르기 |
+| 두 모드에서 Tutorial 건너뛰기 (연습 이륙 전) | Space를 새로 1.5초 누르기 | 오른쪽 그립을 새로 1.5초 누르기 |
+| 자유비행·점수 비행에서 현재 구간 처음부터 | R 짧게 | 오른쪽 A 짧게 |
 | 연습 중 교관 설명 다시 듣기 (조작 가능 시, 연속 제동·착륙 단계 제외) | G | 오른쪽 트리거 0.7초 이상 |
 | 연습 중 복귀 무전 듣기 (세 번째 게이트 통과 후) | T | 오른쪽 트리거 짧게 |
 | 연습에서 RETRY STEP 표시 중 해당 구간 재시도 | Enter | 왼쪽 X |
-| 단독 연습 종료 / 임무 내 연습 처음부터 (추락·이탈 전) | R 짧게 | 오른쪽 A 짧게 |
+| 무적재 Tutorial 종료 / 임무 내 연습 처음부터 (추락·이탈 전) | R 짧게 | 오른쪽 A 짧게 |
 | 연습 중 추락·이탈 후 체크포인트 재시도 | R 짧게 | 오른쪽 A 짧게 |
 | 비행 이동·회전·높이 | WASD 이동, ←/→ 회전, E/Q 상승·하강 | 왼쪽 스틱 이동, 오른쪽 스틱 좌우 회전·상하 높이 |
 | 시야·시점 | 우클릭을 누른 채 마우스로 둘러보기, 1인칭 ↑/↓ 상하 시야, Z/X 시야 기울기, V 기본 시야, C 1·3인칭 전환 | 고개를 돌리거나 기울여 보기, 오른쪽 B 1·3인칭 전환 |
@@ -203,6 +214,7 @@ unity command 'test status' --project-path "$PWD"
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | `Artifacts/Builds/` 아래 출력 |
 | --- | --- | --- | --- |
+| 솔개마을 전시용 Linux PC (두 모드) | `AirBridge/Rescue Mission/Build Flight Challenge Linux demo` | `AirBridge.Editor.FlightBuild.BuildChallengeLinux` | `RescueMission/FlightChallenge/Linux/AirBridge.x86_64` |
 | 솔개마을 Linux PC | `AirBridge/Rescue Mission/Build Linux demo` | `AirBridge.Editor.FlightBuild.BuildRescueLinux` | `RescueMission/Linux/AirBridge.x86_64` |
 | 솔개마을 Quest | `AirBridge/Rescue Mission/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildRescueAndroid` | `RescueMission/Android/AirBridgeRescueMission.apk` |
 | 독립 비행 Quest | `AirBridge/Part 2/Build Quest APK` | `AirBridge.Editor.FlightBuild.BuildAndroid` | `Part2/Android/AirBridgePart2.apk` |
@@ -225,8 +237,10 @@ unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.Bui
 
 ```bash
 mkdir -p Artifacts/TestResults
-unity test . --mode PlayMode --filter 'AirBridge.Tests.MountainMissionTests;AirBridge.Tests.TrainingNavigationTests;AirBridge.Tests.SolgaePresentationTests;AirBridge.Tests.PreflightTests.WoodlandRespectsSolgaeFlightAndVillage;AirBridge.Tests.PreflightTests.LensSamplesOnceForBothEyesAndClearsAfterRain' --output Artifacts/TestResults/solgae.xml --timeout 1800 --json
+unity test . --mode PlayMode --filter 'AirBridge.Tests.Challenge;AirBridge.Tests.MountainMissionTests;AirBridge.Tests.TrainingNavigationTests;AirBridge.Tests.SolgaePresentationTests;AirBridge.Tests.PreflightTests.WoodlandRespectsSolgaeFlightAndVillage;AirBridge.Tests.PreflightTests.LensSamplesOnceForBothEyesAndClearsAfterRain' --output Artifacts/TestResults/solgae.xml --timeout 1800 --json
 ```
+
+새 게임만 검사하려면 위 필터를 `AirBridge.Tests.Challenge`로 바꿉니다. `--json` 뒤에 `-- -challengeCapture`를 추가하면 PC와 모의 Touch의 주요 장면을 `Artifacts/Diagnostics/challenge/`에 1920×1080 JPEG로 저장합니다. 모의 Touch의 녹화 구도는 기존 영상에서 추정한 값이며 양안 가독성과 착용감은 별도로 확인합니다. 테스트는 임시 기록 키를 사용합니다.
 
 ### Quest 반복 빌드
 
@@ -264,10 +278,10 @@ bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply &&
 
 ### PC 데모 실행
 
-PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래는 [기본 빌드](#자동-테스트와-빌드)를 저장소 루트에서 실행하는 예시입니다. 검증용 빌드를 따로 보관했다면 [버전별 경로](status.md#device-artifact-provenance)에서 해당 실행 파일을 선택합니다. 새로 clone한 환경에서는 먼저 Linux 빌드를 만듭니다.
+PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래는 [Flight Challenge Linux 빌드](#자동-테스트와-빌드)를 저장소 루트에서 실행하는 예시입니다. 검증용 빌드를 따로 보관했다면 [버전별 경로](status.md#device-artifact-provenance)에서 해당 실행 파일을 선택합니다. 새로 clone한 환경에서는 먼저 Linux 빌드를 만듭니다.
 
 ```bash
-./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64 -screen-fullscreen 1
+./Artifacts/Builds/RescueMission/FlightChallenge/Linux/AirBridge.x86_64 -screen-fullscreen 1
 ```
 
 전체화면을 사용할 수 없으면 `-screen-fullscreen 0 -screen-width 1920 -screen-height 1080`으로 FHD 창을 엽니다. 인계 전에는 실제 화면 모드와 시작 화면을 확인합니다. Linux에서는 `Alt+F4`로 데모를 닫을 수 있습니다.

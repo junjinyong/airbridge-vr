@@ -12,9 +12,14 @@ namespace AirBridge.Mission
         private readonly Vector3[] visible = new Vector3[81];
         private readonly LineRenderer line;
 
-        public MountainGuidancePath(Vector3[] gates, LineRenderer line)
+        public MountainGuidancePath(Vector3[] gates, LineRenderer line) : this(gates)
         {
             this.line = line;
+            BuildLine(line);
+        }
+
+        private static void BuildLine(LineRenderer line)
+        {
             // Keep the next bend legible and let the distant line recede into the valley.
             var red = line.startColor;
             var fade = new Gradient();
@@ -25,6 +30,10 @@ namespace AirBridge.Mission
             line.widthMultiplier = 1f;
             line.widthCurve = new AnimationCurve(new Keyframe(0f, .05f), new Keyframe(.12f, .18f),
                 new Keyframe(.44f, .20f), new Keyframe(1f, .12f));
+        }
+
+        internal MountainGuidancePath(Vector3[] gates)
+        {
             route = new Vector3[(gates.Length - 1) * SamplesPerLeg + 1];
             distances = new float[route.Length];
             route[0] = gates[0];
@@ -66,7 +75,9 @@ namespace AirBridge.Mission
             return station;
         }
 
-        private Vector3 PointAt(float distance)
+        internal float Length => distances[^1];
+
+        internal Vector3 PointAt(float distance)
         {
             distance = Mathf.Clamp(distance, 0f, distances[^1]);
             int i = Array.BinarySearch(distances, distance);

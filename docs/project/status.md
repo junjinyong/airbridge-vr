@@ -1,6 +1,6 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 17 December 2026.** The team played the Linux and standalone Quest 3 demos. The reported course APK matches the installed **TutorialHud** build of the full mission. The [short demo](../../README.en.md#reading-the-flight-display) shows the Quest HUD in flight. Windows playback and on-device performance measurements remain unconfirmed.
+**Solgae Village · 17 December 2026.** Flight Challenge is a post-submission addition. The team played the earlier Linux and standalone Quest 3 demos. The course APK matches the **TutorialHud** build tested before submission. The [Flight Challenge](#flight-challenge) APK has since launched on Quest 3. The [short demo](../../README.en.md#reading-the-flight-display) shows the Quest HUD in flight. Windows playback and on-device performance measurements remain unconfirmed.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
@@ -14,11 +14,26 @@
 | 2 · Flight | Complete or skip loaded training. Launch in first person by default. Follow the road, counter the gust, fly under the flock and bypass the power lines. Find the shed, land, release the blanket and relaunch. Find the waving resident on the upper road. |
 | 3 · Final receipt | After a stable landing, watch the resident collect the medicine. Review delivery count, flight time, remaining battery and both touchdown speeds. |
 
-**Training and timing.** Menu **Tutorial** flies empty and returns to the menu. **Start Mission** runs the same 21 steps with both kits after boarding. Hold Space or right grip for 1.5 s before practice liftoff to skip. Both paths use the same controls, inertia and landing logic as delivery. Training costs no mission time, charge or attempts. The 240 s clock starts on a fresh climb command, includes the first receipt and stops at the second stable landing. [Lesson and retry rules](part2-plan.md#training-flow) · [Scenario](scenarios/mountain-dispatch.md)
+**Training and timing.** **Flight Challenge** uses an empty aircraft for the Tutorial, then offers untimed Free Flight and a scored run to a single village bullseye. [Rules and transitions](part2-plan.md#flight-challenge) **Start Mission** runs the same 21 steps with both kits after boarding. Hold Space or right grip for 1.5 s before practice liftoff to skip. Both paths use the same controls, inertia and landing logic as delivery. Training costs no mission time, charge or attempts. The 240 s clock starts on a fresh climb command, includes the first receipt and stops at the second stable landing. [Lesson and retry rules](part2-plan.md#training-flow) · [Scenario](scenarios/mountain-dispatch.md)
 
 **Other scenes.** `RescuePractice` combines three dispatches, three routes and three handovers in Inje. `Part2Flight` isolates flight on the default 824 m Inje route. The observation map, input prototype and asset trial are separate [development scenes](development.md#씬과-조작).
 
 ## Validation
+
+### Flight Challenge
+
+The local Linux player under `Artifacts/Builds/RescueMission/FlightChallenge/Linux/` includes both modes. It opened at the Solgae menu in one 3072 × 1920 fullscreen window. The SHA-256 of `AirBridge_Data/Managed/AirBridge.Runtime.dll` is `56fab45eaa74669db3087264595103b84b9e0b0c9fa0f5248e152ed2eba6716d`. The submitted Quest APK and earlier videos cover the delivery version only. The new game still needs a human balance check.
+
+**Flight Challenge on Quest 3.** Unity 6000.3.24f1 built the updated gates and name entry in the isolated Android project (ARM64 IL2CPP, OptimizeSize). After clean installation, the on-device APK matched `Artifacts/Builds/RescueMission/FlightChallenge/Android/AirBridgeRescueMission.apk` (SHA-256 `aa4b208ef2870094b391d898ba324fa4e6cd2b18833d4d46679b1b5b8718caa0`). OpenXR reached `FOCUSED`. See local `Artifacts/Diagnostics/flight-challenge-quest/`.
+
+Startup logged four missing `SphereCollider` errors when [TouchControlMotion](../../Assets/_AirBridge/VR/TouchControlMotion.cs) created the finger indicators. The code immediately discards those colliders. Check the indicators, actual Touch input, gameplay and saved names after an app restart on the headset.
+
+**Gate and leaderboard update.** On Unity 6000.3.24f1 for Linux, two gate tests and ten input, scoring and regression tests passed (`Artifacts/Diagnostics/challenge-names/gate-check.xml` and `result-check.xml`). The tests check 25 m in both directions at all 16 sites, existing anonymous records, ties, name entry, deletion, saving, skipping, retry and delivery reset. PC and simulated Touch captures show a full board at 1920 × 1080. Physical pointing and headset comfort remain unverified.
+
+**Initial game on Unity 6000.3.24f1, Linux.** Before the gate and leaderboard update, 61 distinct Play Mode tests passed across targeted runs. Local evidence is in `Artifacts/Diagnostics/challenge/`. Use `lesson.xml` (empty desktop Tutorial), `missionlesson2.xml` (loaded simulated Touch Tutorial), `regression.xml` (57 cases including both delivery handoffs), `polish.xml` and then `flight-run.xml`. The last two runs wrote complete Unity XML despite their command wrappers exiting early.
+
+- Scripted keyboard and Touch inputs covered skips, lift, scoring, result choices and return to the other mode. The tests exercise a temporary local score key, reload and deletion. They use controlled poses for repeatable crossings, impacts, recovery and scoring boundaries. The desktop and simulated Touch captures exercise both HUD layouts at 1920 × 1080. The latter uses the earlier recording's optical center and focal length in a mono camera.
+- A separate controller-driven run used continuous physics at 4× simulation speed. It reached the green ring by coasting (2.80 m). The pilot test then braked before descending and finished with 94 coins, 125.6 s, 0.36 m error and no crashes for 879 points. The landing rules did not change between runs. This verifies reachability. A visitor's score distribution remains unknown.
 
 ### Shared project check
 
@@ -70,10 +85,11 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 2. Fly the empty Tutorial. Look away and return to the white marker without steering. Check the chase anchor and optional orbit. Release both axes. Accelerate to the chime and stop with right grip. Compare right-grip braking with releasing the stick. Check view comfort during both half-turns, narration timing, wrong inputs, the optional X retry and A after a crash.
 3. Fly the loaded lesson through all three gates. Look behind and tilt your head. Check that the orange pointer remains readable, disappears on finding the frame and leaves aircraft turn guidance intact. Test a reverse crossing. Tap the right trigger once for the return order. Check for a single confirmation, compare the fixed dashed circle with the ground dot while braking, release the right grip and try a low hover or a direct gentle landing with the left grip. On another run skip before liftoff. Verify the chosen starting view, preserved head tilt and a fresh climb to start the clock.
 4. Check forest transitions, rain in both eyes, hazards, search clues and both receipts. Approach each yard with left grip and partial or full right-stick descent. Check drift, abort a landing by climbing, then keep precision held through confirmation. Check that the first receipt restores the touchdown view and heading before relaunch. Ask about the wave, grip and carry. Test a failed sortie and retry with A.
-5. Measure frame times, dropped frames and peak memory at a fixed refresh rate during launch, rain, slopes and approach. Check stereo readability, comfort, tracking and casting in the demonstration room.
+5. In Flight Challenge, check both skips, both directions through the rear gate, the first-person coin trail and checkpoint recovery. On a top-five finish, check right-trigger typing, Delete, Save, Skip, and the transition to left-stick selection. Check the 16:9 crop and the headset separately.
+6. Measure frame times, dropped frames and peak memory at a fixed refresh rate during launch, rain, slopes and approach. Check stereo readability, comfort, tracking and casting in the demonstration room.
 
 ## Next work
 
-- For the [exhibition handoff](evaluation.md), match the APK above, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
+- For the [course handoff](evaluation.md), keep the submitted APK separate from any new Challenge build, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
 - Use the [headset checklist](#preflight-and-flight-checks-requiring-a-headset) for changes affecting stereo layout, tracking, comfort or performance.
 - Open scope includes free inventory selection, load-dependent energy use, battery depletion behavior and reviewed first-aid guidance. [Requirements and deferred proposals](requirements-review.md#남아-있는-일)

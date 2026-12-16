@@ -261,7 +261,7 @@ namespace AirBridge.Tests
                     Assert.That(overlayOption.text,Is.EqualTo("Off"));
                 }
                 yield return Select(3);
-                Assert.That(Label(1), Is.EqualTo("Tutorial"));
+                Assert.That(Label(1), Is.EqualTo("Flight Challenge"));
                 if (tutorial)
                 {
                     yield return Select(1);
@@ -272,6 +272,10 @@ namespace AirBridge.Tests
                     yield return Button(false);
                     yield return Recovered();
                     yield return Exercise(false);
+                    Assert.That(flight.Challenge.Phase,Is.EqualTo(ChallengePhase.FreeFlight));
+                    Assert.That(flight.AwaitingLift,Is.True);
+                    scenario.StartScenario();
+                    yield return null;
                     Assert.That(scenario.Phase, Is.EqualTo(RescuePhase.ChooseExercise));
                     Assert.That(panel.gameObject.activeInHierarchy, Is.True);
                     Assert.That(flight.RunNumber + scenario.LoadedCount + course.DeliveredCount, Is.Zero);
@@ -364,7 +368,7 @@ namespace AirBridge.Tests
                         yield return null; yield return null;
                         Assert.That(training.HoldProgress,Is.Zero);
                     }
-                    else Assert.That(training.CanSkip,Is.False);
+                    else Assert.That(training.CanSkip,Is.True);
                     Pilot(Vector2.up);
                     yield return new WaitUntil(()=>training.ReleaseRequired,System.TimeSpan.FromSeconds(10),
                         ()=>Assert.Fail("A held key bypassed the instructor."));

@@ -1,6 +1,6 @@
 # AirBridge VR
 
-[한국어](README.md) · **English** ｜ [Run the demo](#running-the-demo) · [Controls](#controls) · [Development](#development)
+[한국어](README.md) · **English** ｜ [Run the demo](#running-the-demo) · [Flight Challenge](#playing-flight-challenge) · [Controls](#controls) · [Development](#development)
 
 ## Overview
 
@@ -87,10 +87,10 @@ After landing in the first yard, release the kit and watch the resident collect 
 3. Choose **AirBridge → Rescue Mission → Open Full Demo** from the Editor menu. This opens the [`RescueMission` scene](Assets/_AirBridge/Scenes/RescueMission.unity) with the full mission.
 4. Press **Play** and click the **Game** view. You’re ready when you see the **Solgae Village** menu. Press **Play** again to stop.
 
-For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue Mission → Build Linux demo**. Once the build finishes, [run it fullscreen](docs/project/development.md#pc-데모-실행) from the repository root.
+For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue Mission → Build Flight Challenge Linux demo**. Once the build finishes, [run it fullscreen](docs/project/development.md#pc-데모-실행) from the repository root.
 
 ```bash
-./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64 -screen-fullscreen 1
+./Artifacts/Builds/RescueMission/FlightChallenge/Linux/AirBridge.x86_64 -screen-fullscreen 1
 ```
 
 ### Installing and playing on Quest 3
@@ -112,9 +112,19 @@ For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue M
 
 Choose **Start Mission** for your first run. Left-click on PC or point with the right controller and squeeze the trigger on Quest. Once you take the pilot’s seat, you get an untimed practice flight with both kits on board. To skip it, hold `Space` on PC or the right grip on Quest for 1.5 seconds before the practice takeoff.
 
-To practice flying without taking a call, choose **Tutorial** from the menu. You’ll fly the same lesson with an empty drone and return to the menu after landing.
-
 **You have four minutes for the delivery flight.** The clock starts when you take off after training and stops once you land safely in the second yard. It keeps running while the first resident collects the package.
+
+### Playing Flight Challenge
+
+We added **Flight Challenge** for visitors after submitting the course project. The videos above and the submitted APK predate it. Build the current source to choose between **Start Mission** and **Flight Challenge** on the same menu.
+
+1. **Tutorial** teaches the controls with an empty drone. Hold `Space` or the right grip for 1.5 seconds before takeoff to skip it.
+2. **Free Flight** lets you explore at your own pace. Fly through the orange gates around the pad and behind the operations center from either side. Each gate reappears in a new location. Land back on the launch pad or hold `Enter` or left `X` for 1.5 seconds to advance.
+3. **Score Challenge** starts in first person. Hold `E` or push the right stick up through GO to take off. Collect coins on the mountain pass and land on the village bullseye. Your score combines coins, time and landing accuracy. After a crash, release the controls to resume at the last checkpoint with a 50-point penalty.
+
+If your score makes the local top five, you can enter up to eight letters (A–Z) or digits. On PC, type your name and press `Enter`. On Quest, use the right trigger to select keys and **Save** on the virtual keyboard. Skip to keep the name `PILOT`.
+
+On the results screen, use `A` and `D` or the left stick to choose another attempt, free flight or the main menu. Confirm with `Enter` or left `X`. [Scoring and local records](docs/project/development.md#flight-challenge)
 
 ## Controls
 

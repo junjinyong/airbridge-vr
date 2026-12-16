@@ -11,11 +11,12 @@ namespace AirBridge.UI
         private readonly RescueScenario scenario;
         private readonly RectTransform panel;
         private readonly Text title, subtitle, shortcut;
-        private readonly RectTransform[] rows = new RectTransform[6];
-        private readonly Text[] labels = new Text[6], values = new Text[6];
+        private readonly RectTransform[] rows = new RectTransform[7];
+        private readonly Text[] labels = new Text[7], values = new Text[7];
         private static readonly Color Navy = new Color32(10, 28, 40, 253);
         private static readonly Color Slate = new Color32(36, 62, 76, 250);
         private bool settings;
+        private bool confirmClear;
         internal bool EditingSettings => settings && panel.gameObject.activeSelf;
         private int hover = -1;
 
@@ -65,7 +66,7 @@ namespace AirBridge.UI
         {
             panel.SetPositionAndRotation(eye + heading * new Vector3(0,-.70f,2.06f), heading);
             panel.gameObject.SetActive(true);
-            settings = false;
+            confirmClear = settings = false;
             Refresh(quest);
         }
 
@@ -76,31 +77,45 @@ namespace AirBridge.UI
             var options = scenario.Options;
             shortcut.text = quest ? "POINT + R TRIGGER" : "HOLD RMB → LOOK";
             title.text = settings ? "Flight settings" : "Solgae Village";
-            subtitle.text = settings ? "Select a setting to change it for the tutorial and mission." :
-                "Emergency delivery    |    2 stops    |    4 min";
+            subtitle.text = settings ? "Settings apply to this session." :
+                "Tutorial   →   Free Flight   →   Score Challenge";
+            rows[2].gameObject.SetActive(true);
             rows[3].gameObject.SetActive(settings);
             rows[4].gameObject.SetActive(settings);
             rows[5].gameObject.SetActive(settings && quest);
+            rows[6].gameObject.SetActive(settings);
             shortcut.gameObject.SetActive(!settings);
             if (settings)
             {
                 Option(0,30,quest ? 93 : 110,430,"Turn sensitivity",options.GentleTurn ? "Gentle" : "Standard");
                 Option(1,30,quest ? 161 : 201,430,"Starting view",options.ChaseView ? "Third person" : "First person");
                 if (quest) Option(5,30,229,430,"Ground turning",options.SnapTurn ? "Snap 30°" : "Smooth");
-                Option(2,474,110,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
+                Option(2,474,93,276,"Captions",options.LargeCaptions ? "Large" : "Standard");
                 Option(3,610,20,140,"Back","‹");
-                Option(4,474,201,276,"Input overlay",options.Overlay switch
+                Option(4,474,161,276,"Input overlay",options.Overlay switch
                 {
                     InputOverlayMode.Off => "Off",
                     InputOverlayMode.Auto => "Auto",
                     InputOverlayMode.Always => "Always",
                     _ => "Training only"
                 });
+                Option(6,474,229,276,"Clear scores","›");
+                if (confirmClear)
+                {
+                    title.text = "Clear all local scores?";
+                    subtitle.text = "This removes the ranking from this device.";
+                    foreach (var row in rows) row.gameObject.SetActive(false);
+                    rows[0].gameObject.SetActive(true);
+                    rows[1].gameObject.SetActive(true);
+                    // The original clear button lies over Cancel, so a double click keeps records.
+                    Option(0,30,201,720,"Keep scores","‹");
+                    Option(1,30,110,720,"Erase leaderboard","Confirm");
+                }
             }
             else
             {
                 Option(0,30,110,720,"Start Mission",quest ? "X" : "ENTER");
-                Option(1,30,201,353,"Tutorial","Untimed");
+                Option(1,30,201,353,"Flight Challenge","");
                 Option(2,397,201,353,"Settings","›");
             }
             Highlight(-1);
@@ -108,7 +123,7 @@ namespace AirBridge.UI
 
         private void Option(int i,float x,float y,float width,string label,string value)
         {
-            float h = i == 3 || (settings && rows[5].gameObject.activeSelf && x == 30) ? 58 : 77;
+            float h = settings && !confirmClear && (i == 3 || x == 474 || rows[5].gameObject.activeSelf) ? 58 : 77;
             rows[i].sizeDelta = new Vector2(width,h);
             rows[i].anchoredPosition = new Vector2(x,-y);
             labels[i].text = label;
@@ -117,13 +132,14 @@ namespace AirBridge.UI
             values[i].rectTransform.anchoredPosition = new Vector2(width-179,0);
             labels[i].rectTransform.sizeDelta = new Vector2(width-40,h);
             values[i].rectTransform.sizeDelta = new Vector2(156,h);
+            if (i == 6) labels[i].fontSize = 21;
             if (i == 4)
             {
                 labels[i].fontSize = values[i].fontSize = 20;
                 labels[i].alignment = values[i].alignment = TextAnchor.MiddleLeft;
                 labels[i].rectTransform.sizeDelta = values[i].rectTransform.sizeDelta = new Vector2(width-40,32);
-                labels[i].rectTransform.anchoredPosition = new Vector2(23,-6);
-                values[i].rectTransform.anchoredPosition = new Vector2(23,-38);
+                labels[i].rectTransform.anchoredPosition = new Vector2(23,0);
+                values[i].rectTransform.anchoredPosition = new Vector2(23,-25);
             }
         }
 
@@ -152,7 +168,12 @@ namespace AirBridge.UI
                     if (rows[i].gameObject.activeSelf && rows[i].rect.Contains(rows[i].InverseTransformPoint(point)))
                     { hit=i; break; }
             }
-            if (hit != hover) Highlight(hit);
+            if (hit != hover)
+            {
+                Highlight(hit);
+                if (!settings) subtitle.text = hit == 0 ? "Emergency delivery    |    2 stops    |    4 min" :
+                    "Tutorial   →   Free Flight   →   Score Challenge";
+            }
             return inside;
         }
 
@@ -164,7 +185,12 @@ namespace AirBridge.UI
                 return;
             }
             if (hover < 0) return;
-            if (!settings)
+            if (confirmClear)
+            {
+                if (hover==1) scenario.Leaderboard.Clear();
+                confirmClear=false;
+            }
+            else if (!settings)
             {
                 if (hover==0) { scenario.BeginExercise(); return; }
                 if (hover==1) { scenario.BeginTutorial(); return; }
@@ -181,6 +207,7 @@ namespace AirBridge.UI
                     case 3: settings=false; break;
                     case 4: options.CycleOverlay(quest); break;
                     case 5: options.SnapTurn = !options.SnapTurn; break;
+                    case 6: confirmClear=true; break;
                 }
             }
             Refresh(quest);

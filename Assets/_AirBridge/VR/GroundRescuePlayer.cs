@@ -428,6 +428,12 @@ namespace AirBridge.VR
 
         private bool UpdateMissionReset()
         {
+            // R is a valid character while the pilot is typing a leaderboard name.
+            if (!presentation.IsQuest && scenario.mountain.flight.Challenge?.EnteringName==true)
+            {
+                resetPressedAt=-1f;
+                return false;
+            }
             var phase = scenario.Phase;
             if (replay.WasPressedThisFrame() && phase != RescuePhase.ChooseExercise)
             {
