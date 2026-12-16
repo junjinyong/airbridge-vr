@@ -1,6 +1,6 @@
 # Current architecture
 
-Implemented ownership for the integrated rescue prototype, standalone flight and development samples. Use [status](status.md) for evidence, [decisions](decisions.md) for rationale and [development](development.md) for commands/controls.
+This guide maps the saved scenes to their runtime code, authoring tools and tests. See [status](status.md) for verified behavior, [decisions](decisions.md) for design choices and [development](development.md) for commands and controls.
 
 ## Project definition and boundaries
 
@@ -12,12 +12,14 @@ Owned content is under `Assets/_AirBridge/`. `Assets/XR/` is package-generated s
 
 ## Runtime files
 
-Paths are relative to `Assets/_AirBridge/`.
+Paths start at [`Assets/_AirBridge/`](../../Assets/_AirBridge/). Files listed together share the first file's directory unless another path is shown.
+
+For a Solgae bug, first identify the [operator phase and aircraft state](#mountain-exhibition). On foot, trace `GroundRescuePlayer` → `RescueScenario`. In flight, trace `FlightInput` → `QuadcopterPid` for motion and `FlightMission` → `MountainCourse` for landing and delivery rules. Check the state before changing a cue in `MountainHud`. The selectable Inje exercises use `FlightHud` and their own scenario data.
 
 | File/directory | Responsibility |
 | --- | --- |
 | `AirBridge.Runtime.asmdef` | Input System, uGUI, XR Core Utils and URP runtime APIs. |
-| `Drone/QuadcopterPid.cs` | Fixed-step physical aircraft control and resettable commands |
+| `Drone/QuadcopterPid.cs`, `Drone/RotorAudio.cs` | Fixed-step aircraft control, payload response and resettable commands. Rotor thrust and climb input drive the motor sound. |
 | `Drone/ThirdParty/UnityDroneControl/` | Original source and licence/provenance notice |
 | `Mission/FlightMission.cs` | Physical state, launch interlock, landing clearance, contact, deadline, parking and retry |
 | `Mission/PilotTraining.cs`, `TutorialFlight.cs`, `TrainingManeuvers.cs`, `PilotTrainingRecovery.cs`, `TrainingMarkers.cs`, `PilotInstructor.cs`, `Resources/PilotTraining/` | Shared fullscreen lesson, recorded guidance and exercise radio. [Dialogue authoring](scenarios/mountain-dispatch.md#구현과-교체) |
@@ -33,14 +35,14 @@ Paths are relative to `Assets/_AirBridge/`.
 | `Environment/Mountain/WoodlandSites.cs`, `SolgaeWoodland.cs`, `Editor/SolgaeCanopyBake.cs` | The site sampler fits trees and undergrowth to the relief and keeps flight space clear. The renderer groups them by patch and distance. The Editor bakes the shared vegetation and rock atlas. [Placement and cost](geodata.md#solgae-background-woodland) |
 | `UI/MountainHud.cs`, `MountainChart.cs`, `MountainHazardFrame.cs`, `CameraRain.cs` | Objective and telemetry, outlined subtitles, terrain chart, projected hazard frames, lens rain and the desktop ground-interaction crosshair |
 | `UI/PilotStationLink.cs`, `PilotTrainingPanel.cs`, `TrainingGateCue.cs` | Live mono station preview, fullscreen Tutorial cues and handoff fade. The training arrow follows the camera on a desktop rectangle or a tracked HUD ellipse. Turn hints use aircraft yaw. Release video on leaving the station. |
-| `UI/PilotInputOverlay.cs` | Draws live inputs and training cues without recording them. `RescueScenario` owns the mode. `MountainHud` updates the hand models first so Training only and Auto defer to the hand cue on the same frame, even without tracking. |
+| `UI/PilotInputOverlay.cs` | Draws live inputs and training cues without recording them. `RescueScenario.Options` holds the [display mode](part2-plan.md#training-flow) for the session. |
 | `UI/PilotControlHints.cs` | Transmitter and Touch model switching, button rings, offscreen input glyph and reset hold meter |
 | `UI/PilotFlightInstruments.cs` | Heading, airframe pitch and roll, velocity-based ground track and nose cue. Both cameras project the heading-centered ladder along constant-elevation world rays. The chase zero row can extend above the normal tick area to account for the downward orbit angle. |
 | `UI/SkipPrompt.cs` | White progress ring and `SKIP`. The ground player owns the phone hold and `PilotTraining` owns the pad hold. Cancellation takes effect before the cue fades. |
 | `UI/PilotPanel.cs` | Custom panel mesh and shared HUD layout helpers |
 | `UI/PilotTransmitter.cs`, `PilotRadioFace.cs`, `PilotRadio.png` | Flight input drives the two drawn gimbals, camera key and independently moving precision and brake levers. They share desktop and stereo HUD placement. |
 | `VR/FlightInput.cs` | Keyboard/Touch commands to the same controller and mission. Mouse and key inputs provide independent desktop camera rotation. |
-| `VR/FlightCamera.cs` | Shared Solgae first/chase mounts with independent desktop look or tracked Quest head pose |
+| `VR/FlightCamera.cs` | First-person and chase views for Solgae and Inje, with independent desktop look or tracked Quest head pose |
 | `VR/FlightQuestPresentation.cs` | Platform camera/audio and HUD selection; follower remains active |
 | `VR/GroundRescuePlayer.cs` | PC and Quest first-person movement, camera handoff and nearby raycast interactions |
 | `VR/RescuePickupOutline.cs`, `VR/Resources/RescuePickupOutline.shader` | Depth-tested, cached silhouettes for the current choices and the one aimed target |
@@ -66,23 +68,32 @@ The authored scene contains the operations interior, terrain and collision meshe
 
 On foot, the right aim pose selects nearby interactables. The right controller is hidden while the receiver is held. `GroundRescuePlayer` measures the distance to the nearer ear and `RescueScenario` applies the volume curve to the dispatch clip. Completing a fresh 1.5 s hold during the Solgae call cancels the audio sequence and uses the normal transition to supply selection. Replaying the call preserves cargo. The console and replay align the current tracked eye once, then preserve physical head motion.
 
-`PilotControlHints` reads the mission phase, first-delivery departure state and reset input each frame. It switches the transmitter and Touch pair in the same frame. Active piloting shows the transmitter. Flight prompts show the pair and highlight the required control. If either grip pose is unavailable, the pair yields to the HUD glyph. Input bindings stay active regardless of model visibility. The loaded kit renderer is hidden in the first-person view and returns in chase and receipt.
+During `LateUpdate`, `PilotControlHints` (order 10) selects the transmitter or the Quest hand cue. `MountainHud` (order 20) then passes `TrackedRescueControllers.UsesHandModels` to `PilotInputOverlay.Paint`. This flag reflects the interaction phase even when tracking drops out. Using the visible meshes instead would make the diagram flicker in Training only and Auto.
+
+Both grip poses must be valid to show the flight pair. During delivery an unavailable or offscreen button gets a HUD symbol. The Tutorial uses its own coaching panel. Input bindings stay active regardless of model visibility. First-person flight hides cargo attached to the aircraft. Chase and receipt views show it.
 
 `MountainCourse.AdvisoryKind` controls the weather cue independently of its label. `CameraRain` updates up to 22 lens drops once per frame using a private random stream. Both eyes read the same geometry across the full lens. Instruments draw over the drops, including the attitude ladder. Storm intensity controls the dry interval, scale, opacity and chance of larger streaking drops.
 
 In Solgae, `RescuePhase.Flying` covers training, launch readiness and the timed sortie. `FlightMission.Training` is absent in Inje. During [training](part2-plan.md#training-flow), `MountainCourse` samples input and physical response while suspending navigation, weather, telemetry and deliveries. The instructor observes normal pilot commands. Wrong inputs affect the same PID as in delivery. Only narration temporarily takes over from the pilot to damp velocity. Stalled drills offer a local reset through the station shutter. Recovery clears velocity, PID state, contacts, camera offsets and current effort while retaining completed prerequisites and payload.
 
-The shared lesson in `TutorialFlight.cs` requires neutral controls after speech and checks crossings of three launch-relative gates. `TrainingManeuvers.cs` evaluates the view, acceleration, braking, alignment and hover. Its `Recommended` action lets the input diagram, transmitter and coach follow the current approach even when the pilot starts descending early. `TrainingMarkers` draws the ground projection and a dashed stopping estimate using one cached mesh.
+`PilotTraining` spans four partial class files. The `Lesson` array in `TutorialFlight.cs` defines the order of all 21 steps. The `PadDrill` enum retains retired values and supplies bit positions for completed steps. `PilotTraining.cs` owns step transitions and the skip hold. `PilotTrainingRecovery.cs` tracks stalled progress and checkpoint recovery. `TrainingManeuvers.cs` evaluates motion and supplies `Recommended` to the diagram, transmitter and coach. Its stopping estimate uses speed, tilt, angular velocity and payload. `TrainingMarkers` draws the ground dot and dashed estimate with one cached mesh.
 
-`PilotTraining` in `TrainingManeuvers.cs` estimates the stop from speed, tilt, angular velocity and payload. Braking latches a world position until the pilot releases the brake or settles. `TrainingMarkers` projects that point onto the ground. The prediction never moves the aircraft or authorizes a landing.
-
-`PilotTraining.Change` enables landing from `TurnHome` through `Return` and the descent steps. A safe early landing on the launch pad completes training under the [same touchdown rules](part2-plan.md#acceptance-checks) as both delivery yards. `InMission` routes completion to `PrepareSortie` with cargo. Standalone practice returns through `StartScenario`.
+`PilotTraining.EnterStep` enables landing from `TurnHome` through the descent steps. A safe early landing on the launch pad completes training under the [same stability and impact rules](part2-plan.md#acceptance-checks) as both delivery yards. `RescueScenario.FinishTraining` checks `InMission` and calls `PrepareSortie` with cargo or `StartScenario` to return to the menu.
 
 `OperationsGuide` switches the authored phone and shelf fixtures using the dispatch or selection phase. `PilotStationLink` shows cargo-ready status and the live feed when both kits are loaded. A change of phase rebuilds the eligible orange silhouettes once. Aiming changes the previous and next target through property blocks and drives the purpose card in `MountainHud`. During loading, a hit on the aircraft highlights only `FlightCamera.visual`, excluding cargo already on board. `Order.json` owns candidate purposes and the first-choice correction, while `RescueScenario` enforces custody and the ordered load.
 
 The station uses a 512 × 288 mono preview. Entering the Tutorial releases its texture and transfers the pilot to the full aircraft view. Completion or skip restores both kits, original yard, view preference, full charge and a stationary aircraft. `AwaitingLift` requires neutral after the fade and a new climb before starting physics, the attempt counter and the clock. `MountainHud` and `PilotTransmitter` cue lift and first-yard precision descent. In-flight braking remains optional.
 
-Village entry latches visual search until retry or replay. `FlightMission` validates contact and parks the aircraft at the first yard while retaining the sortie clock. `MountainCourse` places the blanket kit on the shed side of the aircraft and runs the pickup. `RescueScenario` restores flight controls after the resident starts walking away. The camera returns directly to the aircraft before the next takeoff prompt. The resident continues through the doorway. Both residents share the walking and reach solver. `ResidentHand` derives the palm from the knuckles, shares twist with the forearm and closes the fingers over the case seam. Attach in world pose for a continuous lift. The final resident returns to the house. Retry restores both kits and the first stop. Full replay resets dispatch, cargo, ground view, flight and sortie.
+Village entry latches visual search until retry or replay. During delivery, use `RescueScenario.Phase` for the operator's view and `FlightMission.State` for the aircraft and clock.
+
+| Handoff | Operator phase | Aircraft and timing |
+| --- | --- | --- |
+| First stable landing | `Flying` | `ParkedForDelivery` stops the motors. The clock keeps running. |
+| Blanket release | `WitnessFirstCollection` | Still parked. `MountainCourse.BeginFirstRelease` removes the blanket mass before the resident picks it up. A timeout can still fail the attempt. |
+| First resident walks away | `Flying` | `ContinueSortie` selects the second yard and sets `Flying` with `AwaitingDeparture`. The camera returns immediately. Climb restarts the motors without resetting elapsed time. |
+| Final stable landing | `WitnessCollection` | `Succeeded` freezes time and charge. The second pickup removes the medicine mass. The resident reaches the doorway before `ConfirmCollection` sets `Complete`. |
+
+Both residents share the walking and reach solver. `ResidentHand` derives the palm from the knuckles, shares twist with the forearm and closes the fingers over the case seam. Preserve world pose when attaching the case for a continuous lift.
 
 `MountainRadio` plays prebuilt dialogue from the exhibition order and stores one answered clue per stage. The radio and keyboard actions enter the same state machine. `MountainTelemetry` samples simulated sky and station visibility at 2 Hz and supplies the chart with either a sampled fix, an estimate or an unavailable state. Neither component requires a service or head tracking in the desktop path.
 
@@ -98,11 +109,13 @@ The controller adapts upstream `Kontrola3.cs` revision `8f9eb2d057da013aa736a13d
 
 The flight rig defaults to a 1 kg dry mass, 8 m/s horizontal reference, 3 m/s climb, 45°/s yaw, 25° target tilt and 12 N per-rotor cap. Precision scales commands to 20%, with top speed governed by the quadratic velocity feedback. Neutral commands retain normal coasting. Holding the brake commands up to 23° of tilt against horizontal velocity at 12° per m/s, raises the attitude gain and compensates vertical thrust while banked. The shared rotor model still determines motion.
 
-`MountainCourse` adds 0.36 kg for the blanket kit and 0.14 kg for the medicine kit and removes each mass when the kit leaves the aircraft. The centered-load approximation updates hull inertia and collective hover bias. With cargo aboard, accelerating tilt and increasing climb build with time constants of 0.8 and 0.45 s per loaded kg. Payload smoothing applies to acceleration, leaving the steady speed targets and braking gains unchanged across loads. Battery telemetry still uses elapsed time and positive climb independently of the kit masses.
+`MountainCourse` adds 0.36 kg for the blanket kit and 0.14 kg for the medicine kit and removes each mass when the kit leaves the aircraft. The centered-load approximation updates hull inertia and collective hover bias. With cargo aboard, accelerating tilt and increasing climb build with time constants of 0.8 and 0.45 s per loaded kg. Payload smoothing applies to acceleration, leaving the steady speed targets and braking gains unchanged across loads.
 
-`FlightMission` enables physical flight on Start and resets body, controller, pose, timer, contact and outcome without leaving Play. Precision scaling stays constant through contact. The PID clears the climb integral on supporting contact. At a neutral stop it releases [stored braking error](part2-plan.md#training-flow) independently on each horizontal axis. Crossing the speed or tilt threshold or losing the assigned surface restarts the hold. The motors stay on until stable landing is confirmed.
+`MountainTelemetry.Sample` subtracts 0.265 percentage points of charge per timed second and 0.1 percentage points per metre climbed. Descent gives no credit. This calculation runs on every elapsed-time update, independently of payload and the slower GPS sampling interval. [Planned energy model](part2-plan.md#data-boundary-for-later-integration)
 
-The Inje limits and the distinct Solgae limits are listed in the [Part 2 plan](part2-plan.md#acceptance-checks). Intermediate soft landings keep the timer running. The standalone entry allows more practice after stable delivery. Selectable practice transfers camera and input to the ground operator. `RotorAudio` uses commanded thrust and climb. `FlightCamera` preserves the aircraft shadow in first person. An upward ground contact inside the landing mat counts as support for impact classification.
+`FlightMission.BeginFlight` enables physics. `ResetAt` resets body, controller, pose, timer, contact and outcome without leaving Play. Precision scaling stays constant through contact. The PID clears the climb integral on supporting contact when no climb is commanded. At a neutral stop it releases [stored braking error](part2-plan.md#training-flow) independently on each horizontal axis. Crossing the speed or tilt threshold or losing the assigned surface restarts the hold. The motors stay on until stable landing is confirmed.
+
+The [landing limits](part2-plan.md#acceptance-checks) come from the saved scenes and active course. An upward terrain contact within the landing mat can supply the impact speed. Only contact with the assigned surface sets `DestinationContact` for the stability hold. Intermediate soft landings keep the timer running. The standalone entry allows more practice after stable delivery. Selectable practice transfers camera and input to the ground operator. `FlightCamera` preserves the aircraft shadow in first person.
 
 Site assets follow the [grounding rule](geodata.md#flight-site-grounding): grouped hospital/destination authoring, shallow footprint footings only where needed and slope-following landing mats; no default site-wide raised box. This is baked Editor content, not a new runtime dependency.
 
@@ -153,10 +166,11 @@ The geographic runtime keeps a small heightfield and sixteen coarse backgrounds 
 | `MountainOperatorSetup.cs`, `MountainReceivingYard.cs` | Scoped refreshes for both delivery stops, shelf stock, signage, controller models, village art and weather. [Authoring menu](geodata.md#solgae-mountain-exhibition-course) |
 | `FlightBuild.cs` | Open and build the fixed exhibition or the independent Inje flight. `RescuePractice` is opened directly in the Editor. |
 | `FlightSitePlacement.cs` | Explicit terrain fitting, grouped site relocation, bounded footprint footings and synchronized pad/launch/arrival placement |
+| `RuralFlightSetup.cs` | Authors the Inje flight art and two corridor tiles. The Solgae pasture also uses its fence helper. |
 | `MapCameraSetup.cs` | Explicit saved-map view migration and visual prefab |
 | `GeographicMeshBuilder.cs` | Terrain, draped ribbons and building meshes |
 
-Saved scenes/GUIDs are authoritative. The exhibition APK contains `RescueMission` alone. Its dedicated relief and village need no additive OSM tiles. `RescuePractice` is an independent Editor entry. The standalone flight and map builds each include their own root plus all tiles. The primitive build includes `WorkflowDemo`. The Quest APKs share one app identity and replace each other. Menus and paths are in [development](development.md#자동-테스트와-빌드).
+The project scene list starts with `WorkflowDemo`. [FlightBuild.cs](../../Assets/_AirBridge/Editor/FlightBuild.cs) passes explicit scene lists to Unity. Both exhibition builds (Linux and Android) include only `RescueMission`. `RescuePractice` is a separate Editor entry. Standalone Inje flight and map builds each include their own root plus all sixteen tiles. The Quest APKs share one app identity and replace each other. [Build menus and paths](development.md#자동-테스트와-빌드)
 
 ## Data and portable tools
 
@@ -166,24 +180,13 @@ Saved scenes/GUIDs are authoritative. The exhibition APK contains `RescueMission
 - `tools/flight/BuildPart2Flight.cs`, `CorrectPatientPose.cs`, `ConfigurePart2Quest.cs`, `AuthorRescueMission.cs`, `AuthorRescueExercise.cs`: guarded initial authoring and explicit saved-scene migrations. Use the saved scenes for routine runs.
 - `tools/flight/ProbeDronePhysics.cs`, `VerifyPart2Route.cs`: isolated physics and test-only route pilot; no runtime autopilot dependency.
 - `tools/assets/BuildAssetReview.cs`, `glb_to_obj.py`, `ApplyAssetReviewFeedback.cs`: explicit review authoring/conversion/follow-up; [asset review](asset-review.md) owns usage/source details.
-- `tools/workflow/profile_feedback.py`: local timing/session summaries, independent of runtime.
+- `tools/workflow/` contains the [timing and Linux resource profilers](workflow-profiling.md) and [Quest sync script](development.md#quest-반복-빌드). The script mirrors `Assets`, `Packages` and `ProjectSettings` into an idle Android copy and preserves its own cache.
 - `tools/mountain/` contains offline bakes for Solgae relief and chart, signage, controller geometry and pasture cattle. The controller converter imports `read_model` from `tools/rural/render_touch_guide.py`. `bake_dispatch_audio.py` generates the two-voice dialogue from the exhibition order. `tools/rural/build_farm_meshes.py` produces Inje course art. [Solgae art](geodata.md#solgae-mountain-exhibition-course) · [Voice authoring](scenarios/mountain-dispatch.md#구현과-교체)
 
 The Inje converter produces JSON for the Editor to bake into additive tiles. Solgae reuses part of the elevation input in its own single-scene bake. Both run offline. [Data guide](../../data/README.md) · [Notices](../../data/NOTICE.md)
 
 ## Tests and local output
 
-[Play Mode tests](../../Assets/_AirBridge/Tests/PlayMode) use a separate assembly. See [how to run them](development.md#자동-테스트와-빌드) and [what was verified](status.md#validation).
-
-| Test class | Scope |
-| --- | --- |
-| SolgaePresentationTests | Eye-pivot turns, HUD layout and both residents’ palm frames |
-| PreflightTests | Menu, settings, overlay routing, Tutorial with and without cargo, clock, reset, dispatch replay, chase orbit, rain and woodland |
-| TrainingNavigationTests | Gate crossings, view cues, radio confirmation, stopping estimate, drift and early landing |
-| MountainMissionTests | Solgae dispatch, payload, controls, hazards, both receipts, results and retry on desktop and simulated Touch |
-| RescueMissionTests | Selectable practice with simulated desktop interaction and flight commands |
-| FlightMissionTests, FlightQuestTests | Independent flight, contact, failure, retry and simulated XR |
-| WorkflowDemoInputTests, MapStreamingTests | Input sample and geography streaming |
-
+[Play Mode tests](../../Assets/_AirBridge/Tests/PlayMode) use a separate assembly. For `RescueMission`, start with `MountainMissionTests`, `SolgaePresentationTests`, `TrainingNavigationTests` and `PreflightTests`. The similarly named `RescueMissionTests` cover `RescuePractice` in Inje. `FlightMissionTests` and `FlightQuestTests` exercise independent flight. `WorkflowDemoInputTests` and `MapStreamingTests` cover the samples. [Filters and commands](development.md#자동-테스트와-빌드) · [Results by build](status.md#validation)
 
 `Artifacts/` contains ignored logs, captures, test output, APKs, provenance and timings. Runtime scenes depend on shared assets and settings. [Shared and local files](development.md#git에-공유하는-것과-각자의-환경)

@@ -1,12 +1,12 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 15 December 2026.** The team played the Linux build and the SpacingHud APK. TutorialHud launched on Quest 3 and reached OpenXR `FOCUSED`. Check readability while wearing the headset and verify both controls in a saved 16:9 clip. Windows playback and the course submission remain unconfirmed.
+**Solgae Village · 17 December 2026.** The team played the Linux and standalone Quest 3 demos. The reported course APK matches the installed **TutorialHud** build of the full mission. The [short demo](../../README.en.md#reading-the-flight-display) shows the Quest HUD in flight. Windows playback and on-device performance measurements remain unconfirmed.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
 ## Current milestone
 
-**Open `RescueMission` for the Solgae Village exhibition.** The fixed scenario trains a 119 drone operator to select cargo, navigate a mountain pass and confirm two deliveries. See the [feature checklist](requirements-review.md#솔개마을-후속-작업) for implementation coverage. The wider proposal still has [open work](#next-work).
+**Open `RescueMission` for the exhibition.** The fixed scenario trains a 119 drone operator to select cargo, navigate a mountain pass and confirm two deliveries. Use the [feature checklist](requirements-review.md#솔개마을-후속-작업) to locate source and tests, the [runtime map](architecture.md#mountain-exhibition) to trace state changes and the [flight plan](part2-plan.md#acceptance-checks) to check expected behavior.
 
 | Mission stage | What the operator can do |
 | --- | --- |
@@ -22,19 +22,19 @@
 
 ### Shared project check
 
-**TutorialHud.** In an isolated Unity 6000.3.24f1 Linux Editor, 26 project tests and four local checks passed across targeted runs. See `Artifacts/Diagnostics/quest-hud-layout/`. The first checks exposed a floating-point tolerance issue and a subsequent font-size check caught a cropped word. Use the last result per case in `quick.xml`, `bounds.xml`, `lessons.xml`, `finalhud.xml`, `caption.xml` and `widecaption.xml`, in that order.
+**TutorialHud.** In an isolated Unity 6000.3.24f1 Linux Editor, 26 project tests and four local checks passed across targeted runs. For a new checkout, use the [shared Play Mode checks](development.md#솔개마을-pr-검증). The local evidence under `Artifacts/Diagnostics/quest-hud-layout/` uses the last result per case in `quick.xml`, `bounds.xml`, `lessons.xml`, `finalhud.xml`, `caption.xml` and `widecaption.xml`, in that order.
 
 - The desktop standalone lesson ran with Off and the simulated Touch loaded lesson with Always. Both completed all 21 steps in real time (276 and 305 seconds). Other tests cover defaults, skip, retries, untracked hands and the switch to mission flight.
 - The final panel adjustment changed only Quest text layout. The affected checks and Quest renders were repeated. Both caption sizes fit across 21 steps. The left panel sits 42 canvas units lower with an 8-unit gap above the instruments. Simulated 1920 × 1080 framing leaves more than 20 px below both controls.
 
-**Earlier baseline.** A clean import of FramingHud's shared inputs passed [34 selected tests](development.md#솔개마을-pr-검증), including both deliveries, rain and woodland. See `solgae-framing-review/clean-pr.xml`. The [standard build menu](development.md#자동-테스트와-빌드) runs independently of the local Editor helper used to select OptimizeSize.
+**Earlier baseline.** A clean import of FramingHud's shared inputs passed 34 selected tests, including both deliveries, rain and woodland. See `solgae-framing-review/clean-pr.xml`. The [current PR filter](development.md#솔개마을-pr-검증) also covers the newer HUD checks.
 
 ### Tutorial navigation and stopping checks
 
 Use the [Play Mode tests](development.md#자동-테스트와-빌드) to reproduce the checks. Evidence paths below refer to local `Artifacts/Diagnostics/` output. Simulated Touch tests exercise routing and mission state. Only a headset run can establish stereo readability, tracking and comfort.
 
 - **Training.** Run the [21-step lesson](../../Assets/_AirBridge/Tests/PlayMode/PreflightTests.cs) in real time. Earlier runs covered all four combinations of input and load. The empty simulated Touch run in `solgae-auto-hud/` also completed with active braking. Nominal gate approaches cleared tree crowns by at least 12.48 m in `tutorial-navigation/`. Detours can leave that corridor.
-- **HUD and controls.** The wearer found the corner text hard to read on SpacingHud. Across 239 flight frames of the supplied 1080p recording, the minimum bottom margins were 78 px under the input diagram and 94 px under the transmitter. Lowering both another 2.5° for FramingHud left about 25 px and 42 px in a **simulated** crop. See `solgae-hud-framing/` for the framing checks and `solgae-quest-spacing/` for grip and layout comparisons.
+- **HUD and controls.** At [1:47 in the submitted 1920 × 1080 recording](../images/solgae-hud.jpg), the heading tape, Touch diagram and transmitter all fit. This single delivery frame cannot establish comfort, stereo readability or margins throughout training. The earlier 239-frame measurement in `solgae-hud-framing/` used SpacingHud, before both controls moved down another 2.5°.
 - **Receipts.** Earlier mono renders in `solgae-clarity/` covered both yards, landings near the edge, different approach headings, the wave and carry, and low hands partly hidden by soil. Check the ground boundary in both eyes.
 
 **Active brake.** At about 5 m/s in straight, still-air Editor runs, the aircraft stopped in 4.9–5.1 m under braking versus 10.7 m on release (zero or two kits, `Diagnostics/solgae-brake/curve.log`). The updated marker uses the same physics. In `Artifacts/Diagnostics/solgae-auto-hud/`, `brake-sample.log` and `score.py` compare horizontal displacement after 200 simulation steps for 0, 0.36 and 0.50 kg payloads, including turns. Fit on 450 stops, the new estimate reduced mean horizontal error on 150 held-out stops from 0.252 m to 0.125 m and the 95th percentile from 0.613 m to 0.283 m. These simulated samples do not bound errors in play. Landing checks use actual motion.
@@ -50,14 +50,15 @@ Paired Editor renders at 1152 × 648 averaged 13.97 and 13.57 ms across view med
 A clone includes the project inputs. [Build locally](development.md#자동-테스트와-빌드) or request a particular artifact from the team. A fresh build can have a different hash. Compare the installed APK with the chosen file since every demo shares an app ID.
 
 - **Linux.** The team tested `Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64` fullscreen at 3072 × 1920 with the stopping estimate. Runtime DLL SHA-256 `4649d0ed73d32a6aacff3aa5e96f5008320ff3f871e86790370d141e38442446`. See `solgae-auto-hud/`. The Quest layout changed afterward.
-- **Quest 3.** The table identifies local ARM64 IL2CPP development builds with `OptimizeSize` under `Artifacts/Builds/RescueMission/<folder>/Android/AirBridgeRescueMission.apk`. The regular build menu uses `Artifacts/Builds/RescueMission/Android/` and the project's code generation setting.
+- **Quest 3.** `AirBridge_VR_Quest3.apk` is a byte-for-byte copy of `Artifacts/Builds/RescueMission/TutorialHud/Android/AirBridgeRescueMission.apk`. Its SHA-256 matches both the team's submission record and the device copy checked after clean installation in `quest-hud-layout/installed.sha256`.
 
-| APK folder | SHA-256 | Evidence and limits |
-| --- | --- | --- |
-| TutorialHud | `1d1c30f97fc59438e5936f5091f501ca1f7efb7e78e64fdaac949eff55790728` | Verified signature, sole RescueMission scene, ARM64 IL2CPP, OpenXR loader, ZIP and both notices. Clean install, matching device hash and OpenXR `FOCUSED`. Wearer and recording checks pending. See `quest-hud-layout/`. |
-| FramingHud | `844e2600fdc781227e9aae06da50a91ba056f04a3a4499501b17befad9e3cb90` | Verified APK signature, sole RescueMission scene, OpenXR loader and notices. Clean install, matching device hash and OpenXR `FOCUSED`. See `solgae-framing-quest/`. |
-| SpacingHud | `8a53795eccd8009dc8490be47f374136e602f6eb8df4bc2ea272b84d4633a21b` | Last wearer comparison for heading, objective text and controller margins. See `solgae-spacing-quest/`. |
-| AutoHud | `e48a34320c24497c8133d5a19dc563c05eff06452f51cfd7e38023f103f284f7` | Same source inputs as the tested Linux demo. OpenXR reached `FOCUSED`. See `solgae-auto-hud-quest/`. |
+```text
+1d1c30f97fc59438e5936f5091f501ca1f7efb7e78e64fdaac949eff55790728  AirBridge_VR_Quest3.apk
+```
+
+The signed ARM64 IL2CPP development APK contains only `RescueMission`. OpenXR reached `FOCUSED` after launch. The isolated build used `OptimizeSize`. The [regular menu](development.md#자동-테스트와-빌드) writes to `Artifacts/Builds/RescueMission/Android/` with the project's code generation setting. See the [build comparison](workflow-profiling.md#quest-빌드-비교) for earlier variants.
+
+Both [bundled notices](../../Assets/StreamingAssets/AirBridgeLicenses/) were present in the APK. The additional [Copernicus disclaimer](../../data/NOTICE.md#copernicus-worlddem-30) is in the repository only. Include it with any redistribution and review the [controller source notice](../../Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md).
 
 The separate Inje exercise build at `b052261` completed three Quest presets with audio. The Inje desktop pointer-lock walkthrough still needs a graphical recheck. For the unresolved passthrough report and the tested Linux browser cast, see [headset troubleshooting](development.md#quest에서-실제-방이-보일-때) and [casting](development.md#quest-시연-화면과-녹화).
 
@@ -73,7 +74,6 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 
 ## Next work
 
-- Check the fixed Tutorial panel, shared lower controls and the default handoff to diagram-free flight using the [headset checklist](#preflight-and-flight-checks-requiring-a-headset). Identify the submitted APK by hash and use it on the exhibition headset.
-- Prepare and test the [Windows archive](development.md#windows-보관본) from the same source. The verified desktop executable is for Linux. A Windows build and run have yet to be confirmed.
-- Track the [graded submission, separate slide delivery and booth rehearsal](evaluation.md). Verify that the video and report describe the submitted build. Neither a local build nor a successful installation proves submission.
+- For the [exhibition handoff](evaluation.md), match the APK above, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
+- Use the [headset checklist](#preflight-and-flight-checks-requiring-a-headset) for changes affecting stereo layout, tracking, comfort or performance.
 - Open scope includes free inventory selection, load-dependent energy use, battery depletion behavior and reviewed first-aid guidance. [Requirements and deferred proposals](requirements-review.md#남아-있는-일)

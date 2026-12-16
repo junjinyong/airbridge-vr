@@ -21,7 +21,9 @@
 
 ## 조합형 연습 변경
 
-조합형 연습의 선택지·대사·추천 임무는 [Unity 데이터 폴더](../../../Assets/_AirBridge/Mission/Resources/RescueScenarios)에 있습니다. 대사와 음성을 함께 바꾸고 기존 파일 이름과 `.meta`를 유지하세요. 조합형 연습은 FFmpeg의 Flite `slt`로, 솔개마을 시연은 Kokoro로 합성합니다. 조합형 연습의 음성을 다시 만들려면 `line.txt`에 대사를 담고 아래 명령을 사용합니다. [솔개마을 대사와 음성 교체](mountain-dispatch.md#구현과-교체)
+조합형 연습의 선택지·대사·추천 임무는 [Unity 데이터 폴더](../../../Assets/_AirBridge/Mission/Resources/RescueScenarios)에 있습니다. 이 폴더의 `Audio/`에는 [솔개마을 시연용 Kokoro 음성](mountain-dispatch.md#구현과-교체)도 있으므로 변경할 연습의 ID를 먼저 확인하세요.
+
+인제 음성은 `flite` 필터가 포함된 FFmpeg로 합성합니다. 예를 들어 AED 신고를 바꿀 때는 `Dispatch/01-aed.json`의 `opening`을 수정하고 같은 영어 대사를 작업 폴더의 `line.txt`에 넣습니다. 그 폴더에서 아래 명령을 실행하고 결과를 들어 본 뒤 `Audio/dispatch-aed.wav`를 교체합니다. 기존 파일 이름과 `.meta`는 유지하세요.
 
 ```bash
 ffmpeg -f lavfi -i flite=textfile=line.txt:voice=slt \
@@ -29,7 +31,7 @@ ffmpeg -f lavfi -i flite=textfile=line.txt:voice=slt \
 ```
 
 - **Dispatch/**의 파일 하나는 신고 한 종류입니다. `cargo`는 씬의 물품 ID, `quantity`는 요구 수량입니다. 추가 질문이 있으면 `question`과 `followup`을 함께 넣습니다.
-- **Flight/**의 `id`는 씬의 도착지 ID와 같아야 합니다. 기존 지형을 쓰는 대사 변경은 JSON에서 하고, 새 지점을 넣을 때는 [지형 맞춤 절차](../geodata.md#flight-site-grounding)와 조종·충돌 검증을 거칩니다.
+- **Flight/**의 `id`는 `Part2Flight` 씬의 도착지 ID와 같아야 합니다. 비행과 인계에서 `opening`은 전화로 듣는 대사이고 `clue`는 해당 단계의 HUD 안내입니다. 새 지점을 넣을 때는 [지형 맞춤 절차](../geodata.md#flight-site-grounding)와 조종·충돌 검증을 거칩니다.
 - **Handover/**는 기존 상호작용 방식 `Caller`, `Receiver`, `Table` 중 하나를 지정합니다. 신고 음성은 선택된 신고 → 경로 → 인계 대사를 순서대로 재생합니다. 경로나 수령인을 신고 대사에 고정하면 다른 조합에서도 같은 장소나 사람이 안내될 수 있습니다.
 - **Audio/**의 음성 파일은 `dispatch-ID.wav`, `dispatch-ID-followup.wav`, `flight-ID.wav`, `handover-ID.wav` 규칙을 따릅니다. **Presets.json**은 각 단계의 ID를 조합합니다. 목록의 순서는 각 디렉터리의 파일 이름 순서입니다.
 
