@@ -13,12 +13,12 @@
 
 ## 구조 임무 데모
 
-기본 시연 `RescueMission`은 운용센터 메뉴에서 시작해 담요와 밀봉 의약품을 두 곳에 배송합니다. 배송지 단서와 주민 인계 순서는 시나리오에서 확인하세요. [솔개마을 시나리오](scenarios/mountain-dispatch.md)
+기본 시연 `RescueMission`은 운용센터 메뉴에서 시작해 담요와 밀봉 의약품을 두 곳에 배송합니다. 배송지 단서와 주민 인계 순서는 [솔개마을 시나리오](scenarios/mountain-dispatch.md)에서 확인하세요.
 
 **Solgae Village** 패널은 운용센터 벽 앞에 고정돼 있습니다. 노트북은 마우스 왼쪽 클릭, Quest는 오른손 조준과 트리거로 선택합니다.
 
 - **Start Mission**을 선택하거나 첫 메뉴에서 `Enter` / 왼쪽 `X`를 누르면 브리핑이 시작됩니다. 조종석에서 전체화면 Tutorial을 마치거나 건너뛴 뒤 실제 출격할 때부터 240초를 셉니다.
-- **Tutorial**은 메뉴에서 빈 기체로, 임무에서는 두 키트를 싣고 같은 순서로 진행합니다. 연습 중에는 시간과 배터리가 줄지 않습니다. 회색 LISTEN 표시 중에는 비행 입력이 잠기고 기체가 감속합니다. RELEASE가 뜨면 누르던 조작을 놓으세요. 카메라와 머리 추적은 계속 작동합니다.
+- 메뉴의 **Tutorial**은 빈 기체로 연습한 뒤 메뉴로 돌아옵니다. 임무 중에는 두 키트를 싣고 같은 21단계를 연습합니다. 연습 중에는 시간과 배터리가 줄지 않습니다. 회색 LISTEN 표시 중에는 비행 입력이 잠기고 기체가 감속합니다. RELEASE가 뜨면 누르던 조작을 놓으세요. 카메라와 머리 추적은 계속 작동합니다.
 - **시야 확인**은 3인칭에서 시작합니다. PC에서는 ↑와 ↓로 카메라를 올렸다 내리고 처음 각도 근처에서 잠시 멈추세요. 시점을 잃었으면 V로 복구할 수 있습니다. Quest에서는 고개를 옆으로 돌렸다가 흰 기수 표시를 다시 봅니다. 고개를 돌려도 드론은 회전하지 않습니다. 왼쪽 트리거와 오른쪽 스틱으로 카메라 높이를 조절하는 기능은 선택 사항입니다.
 - **기본 조작**으로 5 m까지 이륙하고 전후좌우로 각 5초씩 이동한 뒤 양쪽으로 180°씩 선회합니다. 확인음이 들리면 손을 놓고 관성을 살펴보세요. 제동 연습에서는 W 또는 왼쪽 스틱 전진으로 5 m/s까지 가속합니다. **BRAKE NOW** 신호가 나오면 전진을 놓고 Space 또는 오른쪽 그립을 기체가 멈출 때까지 유지하세요.
 - **자유비행**은 C 또는 오른쪽 B로 1인칭으로 전환해 시작합니다. 세 게이트를 순서대로 통과하세요. 연습 중에는 반대편에서 통과해도 됩니다. 주황색 화살표는 현재 화면 밖의 게이트를, 흰색 표시는 기수를 가리킵니다. 고개를 돌려 게이트가 보이면 주황색 화살표는 사라져도 기체를 돌릴 각도는 남습니다. T 또는 오른쪽 트리거를 한 번 짧게 눌러 복귀 무전을 들으세요. **Return order received**가 뜨면 다시 누를 필요가 없습니다. 다음 안내에 맞춰 3인칭으로 돌아오세요.
@@ -29,20 +29,20 @@
 
 **Settings**
 
-항목을 누르면 값이 바뀝니다. **Back**으로 돌아가면 적용됩니다. 재시도하거나 메뉴로 돌아와도 설정은 유지되고, 앱을 다시 켜면 기본값으로 돌아갑니다.
+항목을 누르면 값이 바뀝니다. **Back**으로 메뉴에 돌아갑니다. 재시도하거나 메뉴로 돌아와도 설정은 유지되고, 앱을 다시 켜면 기본값으로 돌아갑니다.
 
 | 항목 | 기본값 | 다른 선택 |
 | --- | --- | --- |
-| Input overlay | 두 기기 모두 Training only | Quest 전용 Auto · Always · Off |
+| Input overlay | Training only | Always · Off · Auto(Quest 전용) |
 | Turn sensitivity | Standard · PC는 즉시 최대 회전 속도를 요청하고 Touch는 스틱 입력에 비례 | Gentle · PC는 0.24초에 걸쳐 가속, Touch는 작은 입력을 완화 |
 | Starting view | First person · 본 비행과 비행 재시도 | Third person · Tutorial은 설정에 관계없이 3인칭으로 시작 |
 | Ground turning (Quest 전용) | Smooth · 오른쪽 스틱 좌우 20% 이내는 정지, 최대 75°/s | Snap 30° · 한 번 꺾을 때마다 30° 회전. 다음 회전 전에 스틱을 중앙으로 |
-| Captions | 기본 크기 | 큰 글씨 · 긴 문장은 두 줄에 맞춰 기본 크기까지 줄어들 수 있습니다 |
+| Captions | Standard · 기본 크기 | Large · 긴 문장은 두 줄에 맞춰 기본 크기까지 줄어들 수 있습니다 |
 
-**Input overlay**는 2D 키보드·Touch 도식만 바꿉니다. 선택은 앱을 종료할 때까지 유지됩니다. **Off**에서도 음성·자막·추천 조작과 3D 손 모델, 비행 조종기를 쓸 수 있습니다.
+**Input overlay**는 2D 키보드·Touch 도식만 바꿉니다. **Off**에서도 음성·자막·추천 조작과 3D 손 모델, 비행 조종기를 쓸 수 있습니다.
 
 - **Training only**는 메뉴에서 시작한 Tutorial과 두 물자를 실은 Tutorial에서만 표시합니다. **Auto**는 Quest에서 본 비행까지 표시합니다. 두 모드 모두 3D Touch가 필요한 동안에는 도식을 숨깁니다. 추적이 잠시 끊겨도 도식이 다시 켜지지 않습니다.
-- **Always**는 지상 조작과 비행을 녹화할 때 씁니다. 3D Touch와 동시에 보일 수 있지만 메뉴와 수령 연출에서는 숨깁니다. Quest의 하단 두 조종기는 연습과 본 비행에서 같은 자리에 있습니다. PC 키보드는 본 비행에서 더 왼쪽 아래로 이동합니다.
+- **Always**는 지상 조작과 비행을 녹화할 때 씁니다. 3D Touch와 동시에 보일 수 있지만 메뉴, 하역·수령 연출과 결과 화면에서는 숨깁니다. Quest의 하단 두 조종기는 연습과 본 비행에서 같은 자리에 있습니다. PC 키보드는 본 비행에서 더 왼쪽 아래로 이동합니다.
 
 입력 표시에서 주황색 윤곽은 다음 조작, 청록색은 실제 입력, 녹색은 성공, 붉은색은 교정을 뜻합니다. 예외로 Quest의 그립 입력(LG·RG)은 항상 하늘색입니다. 키 입력은 파일에 저장하지 않습니다. 두 선회 모드의 최대 목표 각속도는 45°/s이며 정밀 모드에서는 9°/s입니다.
 
@@ -50,7 +50,7 @@
 
 - 메뉴에서는 제자리에서 주변을 살필 수 있습니다. 노트북은 우클릭을 놓으면 다시 메뉴를 선택할 수 있습니다. 임무를 시작한 뒤에는 마우스로 시선을 돌리고 흰 십자선으로 겨냥합니다. 첫 클릭은 Game 뷰에 포커스를 주거나 커서를 고정할 수 있습니다. Editor에서 Esc로 커서를 돌려받습니다.
 - Quest에서는 고개와 독립적으로 오른손으로 겨냥합니다. 수화기가 오른손 모델을 대신하고 귀에 가까울수록 크게 들립니다. 잠시 추적이 끊겨도 수화기 위치와 음량을 유지합니다.
-- 일반 비행 중에는 드론 조종기가 보입니다. Tutorial의 무전·시점 전환·구간 재시도, 하역·재이륙 대기, 실패, 재시작 안내 때는 추적되는 양손 Touch가 나타납니다. 필요한 버튼을 강조하고 손이 시야 밖에 있으면 목표 옆에 기호로 안내합니다.
+- 일반 비행 중에는 드론 조종기가 보입니다. Quest에서는 Tutorial의 무전·시점 전환·구간 재시도, 하역·재이륙 대기, 실패, 재시작 안내 때 양손 Touch가 나타나 필요한 버튼을 강조합니다. 본 임무에서 손이 시야 밖에 있으면 목표 옆에 하역은 X, 재이륙은 ↑처럼 기호가 뜹니다. Tutorial에서는 교관 안내를 따르세요.
 
 | 동작 | 노트북 | Quest 3 |
 | --- | --- | --- |
@@ -100,13 +100,17 @@ Project 창에서 `Assets/_AirBridge/Scenes/RescuePractice.unity`를 열어 Play
 
 ## Part 2 비행 데모
 
-**AirBridge → Part 2 → Open Flight Demo**로 비행만 연습합니다. 병원 지상 패드에서 AED 적재 상태로 시작합니다. 브리핑에서 **Enter / 왼쪽 X**로 시동한 뒤 **E / 오른쪽 스틱 위**로 이륙합니다. 이동·회전·고도·카메라·정밀 비행·제동은 위 표의 비행 입력을 사용합니다. 824 m 기본 농가 코스의 나침반과 농로 단서를 따르세요. 120 m 안에 들면 방향과 거리가 표시됩니다.
+Play를 멈추고 현재 씬을 저장한 뒤 **AirBridge → Part 2 → Open Flight Demo**를 선택하고 Play합니다. 병원 지상 패드에서 AED 적재 상태로 시작합니다. 브리핑에서 **Enter / 왼쪽 X**로 시동한 뒤 **E / 오른쪽 스틱 위**로 이륙합니다. 이동·회전·고도·카메라·정밀 비행·제동은 위 표의 비행 입력을 사용합니다. 824 m 기본 농가 코스의 나침반과 농로 단서를 따르세요. 120 m 안에 들면 방향과 거리가 표시됩니다.
 
-420초 안에 3.5 m 링에서 실제 접촉을 유지해야 합니다. 속도 0.8 m/s 이하, 기울기 15° 이하로 1.5초를 유지하면 성공합니다. 중간에 부드럽게 착지하면 **E / 오른쪽 스틱 위**로 이륙을 이어갈 수 있습니다. `R` 또는 오른쪽 A로 같은 Play 안에서 초기화합니다. 강한 지면 충돌, 150 m 높이 초과, 범위 이탈은 비행 실패 조건입니다. [씬별 착륙 기준](part2-plan.md#acceptance-checks)
+420초 안에 반지름 3.5 m인 링 안에서 실제 접촉을 유지해야 합니다. 속도 0.8 m/s 이하, 기울기 15° 이하로 1.5초를 유지하면 성공합니다. 중간에 부드럽게 착지하면 **E / 오른쪽 스틱 위**로 이륙을 이어갈 수 있습니다. `R` 또는 오른쪽 A로 같은 Play 안에서 초기화합니다. 강한 지면 충돌, 150 m 높이 초과, 범위 이탈은 비행 실패 조건입니다. [씬별 착륙 기준](part2-plan.md#acceptance-checks)
 
 ### 출발지·도착지 지형 맞춤
 
-인제 독립 비행의 병원 발착장은 X/Z `(-300, -650)`, 기본 농가 착륙장은 `(180, 20)`입니다. 위치를 바꿀 때는 `Part2Flight`의 **Hospital site / Destination site** 그룹 또는 launch/destination 앵커를 옮깁니다. **Play 정지 → 씬 저장 → AirBridge → Part 2 → Fit Sites To Terrain**으로 표식·건물·충돌 높이를 함께 맞춥니다. 경사가 1 m를 넘는 노출 기초를 요구하면 더 평평한 위치나 지형을 검토합니다. 나머지 연습 도착지와 솔개마을은 별도 제작 경로를 씁니다. [지형 배치 규칙](geodata.md#flight-site-grounding)
+인제 독립 비행의 병원 발착장은 X/Z `(-300, -650)`, 기본 농가 착륙장은 `(180, 20)`입니다. 나머지 연습 도착지와 솔개마을은 별도 제작 경로를 씁니다.
+
+1. Play를 멈추고 `Part2Flight`만 엽니다. **Hospital site** 또는 **Destination site** 그룹을 옮겨 패드·충돌체·표식과 해당 `launch` 또는 `destination` 앵커를 함께 이동합니다.
+2. 패드만 옮길 때도 그룹을 이동한 뒤 건물 등 고정할 물체의 월드 위치를 복원합니다. 앵커의 그룹 내 X/Z는 `(0, 0)`으로 유지하세요. [보정 도구](../../Assets/_AirBridge/Editor/FlightSitePlacement.cs)가 그룹 원점을 앵커의 X/Z로 옮기므로 둘이 어긋나면 패드도 밀릴 수 있습니다.
+3. 씬을 저장하고 **AirBridge → Part 2 → Fit Sites To Terrain**을 실행합니다. 도구가 지형에 맞춰 높이·기울기와 기초를 조정하고 씬을 저장합니다. X/Z와 실제 이착륙을 확인하세요. 노출 기초가 1 m를 넘으면 더 평평한 위치나 지형을 검토합니다. [지형 배치 규칙](geodata.md#flight-site-grounding)
 
 ## 씬과 조작
 
@@ -134,7 +138,7 @@ unity command --project-path "$PWD" --detail compact --json
 
 ### Agent plugins and skills
 
-팀의 Codex 경로는 **공식 Unity plugin**의 작업별 Skill을 사용합니다. 일반 터미널에서 설치한 뒤 `codex plugin list`로 설치 상태를 확인합니다. 현재 세션에서 Skill이 보이지 않으면 같은 프로젝트의 새 세션에서 확인합니다. Skill을 읽을 수 있는 상태와 Editor 연결은 각각 확인합니다. [공식 설치 안내](https://docs.unity.com/en-us/ai/unity-plugin/codex)
+팀은 **공식 Unity 플러그인**을 사용합니다. 일반 터미널에서 설치한 뒤 `codex plugin list`로 설치 상태를 확인합니다. `unity:using-unity` 하나만 보여도 그 안에 Unity CLI와 Pipeline 안내가 함께 있을 수 있습니다. 플러그인 설치 직후 스킬이 보이지 않으면 같은 프로젝트의 새 세션에서 확인하세요. Editor 연결은 위의 `unity status`로 따로 확인합니다. [공식 설치 안내](https://docs.unity.com/en-us/ai/unity-plugin/codex)
 
 ```bash
 codex plugin marketplace add Unity-Technologies/unity-agent-plugin
@@ -166,23 +170,36 @@ unity status --until-ready --project-path "$PWD" --timeout 45 --json
 unity command 'script eval' --project-path "$PWD" -- --code 'return new { playing = UnityEngine.Application.isPlaying, frames = UnityEngine.Time.frameCount, mission = UnityEngine.Object.FindFirstObjectByType<AirBridge.Mission.MountainCourse>()?.GetInstanceID() };'
 ```
 
-같은 `script eval`을 잠시 뒤 한 번 더 실행합니다. 두 번 모두 `playing=true`이며 같은 `mission`에서 `frames`가 증가해야 합니다. 화면이 필요하면 `capture game_view`로 캡처합니다. 검증이 끝나면 Play를 정지하고 ticking과 테스트용 입력 라우팅을 원래대로 돌립니다. Game 뷰 포커스와 프레임 진행은 따로 확인합니다.
+같은 `script eval`을 잠시 뒤 한 번 더 실행합니다. 두 번 모두 `playing=true`이고 `mission`에 같은 숫자 ID가 나오며 `frames`가 증가해야 합니다. 재로드로 ID가 바뀌면 두 번 다시 측정합니다. 화면이 필요하면 `capture game_view`로 캡처합니다. Game 뷰 포커스와 프레임 진행은 따로 확인합니다. 검증이 끝나면 Play를 정지하고 재연결 후 ticking과 테스트용 입력 라우팅을 원래대로 돌립니다.
 
 ```bash
 unity command 'editor.playmode stop' --project-path "$PWD"
+unity status --until-ready --project-path "$PWD" --timeout 45 --json
 unity command 'editor set_auto_tick' --project-path "$PWD" -- --enabled false
 ```
 
 ## 자동 테스트와 빌드
 
-열린 Editor에서는 Pipeline의 Play Mode 검사를 사용할 수 있습니다. 아래 첫 명령은 솔개마을 임무 검사 제출입니다. 보행 회전 중심·계기 간격·주민 손 자세는 필터를 `AirBridge.Tests.SolgaePresentationTests`로 바꿔 확인합니다. 메뉴·교육·숲 검사는 필터를 `AirBridge.Tests.PreflightTests`로 바꿔 실행합니다. 교육만 확인할 때는 클래스명 뒤에 `.DesktopTutorial`, `.TouchTutorial`, `.DesktopMissionTutorial`, `.TouchMissionTutorial` 중 하나를 붙입니다. 게이트 역방향 통과, 시야 밖 화살표, 복귀 무전 중복 입력, 정지점 예측과 조기 착륙은 `AirBridge.Tests.TrainingNavigationTests`로 따로 검사합니다. 교육은 음성 시간과 비행 거리를 함께 확인하므로 시간을 가속하지 마세요. 정지 후 역방향 표류는 `AirBridge.Tests.MountainMissionTests.NeutralStopPreservesCoastWithoutReversing`으로 확인합니다. `test status`가 완료되어 결과를 반환할 때까지 확인합니다. 컴파일을 요청했다면 `script recompile_status`에서 완료와 오류 여부를 먼저 봅니다.
+열린 Editor에서 Pipeline으로 Play Mode 검사를 실행합니다. 컴파일을 요청했다면 먼저 `script recompile_status`에서 완료와 오류 여부를 봅니다. 아래 첫 명령은 솔개마을 임무 검사를 제출합니다. 재연결 후 `test status`를 반복해 완료 여부, 실행된 검사와 실패 내역을 확인합니다. 다음 검사를 시작하기 전에 필요하면 `Temp/pipeline_test_status.json`을 로컬 `Artifacts/Diagnostics/`에 복사합니다.
 
 ```bash
 unity command 'test run' --project-path "$PWD" -- --mode playmode --filter AirBridge.Tests.MountainMissionTests --async-tests true
 unity command 'test status' --project-path "$PWD"
 ```
 
-인제 조합형 연습은 `RescueMissionTests`로 검사합니다. 독립 비행, 가상 Touch 입력·HMD 자세, 지도 타일과 기본 도형에는 별도 테스트가 있습니다. Pipeline의 상세 결과는 `Temp/pipeline_test_status.json`에서 로컬 `Artifacts/Diagnostics/`로 보존할 수 있습니다. [최근 결과](status.md#validation)
+`--filter`에 `AirBridge.Tests.`와 아래 [검사 클래스명](../../Assets/_AirBridge/Tests/PlayMode)을 이어 씁니다. 한 항목만 확인하려면 메서드명까지 붙입니다. 예를 들어 정지 후 역방향 표류는 `AirBridge.Tests.MountainMissionTests.NeutralStopPreservesCoastWithoutReversing`으로 확인합니다.
+
+| 검사 클래스 | 확인 범위 |
+| --- | --- |
+| `MountainMissionTests` | 솔개마을 지령·적재, 비행·위험, 두 배송과 재시도 |
+| `TrainingNavigationTests` | 두 자막 크기의 21단계 배치, 입력 도식·추적 중단·본 비행 전환, 게이트와 화살표, 무전 중복 입력, 정지점 예측과 조기 착륙 |
+| `SolgaePresentationTests` | 보행 회전 중심, 비행 계기 간격, 주민 손 자세 |
+| `PreflightTests` | 메뉴·설정, 실시간 Tutorial 네 가지, 숲과 빗방울 |
+| `RescueMissionTests` | 인제 조합형 연습 `RescuePractice` |
+| `FlightMissionTests`, `FlightQuestTests` | 독립 비행, 가상 Touch 입력과 헤드셋 자세 |
+| `MapStreamingTests`, `WorkflowDemoInputTests` | 관측 지도·타일 교체, 기본 도형 입력 |
+
+실시간 Tutorial은 `PreflightTests` 뒤에 빈 기체는 `.DesktopTutorial` 또는 `.TouchTutorial`, 두 키트 적재 시에는 `.DesktopMissionTutorial` 또는 `.TouchMissionTutorial`을 붙여 하나씩 실행할 수 있습니다. 음성 시간과 비행 거리를 함께 확인하므로 시간을 가속하지 마세요. [최근 결과](status.md#shared-project-check)
 
 | 빌드 대상 | Editor 메뉴 | 실행 메서드 | `Artifacts/Builds/` 아래 출력 |
 | --- | --- | --- | --- |
@@ -194,18 +211,20 @@ unity command 'test status' --project-path "$PWD"
 
 솔개마을 빌드는 `RescueMission` 한 씬을 포함합니다. 독립 비행과 관측 지도는 각 루트와 인제 타일 16개, 기본 도형은 `WorkflowDemo`만 포함합니다. 저장된 씬의 Play를 끄고 기존 Editor 메뉴에서 빌드합니다. 플랫폼 전환이 필요하면 재임포트를 기다립니다. 에이전트는 열린 Editor에서 같은 빌드 메서드를 실행하고, 빌드 성공과 APK 해시를 확인한 뒤 설치합니다.
 
-다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. `--allow-dirty-build`는 미커밋 변경을 시험할 때만 추가합니다.
+다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. 전체 Play Mode 검사는 실시간 Tutorial 네 개를 포함하므로 제한 시간을 넉넉히 둡니다. Android 빌드에 `--allow-dirty-build`는 미커밋 변경을 시험할 때만 추가합니다.
 
 ```bash
-unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeout 600 --json
+mkdir -p Artifacts/TestResults Artifacts/Logs
+unity test . --mode PlayMode --output Artifacts/TestResults/playmode.xml --timeout 3600 --json
 unity build . --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --log-file Artifacts/Logs/build-rescue-android.log --no-tail --timeout 1200 --json
 ```
 
 ### 솔개마을 PR 검증
 
-새 사본에서 조작·비행·두 배송과 양쪽 HUD를 대조하려면 다음 검사를 실행합니다. 먼저 해당 사본을 연 Editor를 닫고 저장소 루트에 `Artifacts/TestResults/` 폴더를 준비합니다. Quest 입력은 모의 입력입니다. 두 경로의 21단계를 실시간으로 끝까지 진행하는 검사는 위의 Tutorial 검사 네 개로 별도 실행합니다.
+새 사본에서 조작·비행·두 배송과 양쪽 HUD를 대조하려면 변경 사항을 저장하고 해당 사본의 Editor를 닫은 뒤 저장소 루트에서 실행합니다. Quest 입력은 모의 입력입니다. 이 필터는 21단계의 UI 배치를 검사하며 처음부터 끝까지 실시간으로 조종하는 Tutorial 네 개는 제외합니다.
 
 ```bash
+mkdir -p Artifacts/TestResults
 unity test . --mode PlayMode --filter 'AirBridge.Tests.MountainMissionTests;AirBridge.Tests.TrainingNavigationTests;AirBridge.Tests.SolgaePresentationTests;AirBridge.Tests.PreflightTests.WoodlandRespectsSolgaeFlightAndVillage;AirBridge.Tests.PreflightTests.LensSamplesOnceForBothEyesAndClearsAfterRain' --output Artifacts/TestResults/solgae.xml --timeout 1800 --json
 ```
 
@@ -217,14 +236,18 @@ unity test . --mode PlayMode --filter 'AirBridge.Tests.MountainMissionTests;AirB
 - 사본의 `Library/`는 해당 경로에서 Unity가 생성한 상태로 유지합니다. 다른 프로젝트의 캐시를 덮어쓰거나 원본과 공유하지 않습니다. 새 팀원 환경을 검증할 때는 별도의 깨끗한 사본을 사용합니다.
 - 소스 일부만 바뀌어도 기기에서 시험하려면 새 APK가 필요합니다. 설치 시 앱 데이터를 지우는 절차와 빌드 캐시는 독립적입니다. [빌드 시간 비교](workflow-profiling.md#quest-빌드-비교) · [Unity 6.3 캐시 안내](https://docs.unity3d.com/6000.3/Documentation/Manual/build-cache-location-reference.html)
 
-Linux에서는 [작업 사본 동기화 도구](../../tools/workflow/sync_quest.sh)를 저장소 루트에서 실행할 수 있습니다. 이미 Android 빌드에 쓴 사본이 있다면 그 경로를 유지합니다. 아래 경로는 새로 시작할 때의 예시입니다. PC와 Android 빌드를 같은 사본에서 번갈아 실행하면 플랫폼 재임포트가 발생할 수 있습니다.
+Linux에서는 Bash와 `rsync`가 있으면 [작업 사본 동기화 도구](../../tools/workflow/sync_quest.sh)를 저장소 루트에서 실행할 수 있습니다. 이미 Android 빌드에 쓴 사본이 있다면 그 경로를 유지합니다. 아래 경로는 새로 시작할 때의 예시입니다. PC와 Android 빌드를 같은 사본에서 번갈아 실행하면 플랫폼 재임포트가 발생할 수 있습니다.
 
 ```bash
 QUEST_COPY=Artifacts/Quest/project
 bash tools/workflow/sync_quest.sh "$QUEST_COPY"
-# 삭제와 덮어쓰기 목록을 확인한 다음 적용합니다.
-bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply
-unity build "$QUEST_COPY" --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --allow-dirty-build --no-tail --timeout 1800 --json
+```
+
+삭제·덮어쓰기 목록을 확인한 뒤 같은 셸에서 적용합니다. 동기화에 성공해야 빌드를 시작합니다.
+
+```bash
+bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply &&
+  unity build "$QUEST_COPY" --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid --allow-dirty-build --no-tail --timeout 1800 --json
 ```
 
 - 전용 사본은 `Artifacts/…/project`에 둡니다. Git 작업 트리, 잠긴 사본, 입력 트리 안의 링크는 허용하지 않습니다. 적용 시 세 폴더의 파일 내용을 체크섬으로 비교하고 사본에서 교체·삭제한 파일은 `Artifacts/Diagnostics/quest-backup-*/`에 보관합니다. 사본에만 둔 Editor 스크립트도 대상입니다. 필요한 경우 별도로 검토해 복원하고 빌드 기록에 명시합니다.
@@ -268,10 +291,22 @@ PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니�
 AIRBRIDGE_ADB="/path/to/Android/SDK/platform-tools/adb"
 AIRBRIDGE_APK="Artifacts/Builds/RescueMission/Android/AirBridgeRescueMission.apk"
 AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
+"$AIRBRIDGE_ADB" devices -l
+if command -v sha256sum >/dev/null; then
+  local_hash=$(sha256sum "$AIRBRIDGE_APK" | awk '{print $1}')
+else
+  local_hash=$(shasum -a 256 "$AIRBRIDGE_APK" | awk '{print $1}')
+fi
+printf '%s\n' "$local_hash"
+```
+
+대상 헤드셋과 해시를 확인한 뒤 같은 셸에서 **기존 앱과 데이터를 지우고 교체**합니다. 새로 만든 APK는 이번에 계산한 해시를 검증 기록에 남깁니다.
+
+```bash
 (
   set -e
   test -f "$AIRBRIDGE_APK"
-  "$AIRBRIDGE_ADB" devices -l
+  test -n "$local_hash"
   if "$AIRBRIDGE_ADB" -d shell pm path "$AIRBRIDGE_PACKAGE" | grep -q '^package:'; then
     "$AIRBRIDGE_ADB" -d shell am force-stop "$AIRBRIDGE_PACKAGE"
     "$AIRBRIDGE_ADB" -d uninstall "$AIRBRIDGE_PACKAGE"
@@ -279,13 +314,8 @@ AIRBRIDGE_PACKAGE="edu.snu.airbridge.workflowdemo"
   "$AIRBRIDGE_ADB" -d install "$AIRBRIDGE_APK"
   installed=$("$AIRBRIDGE_ADB" -d shell pm path "$AIRBRIDGE_PACKAGE" | tr -d '\r' | sed -n 's/^package:\(.*\/base\.apk\)$/\1/p')
   test -n "$installed"
-  if command -v sha256sum >/dev/null; then
-    local_hash=$(sha256sum "$AIRBRIDGE_APK" | awk '{print $1}')
-  else
-    local_hash=$(shasum -a 256 "$AIRBRIDGE_APK" | awk '{print $1}')
-  fi
   device_hash=$("$AIRBRIDGE_ADB" -d shell sha256sum "$installed" | awk '{print $1}')
-  test -n "$local_hash" && test "$local_hash" = "$device_hash" || exit 1
+  test "$local_hash" = "$device_hash"
   "$AIRBRIDGE_ADB" -d shell am start -W -n "$AIRBRIDGE_PACKAGE/com.unity3d.player.UnityPlayerGameActivity"
 )
 ```

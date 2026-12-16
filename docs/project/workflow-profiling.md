@@ -1,6 +1,6 @@
 # 개발 feedback loop 시간 측정
 
-이 문서는 Unity FPS가 아니라 **요청 → 구현·검증 → 데모 인계**의 개발 시간을 다룹니다. [profile_feedback.py](../../tools/workflow/profile_feedback.py)는 명령 타이밍·활동 경계·로컬 세션 요약 도구입니다. 현재 기능·기기 검증 결과는 [status](status.md), Editor 절차는 [development](development.md)가 관리합니다.
+**요청 → 구현·검증 → 데모 인계**에 걸린 시간을 [profile_feedback.py](../../tools/workflow/profile_feedback.py)로 측정합니다. 이 도구는 명령 시간과 작업 단계별 시각을 기록하고 로컬 세션을 요약합니다. [기능·기기 검증 결과](status.md) · [Editor 절차](development.md)
 
 ## 측정 기준과 한계
 
@@ -12,7 +12,7 @@
 
 ## 명령 실행 시간 기록
 
-작업별 경로를 정하고 단계 전환 시 `mark`, 주요 명령에 `run`을 사용합니다. 계측만을 위한 매 호출 추가는 피하고 필요한 명령과 묶습니다. UTC 경계와 단조 시계 소요 시간을 저장하며 짧고 비밀정보 없는 라벨을 씁니다.
+저장소 루트에서 작업별 경로를 정합니다. `mark`는 단계가 바뀐 UTC 시각을, `run`은 주요 명령의 시작·종료 시각과 단조 시계로 잰 소요 시간, 종료 코드를 기록합니다. 아래 명령은 **각 시점에 따로** 실행합니다. 재시도와 데모 준비 완료는 실제로 해당할 때만 기록하세요.
 
 ```bash
 AIRBRIDGE_TIMING_DIR="Artifacts/Diagnostics/my-cycle"
@@ -29,13 +29,13 @@ python3 tools/workflow/profile_feedback.py mark --phase handoff --event end \
   --events "$AIRBRIDGE_TIMING_DIR/phases.jsonl"
 ```
 
-`my-cycle`은 실제 작업 이름으로 바꿉니다. 문서/API 확인, 설계·구현, 임포트/컴파일/재연결, 진단·수정, 테스트/렌더/빌드, 문서·인계를 필요에 맞게 구분합니다. 입력이나 충돌을 고칠 때는 작은 재현으로 원인을 확인하고, 실패→원인→수정→재검사를 연결합니다. 첫 렌더, 마지막 코드 수정, 사용 가능 데모와 최종 인계를 구별합니다. 문서만 변경했으면 문서 링크·명령·기존 증거를 확인합니다. 소스와 환경이 그대로면 통과한 검사를 재실행할 필요가 없습니다.
+`my-cycle`은 작업마다 바꿉니다. 단계와 재시도 사유는 영문·숫자·점·밑줄·하이픈으로 짧게 쓰고 비밀정보를 넣지 않습니다. `run`의 단계는 최대 60자, `mark`의 단계와 사유는 각각 최대 80자입니다. 문서만 변경했으면 링크·명령·기존 증거를 확인합니다. 소스와 환경이 그대로면 통과한 검사를 재실행할 필요가 없습니다.
 
 `mark`와 `run`의 기본 경로는 `Artifacts/Diagnostics/feedback-timing.jsonl`입니다. `run`은 자식 명령이 끝날 때까지를 재고 명령 인자·출력을 타이밍 파일에 복사하지 않습니다. 자식 명령의 화면 출력은 가리지 않으며 권한과 Editor 조율 의무도 같습니다. 강제 종료라면 종료 이벤트가 없을 수 있습니다. 종료 보고에는 측정 경계·총 소요·가장 긴 관찰 구간·재시도·미분류/압축·최초 데모와 인계 차이를 적습니다.
 
 ## 다시 분석하기
 
-Python 표준 라이브러리로 선택한 **주 세션 JSONL 하나**를 분석할 수 있습니다. Editor를 실행하지 않습니다. 로컬 로그 형식은 안정적인 공개 API로 가정하지 않으며, 형식이 달라지면 지원 여부부터 확인합니다.
+`analyse`에는 Codex가 기록한 **주 세션 JSONL 하나**를 지정합니다. 앞에서 직접 만든 `phases.jsonl`과 `commands.jsonl`은 단계별 대조에 사용합니다. 분석에는 Python 표준 라이브러리만 필요합니다. 로컬 로그 형식이 달라지면 지원 여부부터 확인합니다.
 
 ```bash
 AIRBRIDGE_SESSION_LOG="/path/to/selected-session.jsonl"
@@ -44,7 +44,7 @@ python3 tools/workflow/profile_feedback.py analyse "$AIRBRIDGE_SESSION_LOG" \
   --output Artifacts/Diagnostics/feedback-profile.json
 ```
 
-날짜는 예시이며 UTC **작업 시작 시각** 기준 필터입니다. 실제 세션과 범위를 지정합니다. 완료 이벤트가 있는 작업과 관찰된 도구/압축 구간의 합집합을 사용하고, 누락 경계·실행 중인 기록은 한계로 표시합니다. 하위 에이전트 세션을 자동 합산하지 않습니다. 원시 대화·reasoning·명령 인자/출력·인증정보·전체 개인 설정 폴더는 공유하지 않습니다. 집계에는 시각·기간·고정된 분류만 남기고 원문은 로컬에 둡니다. OpenTelemetry 추가 수집은 아직 설정하지 않았습니다.
+날짜는 예시입니다. UTC **작업 시작 시각**이 `--since` 이상, `--until` 미만인 완료 작업만 집계합니다. 범위 안에서 시작해 종료 시각 이후에 끝난 작업도 전체 시간이 들어갑니다. 진행 중인 작업과 하위 에이전트 세션은 자동으로 합산하지 않습니다. 출력에서 도구 구간(`recorded_tool_active_s`), 도구와 겹치지 않는 문맥 압축(`context_only_s`), 미분류 시간(`unattributed_s`)을 구분합니다. 원시 대화·reasoning·명령 인자와 출력·인증정보·개인 설정은 로컬에 두고 시각·기간·고정된 분류만 공유합니다.
 
 ### Codex 응답 재시도 기록
 
@@ -83,10 +83,10 @@ TutorialHud는 `Artifacts/Diagnostics/solgae-two-deliveries/project`와 그 경�
 
 ### Linux 빌드 자원 측정
 
-[Android 사본 동기화](development.md#quest-반복-빌드)가 끝난 뒤 같은 셸에서 실행합니다. [Linux 계측 도구](../../tools/workflow/profile_linux.py)는 약 1초마다 호스트 전체의 논리 CPU별 사용률과 I/O 대기, 가용 메모리, 사용 중인 Swap, 누적 Swap 입출력 페이지 수를 UTC로 남깁니다. 명령 인자나 Unity 로그 내용은 계측 파일에 저장하지 않습니다.
+[Android 사본 동기화](development.md#quest-반복-빌드)의 `--apply`가 성공한 뒤 같은 셸에서 기본 `unity build` 명령 대신 아래 예시를 실행합니다. [Linux 계측 도구](../../tools/workflow/profile_linux.py)는 약 1초마다 논리 CPU별 사용률, 호스트 전체의 I/O 대기·가용 메모리·사용 중인 Swap·누적 Swap 입출력 페이지 수를 UTC로 남깁니다. 명령 인자나 Unity 로그 내용은 계측 파일에 저장하지 않습니다.
 
 ```bash
-RUN=$(mktemp -d "$PWD/Artifacts/Diagnostics/quest-run-XXXXXXXX")
+RUN=$(mktemp -d "$PWD/Artifacts/Diagnostics/quest-run-XXXXXXXX") &&
 python3 tools/workflow/profile_feedback.py run --events "$RUN/commands.jsonl" --phase android-build -- \
   env DOTNET_PROCESSOR_COUNT=3 python3 tools/workflow/profile_linux.py "$RUN/host.jsonl" \
   unity build "$QUEST_COPY" --target Android --execute-method AirBridge.Editor.FlightBuild.BuildRescueAndroid \
