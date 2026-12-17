@@ -91,12 +91,14 @@ namespace AirBridge.UI
                 float beat=crash ? game.PhaseTime : game.PhaseTime%1;
                 count.transform.localScale=Vector3.one*(1+.16f*Mathf.Exp(-beat*8));
             }
-            float since=run ? flight.Elapsed-game.Coins.LastTime : 99;
+            var pickups = free ? (CoinField)game.Free.Practice : game.Coins;
+            float since=run ? flight.Elapsed-pickups.LastTime : free ? Time.time-pickups.LastTime : 99;
             flash.gameObject.SetActive(since<.6f);
             if (since<.6f)
             {
-                int streak=game.Coins.Streak;
-                flash.text=streak%10==0 ? $"{Pickup}   |   {streak} IN A ROW" : Pickup;
+                int streak=pickups.Streak;
+                string label=free ? "+1 COIN" : Pickup;
+                flash.text=streak%10==0 ? $"{label}   |   {streak} IN A ROW" : label;
                 flash.fontSize=streak%10==0 ? 17 : 25;
                 flash.color=Color.Lerp(Gold, new Color(1,.8f,.2f,0),Mathf.InverseLerp(.34f,.6f,since));
                 flash.rectTransform.anchoredPosition=new Vector2(85,-23+35*since);
@@ -112,13 +114,16 @@ namespace AirBridge.UI
             string hint=null;
             if (free)
             {
-                state.text=$"FREE FLIGHT    |    {game.Passed} GATES";
-                counter.text=quest ? "Hold X to skip" : "Hold Enter to skip";
+                string hold = game.CanSkipWithBrake ? (quest ? "R Grip or X" : "Space or Enter") :
+                    (quest ? "X" : "Enter");
+                state.text=flight.AwaitingLift ? "FREE FLIGHT" : quest ? "FREE  |  Hold X to skip" :
+                    "FREE  |  Hold Enter to skip";
+                counter.text=$"{game.Passed} GATES    {pickups.Count} COINS";
                 time.text="";
-                if (flight.AwaitingLift) hint=quest ? "Right stick ↑ to lift off" : "Hold E to lift off";
+                if (flight.AwaitingLift) hint=(quest ? "Right stick ↑ to fly" : "E to fly")+"    |    Hold "+hold+" to skip";
                 else if ((flight.Elapsed>30 && flight.Elapsed%30<6) || (flight.LandingCleared && flight.Distance<5 && flight.HeightAboveGround<3))
                     hint="Land on the launch pad to start scoring";
-                else if (flight.Elapsed<6) hint="Orange gates are optional";
+                else if (flight.Elapsed<6) hint="Try gates and coins or fly freely";
             }
             else
             {

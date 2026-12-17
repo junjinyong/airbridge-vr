@@ -40,7 +40,10 @@ namespace AirBridge.Mission
         internal float PhaseTime => Time.time - transitioned;
         internal bool Recovering => Time.time < immunityUntil;
         private float transitioned, immunityUntil;
-        private bool skipArmed, liftArmed, neutral;
+        private bool liftArmed, neutral, tookOff;
+        private enum SkipButton { None, Brake, Confirm }
+        private SkipButton skipping;
+        internal bool CanSkipWithBrake => !tookOff && flight.AwaitingLift;
         private const float CrashDuration = 1.55f;
         private const float GraceSeconds = 1f;
         private void Enter(ChallengePhase phase)
@@ -75,11 +78,12 @@ namespace AirBridge.Mission
         internal void Dispose()
         {
             effects.Dispose();
+            Free.Practice?.Dispose();
             Coins?.Dispose();
             Target?.Dispose();
         }
 
-        private void ResetRun()
+        private void ResetRun(bool recoveringFree=false)
         {
             Crashes = Countdown = Choice = awarded = 0;
             centered = false;
@@ -87,19 +91,21 @@ namespace AirBridge.Mission
             namePending = false;
             Score = default;
             immunityUntil = 0;
-            skipArmed = liftArmed = neutral = false;
+            skipping = SkipButton.None;
+            liftArmed = neutral = false;
             SkipProgress = 0;
-            Free.Reset(false);
+            if (!recoveringFree) Free.Reset(false);
             Coins?.Reset(false,flight.launch.position);
             Target?.Center.gameObject.SetActive(false);
         }
 
         internal void StartFree() => Prepare(true);
         internal void StartScore() => Prepare(false);
-        private void Prepare(bool free)
+        private void Prepare(bool free, bool recoveringFree=false)
         {
             Enter(free ? ChallengePhase.FreeFlight : ChallengePhase.Ready);
-            ResetRun();
+            ResetRun(recoveringFree);
+            if (!recoveringFree) tookOff=false;
             flight.Training.Clear();
             course.ResetCourse();
             course.resident.gameObject.SetActive(false);
@@ -108,7 +114,7 @@ namespace AirBridge.Mission
             flight.PrepareLaunch();
             if (free)
             {
-                Free.Reset(true);
+                Free.Reset(true,recoveringFree);
                 var pad = course.transform.Find("119 drone operations center/Launch apron/Apron");
                 flight.Target(flight.launch,pad.GetComponent<Collider>(),false);
                 flight.landingRadius = 3.8f;
@@ -160,9 +166,22 @@ namespace AirBridge.Mission
                 return true;
             }
             if (Phase != ChallengePhase.FreeFlight) return true;
-            if (pressed && !ground.Connecting && !ground.ResetHeld) skipArmed = true;
-            if (!confirm || ground.ResetHeld) skipArmed = false;
-            SkipProgress = skipArmed ? Mathf.Min(1,SkipProgress + Time.unscaledDeltaTime/1.5f) : 0;
+            // Only a fresh press can start a hold. Never borrow time from the other button.
+            if (!flight.AwaitingLift) tookOff = true;
+            if (ground.ResetHeld || ground.Connecting ||
+                (skipping==SkipButton.Confirm && !confirm) ||
+                (skipping==SkipButton.Brake && (!pilot.Braking || !CanSkipWithBrake)))
+            {
+                skipping = SkipButton.None;
+                SkipProgress = 0;
+            }
+            else if (skipping==SkipButton.None)
+            {
+                if (pressed) skipping=SkipButton.Confirm;
+                else if (CanSkipWithBrake && pilot.BrakePressed) skipping=SkipButton.Brake;
+            }
+            if (skipping!=SkipButton.None)
+                SkipProgress = Mathf.Min(1,SkipProgress+Time.unscaledDeltaTime/1.5f);
             if (SkipProgress < 1) return false;
             StartScore();
             return true;
@@ -200,7 +219,13 @@ namespace AirBridge.Mission
                 centered = false;
                 effects.Note(Choice*2,.12f);
             }
-            if (!pressed) return;
+            if (pressed) ActivateResult(Choice);
+        }
+
+        internal void ActivateResult(int index)
+        {
+            if (!ShowMenu || index<0 || index>2) return;
+            Choice=index;
             if (Choice==0) StartScore();
             else if (Choice==1) StartFree();
             else course.scenario.StartScenario();
@@ -281,12 +306,13 @@ namespace AirBridge.Mission
                 return;
             }
             if (Phase != ChallengePhase.FreeFlight) return;
-            if (flight.State == FlightState.Failed) { StartFree(); return; }
+            if (flight.State == FlightState.Failed) { Prepare(true,true); return; }
             if (flight.State == FlightState.Succeeded) { StartScore(); return; }
             if (flight.AwaitingLift) return;
+            tookOff=true;
             Vector3 pos = flight.Body.position;
             if (pos.y - flight.launch.position.y > 2f) flight.LandingCleared = true;
-            Free.Sample(pos);
+            Free.Sample(pos, Time.time, ground.Eyes);
         }
     }
 }

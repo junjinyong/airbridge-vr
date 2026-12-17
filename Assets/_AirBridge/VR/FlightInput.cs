@@ -133,7 +133,7 @@ namespace AirBridge.VR
                     return;
                 }
                 if (!mission.InChallenge && rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
-                mission.BeginFlight();
+                if (!mission.InChallenge) mission.BeginFlight();
             }
             ReadRadio();
             if (lesson?.ControlsLocked == true) return; // Radio playback took control this frame.

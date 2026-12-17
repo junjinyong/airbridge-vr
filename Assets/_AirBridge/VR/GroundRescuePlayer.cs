@@ -63,7 +63,7 @@ namespace AirBridge.VR
         internal bool ResetHeld => resetPressedAt >= 0f;
         internal float ResetHoldProgress => !ResetHeld ? 0f :
             Mathf.Clamp01((Time.unscaledTime-resetPressedAt)/FullResetHoldSeconds);
-        private Camera Eyes => presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
+        internal Camera Eyes => presentation.IsQuest ? presentation.questCamera : presentation.desktopCamera;
 
         private void Awake()
         {
@@ -232,6 +232,7 @@ namespace AirBridge.VR
             Ray ray = default;
             bool valid = quest ? hands && hands.TryAim(out ray) : Mouse.current != null;
             if (valid && !quest) ray = Eyes.ScreenPointToRay(Mouse.current.position.ReadValue());
+            if (!quest) preflight.ReadKeyboard();
             bool inside = preflight.Point(ray, out float distance);
             if (quest && hands)
             {
@@ -255,6 +256,7 @@ namespace AirBridge.VR
         public void Exit(bool centerFlightView = false)
         {
             walking = false;
+            if (centerFlightView && !presentation.IsQuest && Application.isFocused) LockCursor();
             if (hands) hands.SetOnFoot(false);
             body.enabled = false;
             foreach (var action in new[] { move, look, turn, interact, confirm, menuDirection, skipDispatch }) action.Disable();
@@ -272,7 +274,16 @@ namespace AirBridge.VR
         private void Update()
         {
             if (scenario.mountain && UpdateMissionReset()) return;
-            if (!walking) return;
+            if (!walking)
+            {
+                if (scenario.mountain && !presentation.IsQuest &&
+                    scenario.mountain.flight.Challenge?.ShowMenu==true && Application.isFocused)
+                {
+                    Cursor.lockState=CursorLockMode.None;
+                    Cursor.visible=true;
+                }
+                return;
+            }
             if (scenario.mountain) UpdateDispatchSkip();
             if (presentation.IsQuest && scenario.mountain)
             {

@@ -8,7 +8,7 @@ AirBridge is a four-person Unity/C# training simulator for 119 emergency drone o
 
 **Trace a change.** Check [current behavior and validation](docs/project/status.md), find the relevant [requirement and source links](docs/project/requirements-review.md), then use the [runtime map](docs/project/architecture.md#runtime-files) and [Play Mode tests](Assets/_AirBridge/Tests/PlayMode/) to reproduce it. Keep changes small and playable.
 
-In **Start Mission**, Part 1 covers dispatch and loading through the control-station handoff. Part 2 includes the skippable loaded Tutorial, timed flight and first delivery. Part 3 starts at the final stable landing. The post-submission **Flight Challenge** shares the unladen lesson, then enters Free Flight and Score Challenge. See the [mode boundaries](docs/project/part2-plan.md#flight-challenge) before changing flight or reset behavior. Both kits affect handling. Load-dependent power use, battery depletion behavior and reviewed first-aid guidance remain open.
+In **Start Mission**, Part 1 covers dispatch and loading through the control-station handoff. Part 2 includes the skippable loaded Tutorial, timed flight and first delivery. Part 3 starts at the final stable landing. The post-submission [Flight Challenge](docs/project/requirements-review.md#g-flight-challenge) uses the same lesson without cargo, followed by Free Flight and Score Challenge. See the [mode boundaries](docs/project/part2-plan.md#flight-challenge) before changing flight or reset behavior. Both kits affect handling. Load-dependent power use, battery depletion behavior and reviewed first-aid guidance remain open.
 
 ## Sources and required reading
 

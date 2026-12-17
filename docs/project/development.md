@@ -48,13 +48,16 @@
 
 ### Flight Challenge
 
-수업에 제출한 APK는 이전 메뉴를 사용합니다. 새 게임은 아래 **Build Flight Challenge Linux demo**로 별도 빌드하세요. 게임과 배송은 같은 씬을 씁니다.
+수업 제출 후 추가한 게임입니다. 현재 소스의 [Linux·Quest 빌드](#자동-테스트와-빌드)에서는 같은 시작 메뉴에서 배송 임무와 비행 게임을 선택할 수 있습니다.
 
-- **Tutorial** 이륙 전 Space 또는 오른쪽 그립을 1.5초 누르면 건너뜁니다. **Free Flight**는 3인칭입니다. 양방향 주황 게이트는 선택 사항입니다. 패드에서 2 m 넘게 상승한 뒤 반경 3.8 m 안에 안정적으로 내리거나 Enter 또는 왼쪽 X를 1.5초 유지하세요. 비행 중 제동은 그대로 쓸 수 있습니다.
+- **Tutorial**과 **Free Flight**는 각각 첫 이륙 전에 Space 또는 오른쪽 그립을 1.5초 누르면 건너뜁니다. 두 단계 모두 건너뛰려면 버튼을 한번 놓고 다시 누르세요.
+- **Free Flight**는 3인칭으로 시작합니다. 게이트 통과와 동전 수집은 선택 사항입니다. 연습 동전은 [기체의 접근과 실제 카메라 시야](part2-plan.md#flight-challenge)를 고려해 보충합니다. 추락해도 게이트 통과 횟수와 획득 개수는 유지됩니다. 패드에서 2 m 넘게 상승한 뒤 반경 3.8 m 안에 안정적으로 내리거나, 언제든 Enter 또는 왼쪽 X를 1.5초 유지하면 점수 비행으로 넘어갑니다. 첫 이륙 뒤에는 추락으로 패드에 돌아와도 Space와 오른쪽 그립은 제동 전용입니다.
 - **Score Challenge**에서 E 또는 오른쪽 스틱을 위로 유지하면 3초 뒤 GO부터 비행 시간을 잽니다. 동전 100개는 각 5점, 80초 이내 완주는 200점이며 이후 초당 2점씩 줄어듭니다. 과녁 중심에서 2·5·8·12 m 이내 착륙 시 각각 300·230·150·70점입니다. 바깥에 안전하게 내리면 시계가 계속 돌아가며 다시 이륙할 수 있습니다.
 - 추락하면 조작을 놓으세요. 횟수 제한 없이 직전 체크포인트에서 복구합니다. 모은 동전은 유지하고 복구 시간은 빼며 회당 50점을 감점합니다. 완주하면 별 하나, 600점부터 둘, 850점부터 셋입니다.
-- 결과 연출은 4.5초입니다. 상위 5개 기록에 들면 영문 대문자와 숫자를 합쳐 최대 8자로 이름을 입력합니다. PC는 Backspace로 수정하고 Enter로 저장합니다. Quest는 오른손으로 가리켜 트리거로 선택하고 Save 또는 왼쪽 X로 저장합니다. 이름을 비워 확정하거나 Quest에서 Skip을 누르면 PILOT으로 남습니다. 동점은 같은 순위로 표시하며 먼저 세운 기록부터 다섯 자리까지 채웁니다.
-- A·D 또는 왼쪽 스틱으로 결과 메뉴를 고르고 Enter 또는 왼쪽 X로 확정합니다. 점수 비행 재도전은 곧바로 1인칭 출발 대기로 돌아갑니다. 기록은 기기별로 저장됩니다. **Settings → Clear scores → Erase leaderboard**를 선택하면 모두 지워집니다. 앱을 삭제해도 사라집니다.
+- 결과 연출은 4.5초입니다. 상위 5개 기록에 들면 영문 대문자와 숫자를 합쳐 최대 8자로 이름을 입력합니다. PC는 Backspace로 수정하고 Enter로 저장합니다. Quest는 오른손으로 가리켜 트리거로 선택하고 Save 또는 왼쪽 X로 저장합니다. 이름을 비워 확정하거나 Quest에서 Skip을 누르면 PILOT으로 남습니다. 동점은 같은 순위로 표시하며 먼저 세운 기록부터 다섯 자리까지 채웁니다. 동점 때문에 자리가 없으면 이름 입력 대신 공동 순위와 이유가 표시됩니다.
+- 결과 버튼은 마우스로 클릭하거나 오른손으로 가리킨 뒤 트리거를 누릅니다. A·D 또는 왼쪽 스틱으로 고른 뒤 Enter 또는 왼쪽 X로 확정할 수도 있습니다. 재도전하면 1인칭 출발 대기로 돌아갑니다.
+- 시작 메뉴의 **Leaderboard**에 기기별 상위 5개 기록과 전체 완주 횟수가 표시됩니다. **Clear**를 누르면 삭제용 PIN을 요구합니다. PC는 숫자 키·Backspace·Enter 또는 마우스를, Quest는 오른손 트리거를 사용합니다. PIN 입력 뒤 **Keep scores**는 취소, **Erase all**은 이름·점수·완주 횟수만 초기화합니다. 앱 삭제 시에도 기록이 사라집니다.
+- 전시용 기본 PIN은 `1190`입니다. [LeaderboardPanel.ExhibitionPin](../../Assets/_AirBridge/UI/LeaderboardPanel.cs)을 변경하고 다시 빌드할 수 있습니다. 공개된 코드로 실수에 의한 삭제를 줄이는 기능입니다. 검증할 때는 실제 기록을 지우지 않도록 임시 저장 키를 쓰는 Play Mode 검사를 사용하세요.
 
 ### 임무 조작
 
@@ -71,6 +74,7 @@
 | 119 통화·재청취 건너뛰기 | 수화기를 든 뒤 Space 1.5초 | 수화기를 든 뒤 오른쪽 그립 1.5초 |
 | 119 통화 처음부터 다시 듣기 | 물품 선택 중 전화기 클릭 | 물품 선택 중 전화기를 가리키고 오른쪽 트리거 |
 | 두 모드에서 Tutorial 건너뛰기 (연습 이륙 전) | Space를 새로 1.5초 누르기 | 오른쪽 그립을 새로 1.5초 누르기 |
+| 자유비행에서 점수 도전으로 이동 (비행 중에도 가능) | Enter 1.5초 | 왼쪽 X 1.5초 |
 | 자유비행·점수 비행에서 현재 구간 처음부터 | R 짧게 | 오른쪽 A 짧게 |
 | 연습 중 교관 설명 다시 듣기 (조작 가능 시, 연속 제동·착륙 단계 제외) | G | 오른쪽 트리거 0.7초 이상 |
 | 연습 중 복귀 무전 듣기 (세 번째 게이트 통과 후) | T | 오른쪽 트리거 짧게 |
@@ -202,6 +206,7 @@ unity command 'test status' --project-path "$PWD"
 
 | 검사 클래스 | 확인 범위 |
 | --- | --- |
+| `ChallengeTests`, `ChallengeScoreTests` | 튜토리얼과 자유비행 스킵, 연습 배치와 복구, 점수 코스, 결과 조작, 임시 저장 키로 순위·이름·초기화 검사 |
 | `MountainMissionTests` | 솔개마을 지령·적재, 비행·위험, 두 배송과 재시도 |
 | `TrainingNavigationTests` | 두 자막 크기의 21단계 배치, 입력 도식·추적 중단·본 비행 전환, 게이트와 화살표, 무전 중복 입력, 정지점 예측과 조기 착륙 |
 | `SolgaePresentationTests` | 보행 회전 중심, 비행 계기 간격, 주민 손 자세 |
@@ -223,7 +228,11 @@ unity command 'test status' --project-path "$PWD"
 
 솔개마을 빌드는 `RescueMission` 한 씬을 포함합니다. 독립 비행과 관측 지도는 각 루트와 인제 타일 16개, 기본 도형은 `WorkflowDemo`만 포함합니다. 저장된 씬의 Play를 끄고 기존 Editor 메뉴에서 빌드합니다. 플랫폼 전환이 필요하면 재임포트를 기다립니다. 에이전트는 열린 Editor에서 같은 빌드 메서드를 실행하고, 빌드 성공과 APK 해시를 확인한 뒤 설치합니다.
 
-다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. 전체 Play Mode 검사는 실시간 Tutorial 네 개를 포함하므로 제한 시간을 넉넉히 둡니다. Android 빌드에 `--allow-dirty-build`는 미커밋 변경을 시험할 때만 추가합니다.
+다음 배치 명령은 **저장하고 닫은 프로젝트** 또는 **독립된 작업 사본**에서 사용합니다. 같은 폴더에 두 번째 Editor를 띄우지 않습니다. 전체 Play Mode 검사는 실시간 Tutorial 네 개를 포함하므로 제한 시간을 넉넉히 둡니다. 미커밋 변경을 시험할 때만 빌드 명령에 `--allow-dirty-build`를 추가합니다. 이전 Linux 데모를 보관하려면 Unity CLI의 `--output`으로 별도 폴더의 실행 파일 경로를 지정하세요. 다음은 `-buildOutput`을 전달하는 CLI에서 사용하는 예시입니다.
+
+```bash
+unity build . --target StandaloneLinux64 --execute-method AirBridge.Editor.FlightBuild.BuildChallengeLinux --output "$PWD/Artifacts/Builds/RescueMission/LocalReview/Linux/AirBridge.x86_64" --timeout 1200 --no-tail --json
+```
 
 ```bash
 mkdir -p Artifacts/TestResults Artifacts/Logs
@@ -240,7 +249,7 @@ mkdir -p Artifacts/TestResults
 unity test . --mode PlayMode --filter 'AirBridge.Tests.Challenge;AirBridge.Tests.MountainMissionTests;AirBridge.Tests.TrainingNavigationTests;AirBridge.Tests.SolgaePresentationTests;AirBridge.Tests.PreflightTests.WoodlandRespectsSolgaeFlightAndVillage;AirBridge.Tests.PreflightTests.LensSamplesOnceForBothEyesAndClearsAfterRain' --output Artifacts/TestResults/solgae.xml --timeout 1800 --json
 ```
 
-새 게임만 검사하려면 위 필터를 `AirBridge.Tests.Challenge`로 바꿉니다. `--json` 뒤에 `-- -challengeCapture`를 추가하면 PC와 모의 Touch의 주요 장면을 `Artifacts/Diagnostics/challenge/`에 1920×1080 JPEG로 저장합니다. 모의 Touch의 녹화 구도는 기존 영상에서 추정한 값이며 양안 가독성과 착용감은 별도로 확인합니다. 테스트는 임시 기록 키를 사용합니다.
+비행 게임만 검사하려면 위 필터를 `AirBridge.Tests.Challenge`로 바꿉니다. `--json` 뒤에 `-- -challengeCapture`를 추가하면 PC와 모의 Touch의 주요 장면을 `Artifacts/Diagnostics/challenge/`에 1920×1080 JPEG로 저장합니다. 환경 변수 `AIRBRIDGE_CAPTURE_DIR`로 저장 폴더를 바꿀 수 있습니다. 모의 Touch의 녹화 구도는 기존 영상에서 추정한 값이며 양안 가독성과 착용감은 별도로 확인합니다. 테스트는 임시 기록 키를 사용합니다.
 
 ### Quest 반복 빌드
 
@@ -278,11 +287,13 @@ bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply &&
 
 ### PC 데모 실행
 
-PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래는 [Flight Challenge Linux 빌드](#자동-테스트와-빌드)를 저장소 루트에서 실행하는 예시입니다. 검증용 빌드를 따로 보관했다면 [버전별 경로](status.md#device-artifact-provenance)에서 해당 실행 파일을 선택합니다. 새로 clone한 환경에서는 먼저 Linux 빌드를 만듭니다.
+PC 데모를 인계할 때는 독립 실행 빌드를 전체화면으로 엽니다. 아래는 [Flight Challenge Linux 빌드](#자동-테스트와-빌드)를 저장소 루트에서 실행하는 예시입니다. 검증용 빌드를 따로 보관했다면 [Flight Challenge 검증 기록](status.md#flight-challenge)에서 해당 실행 파일을 선택합니다. 새로 clone한 환경에서는 먼저 Linux 빌드를 만듭니다.
 
 ```bash
 ./Artifacts/Builds/RescueMission/FlightChallenge/Linux/AirBridge.x86_64 -screen-fullscreen 1
 ```
+
+Ubuntu에서 에이전트가 실행을 맡으면 터미널이 닫혀도 데모가 유지되도록 로그인한 사용자의 세션에서 `systemd-run --user --collect --property=Type=exec` 뒤에 실행 파일의 절대 경로와 옵션을 붙입니다. 사용자 서비스에서 데스크톱에 접근할 수 있는지 확인하고, 기존 데모를 플레이 중이면 종료를 기다립니다.
 
 전체화면을 사용할 수 없으면 `-screen-fullscreen 0 -screen-width 1920 -screen-height 1080`으로 FHD 창을 엽니다. 인계 전에는 실제 화면 모드와 시작 화면을 확인합니다. Linux에서는 `Alt+F4`로 데모를 닫을 수 있습니다.
 

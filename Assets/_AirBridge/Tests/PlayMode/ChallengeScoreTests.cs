@@ -66,6 +66,50 @@ namespace AirBridge.Tests
         }
 
         [Test]
+        public void FullTiedRowsKeepEarlierNamesAndReportCompetitionRank()
+        {
+            for (int rank=1;rank<=5;rank++)
+            {
+                string key="AirBridge.Test."+System.Guid.NewGuid();
+                var board=new ChallengeLeaderboard(key);
+                try
+                {
+                    for (int i=0;i<5;i++)
+                    {
+                        Assert.AreEqual(i,board.Flights);
+                        Assert.AreEqual(-1,board.Entry(i));
+                        board.Submit(i<rank-1 ? 900 : 0);
+                        board.NameCurrent("P"+i);
+                        Assert.AreEqual(i==0,board.Record);
+                        Assert.False(board.TiedOutsideBoard);
+                        Assert.AreEqual(i,board.CurrentSlot);
+                    }
+                    board.Submit(0);
+                    Assert.False(board.Record);
+                    Assert.True(board.TiedOutsideBoard);
+                    Assert.AreEqual(rank,board.Rank);
+                    board.NameCurrent("EXTRA");
+                    board=new ChallengeLeaderboard(key);
+                    Assert.AreEqual(6,board.Flights);
+                    for (int i=0;i<5;i++) Assert.AreEqual("P"+i,board.Name(i));
+                    board.Submit(1000);
+                    Assert.True(board.Record);
+                    Assert.False(board.TiedOutsideBoard);
+                    board.NameCurrent("FIRST");
+                    board=new ChallengeLeaderboard(key);
+                    Assert.AreEqual("FIRST",board.Name(0));
+                    for (int i=1;i<5;i++) Assert.AreEqual("P"+(i-1),board.Name(i));
+                    board.Submit(1000);
+                    Assert.False(board.Record);
+                    Assert.False(board.TiedOutsideBoard);
+                    Assert.AreEqual(1,board.Rank);
+                    Assert.AreEqual(1,board.CurrentSlot);
+                }
+                finally { board.Clear(); }
+            }
+        }
+
+        [Test]
         public void BoundaryScores()
         {
             Assert.That(new ChallengeScore(100,80,0,0).Total,Is.EqualTo(1000));
@@ -82,6 +126,9 @@ namespace AirBridge.Tests
         [Test]
         public void PickupSweepsTheWholeFrame()
         {
+            Assert.AreEqual(2.35f,CoinField.PickupRadius);
+            Assert.True(CoinField.WithinReach(Vector3.back*12,Vector3.forward*12,Vector3.up*2.35f));
+            Assert.False(CoinField.WithinReach(Vector3.back*12,Vector3.forward*12,Vector3.up*2.36f));
             Assert.That(CoinCourse.WithinReach(Vector3.back*12, Vector3.forward*12,Vector3.right*2));
             Assert.False(CoinCourse.WithinReach(Vector3.back*12, Vector3.forward*12,Vector3.right*3));
             Assert.False(CoinCourse.WithinReach(Vector3.zero,Vector3.zero,Vector3.forward*3));

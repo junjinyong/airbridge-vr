@@ -83,7 +83,7 @@ namespace AirBridge.UI
                 summary.text=$"RANK  #{game.Board.Rank}     |     {game.Score.Total}";
                 lastName=null;
             }
-            int hit=Point();
+            int hit=Point(hands,panel,cursor,keys);
             if (hit>=0 && input.TriggerPressed)
             {
                 if (hit==Skip || hit==Save)
@@ -108,7 +108,7 @@ namespace AirBridge.UI
             }
         }
 
-        private int Point()
+        internal static int Point(TrackedRescueControllers hands,RectTransform panel,RectTransform cursor,Image[] keys)
         {
             if (!hands.TryAim(out Ray ray) || !new Plane(-panel.forward,panel.position).Raycast(ray,out float distance) ||
                 distance>4)

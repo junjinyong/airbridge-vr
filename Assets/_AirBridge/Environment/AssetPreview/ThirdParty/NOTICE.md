@@ -4,7 +4,7 @@ These sources supply the desktop review scene. Inje practice and standalone flig
 
 | Provider | Source | Selected content / modifications |
 | --- | --- | --- |
-| Innerscene | https://www.innerscene.com/tools/library/3d-parts/quadcopter-with-flight-electronics-a25968c1 | Original quadcopter GLB converted offline to OBJ/MTL; node transforms baked, normals regenerated, URP preview materials |
+| Innerscene | https://www.innerscene.com/tools/library/3d-parts/quadcopter-with-flight-electronics-a25968c1 | Original quadcopter GLB converted offline to OBJ/MTL with baked transforms, regenerated normals and URP materials. The flight prefab uses an airframe and four separate blade/hub meshes derived from this OBJ by FlightRotorBake. |
 | Grab3D | https://grab3d.com/models/electronics/defibrillator/ | AED FBX with wall holder; embedded textures extracted; URP materials reused on the scaled `DeliveryAED` prop. The creator discloses procedural geometry and AI-assisted generator code |
 | Kenney | https://kenney.nl/assets/city-kit-suburban | Three house FBXs, two tree FBXs, shared colour map and URP materials. Inje uses the original models for placement and approximate collision. The rural art pass replaces the visible groves with Wildfire Games trees and dresses selected houses with AirBridge farm meshes. |
 | Kenney | https://kenney.nl/assets/city-kit-roads | Straight, bend and crossroad FBXs and colour map; URP preview material; assembled flat connection sample |

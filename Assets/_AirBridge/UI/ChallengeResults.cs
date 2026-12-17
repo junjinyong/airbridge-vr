@@ -2,6 +2,7 @@ using AirBridge.Mission;
 using AirBridge.VR;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using static AirBridge.UI.PilotUi;
 
 namespace AirBridge.UI
@@ -11,17 +12,17 @@ namespace AirBridge.UI
         private static readonly Color Gold = new Color32(255,209,89,255);
         private static readonly Color Ink = new Color32(9,27,38,248);
         private static readonly Color Rail = new Color32(54,83,91,255);
-        private readonly RectTransform panel, footer, prompt;
-        private readonly Text total, rank, record, tip, field, saveHint;
+        private readonly RectTransform panel, footer, prompt, cursor;
+        private readonly Text total, rank, tieNote, record, tip, field, saveHint;
         private readonly Text[] rows = new Text[4], amounts = new Text[4], buttons = new Text[3];
         private readonly Text[] places = new Text[ChallengeLeaderboard.Capacity], names = new Text[ChallengeLeaderboard.Capacity],
             scores = new Text[ChallengeLeaderboard.Capacity];
         private readonly TrackedRescueControllers hands;
         private readonly FlightInput pilot;
         private ChallengeKeyboard keyboard;
-        private readonly Image[] backgrounds = new Image[3];
+        private readonly Image[] backgrounds = new Image[3], markers = new Image[3];
         private readonly ChallengeStar[] stars = new ChallengeStar[3];
-        private int lastTotal, lastChoice;
+        private int lastTotal, lastChoice, hover=-1;
         private string lastName;
         private bool revealFinished;
 
@@ -32,7 +33,9 @@ namespace AirBridge.UI
             panel = Panel(canvas,"Challenge result",new Vector2(.5f,.5f),-352,208,704,416,Ink);
             Line(panel,"Finish flag",24,-1,78,5,Mint);
             Text(panel,"Finish",24,-11,360,47,30,White,true).text="FLIGHT COMPLETE";
-            rank=Right(panel,"Rank",445,-14,234,40,20,Mint);
+            rank=Right(panel,"Rank",374,-14,305,40,20,Mint);
+            tieNote=Right(panel,"Tie note",328,-31,351,26,17,White);
+            tieNote.text="Earlier entries take priority.";
             Line(panel,"Rule",24,-60,656,1,Rail);
 
             total = Text(panel,"Score",24,-64,160,79,57,Gold,true);
@@ -75,10 +78,14 @@ namespace AirBridge.UI
             for (int i=0;i<3;i++)
             {
                 backgrounds[i]=Line(footer,actions[i],222*i,0,212,44,Rail);
-                buttons[i]=Text(footer,actions[i],222*i,0,212,44,19,White,true);
+                markers[i]=Line(footer,"Focus "+i,222*i,-41,212,3,Mint);
+                buttons[i]=Text(footer,actions[i]+" Label",222*i,0,212,44,19,White,true);
                 buttons[i].alignment=TextAnchor.MiddleCenter;
                 buttons[i].text=actions[i];
             }
+            cursor=Line(panel,"Pointer",0,0,7,7,White).rectTransform;
+            cursor.pivot=Vector2.one*.5f;
+            cursor.gameObject.SetActive(false);
             tip=Text(footer,"Input",0,-45,656,30,16,Muted);
             tip.alignment=TextAnchor.MiddleCenter;
         }
@@ -92,7 +99,10 @@ namespace AirBridge.UI
 
         internal void Hide()
         {
+            if (footer.gameObject.activeSelf && panel.gameObject.activeSelf && hands && hands.presentation.IsQuest)
+                hands.HideRay();
             panel.gameObject.SetActive(false);
+            cursor.gameObject.SetActive(false);
             keyboard?.Hide();
         }
 
@@ -147,19 +157,21 @@ namespace AirBridge.UI
                 panel.gameObject.SetActive(true);
                 footer.gameObject.SetActive(false);
                 prompt.gameObject.SetActive(false);
-                lastTotal=lastChoice=-1;
+                lastTotal=lastChoice=hover=-1;
                 lastName=null;
                 revealFinished=false;
-                rank.text="YOUR RANK   #"+board.Rank;
+                bool tied=board.TiedOutsideBoard;
+                rank.text=(tied ? "TIED FOR #" : "YOUR RANK   #")+board.Rank;
+                rank.rectTransform.anchoredPosition=new Vector2(374,tied ? -1 : -14);
+                tieNote.gameObject.SetActive(tied);
                 rows[0].text=$"Coins    {score.Coins} / {ChallengeScore.CoinCount}";
                 int tenths=Mathf.RoundToInt(score.Seconds*10);
                 rows[1].text=$"Flight time    {tenths/600}:{tenths/10%60:00}.{tenths%10}";
                 rows[2].text=$"From center    {score.Distance:0.00} m";
                 rows[3].text="Crashes    "+score.Crashes;
                 PaintBoard(board);
-                tip.text=quest ? "Left stick to select     |     X to confirm" : "A or D to select     |     Enter to confirm";
+                tip.text=quest ? "Point + right trigger     |     Left stick + X" : "Click an option     |     A or D + Enter";
             }
-            if (lastChoice>=0 && game.Choice==lastChoice) return;
             if (!revealFinished) Reveal(game);
             if (game.EnteringName)
             {
@@ -188,12 +200,36 @@ namespace AirBridge.UI
                 PaintBoard(board);
             }
             footer.gameObject.SetActive(true);
+            int hit=quest ? ChallengeKeyboard.Point(hands,panel,cursor,backgrounds) : MouseHit();
+            bool click=quest ? pilot.TriggerPressed : Mouse.current?.leftButton.wasPressedThisFrame==true;
+            // Ignore the input that revealed this footer, including Save and Skip.
+            if (lastChoice>=0 && hit>=0 && click)
+            {
+                game.ActivateResult(hit);
+                Hide();
+                return;
+            }
+            if (hit==hover && lastChoice==game.Choice) return;
+            hover=hit;
             lastChoice=game.Choice;
             for (int i=0;i<buttons.Length;i++)
             {
-                buttons[i].color=i==lastChoice ? Ink : White;
-                backgrounds[i].color=i==lastChoice ? Mint : Rail;
+                bool selected=i==lastChoice && hover<0;
+                markers[i].gameObject.SetActive(hover>=0 && i!=hover && i==lastChoice);
+                buttons[i].color=i==hover || selected ? Ink : White;
+                backgrounds[i].color=i==hover ? Amber : selected ? Mint : Rail;
             }
+        }
+
+        private int MouseHit()
+        {
+            var mouse=Mouse.current;
+            if (mouse==null) return -1;
+            var position=mouse.position.ReadValue();
+            for (int i=0;i<backgrounds.Length;i++)
+                if (RectTransformUtility.RectangleContainsScreenPoint(backgrounds[i].rectTransform,position,null))
+                    return i;
+            return -1;
         }
     }
 }

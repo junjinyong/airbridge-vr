@@ -116,15 +116,18 @@ Choose **Start Mission** for your first run. Left-click on PC or point with the 
 
 ### Playing Flight Challenge
 
-We added **Flight Challenge** for visitors after submitting the course project. The videos above and the submitted APK predate it. Build the current source to choose between **Start Mission** and **Flight Challenge** on the same menu.
+In **Flight Challenge**, you learn to fly an empty drone, then race through the mountain pass and land on a village bullseye. We added this game after submitting the course project, so it does not appear in the videos or the submitted APK. Build the current source and select **Flight Challenge** from the start menu.
 
-1. **Tutorial** teaches the controls with an empty drone. Hold `Space` or the right grip for 1.5 seconds before takeoff to skip it.
-2. **Free Flight** lets you explore at your own pace. Fly through the orange gates around the pad and behind the operations center from either side. Each gate reappears in a new location. Land back on the launch pad or hold `Enter` or left `X` for 1.5 seconds to advance.
-3. **Score Challenge** starts in first person. Hold `E` or push the right stick up through GO to take off. Collect coins on the mountain pass and land on the village bullseye. Your score combines coins, time and landing accuracy. After a crash, release the controls to resume at the last checkpoint with a 50-point penalty.
+1. **Tutorial** teaches the basic controls. To skip it, hold `Space` or the right grip for 1.5 seconds before takeoff.
+2. **Free Flight** gives you unlimited time to explore. Fly through orange gates from either side or practice fine control by collecting coins. Practice totals do not count toward your score. Land back on the launch pad or hold `Enter` or left `X` for 1.5 seconds to move on.
+3. **Score Challenge** starts in first person. Hold `E` or push the right stick up through the countdown to take off. Earn up to 1,000 points based on how many of the 100 coins you collect, how fast you fly and how close you land to the center of the target. After a crash, release the controls to resume at the last checkpoint with a 50-point penalty.
 
-If your score makes the local top five, you can enter up to eight letters (A–Z) or digits. On PC, type your name and press `Enter`. On Quest, use the right trigger to select keys and **Save** on the virtual keyboard. Skip to keep the name `PILOT`.
+To go straight to the race, **release the button** after skipping the Tutorial, then hold it again for 1.5 seconds before your first Free Flight takeoff. Once you’ve taken off, `Space` and the right grip act as brakes.
 
-On the results screen, use `A` and `D` or the left stick to choose another attempt, free flight or the main menu. Confirm with `Enter` or left `X`. [Scoring and local records](docs/project/development.md#flight-challenge)
+Open **Leaderboard** from the start menu to see the five best scores and the total number of completed runs on this device. Tied scores share a rank. If two runs tie for the last slot, the earlier one keeps it. [Scoring and local records](docs/project/development.md#flight-challenge)
+
+- **Enter a name** when prompted. Use up to eight letters (A–Z) or digits. Press `Enter` on PC or select **Save** on the Quest virtual keyboard. Skip to keep the name `PILOT`.
+- **On the results screen**, choose to retry, return to free flight or open the main menu. On PC, click or use `A` and `D` followed by `Enter`. On Quest, point and pull the right trigger, or choose with the left stick and press left `X`.
 
 ## Controls
 

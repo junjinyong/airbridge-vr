@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 
 namespace AirBridge.Tests
 {
-    public sealed class ChallengeTests
+    public sealed partial class ChallengeTests
     {
         private FlightMission flight;
         private MountainCourse world;
@@ -78,27 +78,50 @@ namespace AirBridge.Tests
             var menu=(AirBridge.UI.PreflightMenu)typeof(GroundRescuePlayer)
                 .GetField("preflight",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(player);
             var panel=GameObject.Find("Solgae preflight").transform;
-            void Click(int option)
+            void Click(string name)
             {
-                var row=(RectTransform)panel.Find("Flight desk/Option "+option);
-                Assert.True(row.gameObject.activeInHierarchy,"Option "+option);
+                var row=(RectTransform)panel.Find(name);
+                Assert.True(row.gameObject.activeInHierarchy,name);
                 Vector3 point=row.TransformPoint(row.rect.center);
                 Assert.True(menu.Point(new Ray(point-row.forward,row.forward),out _));
                 menu.Select(false,false);
             }
-            game.Board.Submit(673);
-            Click(2);
-            Click(6);
+            IEnumerator Press(Key key)
+            {
+                Keys(key);
+                yield return null; yield return null;
+                Keys();
+                yield return null; yield return null;
+            }
+
+            var options=world.scenario.Options;
+            options.GentleTurn=true;
+            for (int i=0;i<7;i++) game.Board.Submit(673-i);
+            Click("Flight desk/Option 6");
+            Assert.AreEqual(7,new ChallengeLeaderboard(testKey).Flights);
+            Click("Leaderboard Scores/Clear");
+            yield return Press(Key.Digit8);
+            yield return Press(Key.Backspace);
+            foreach (char c in "1191") Click("Leaderboard Pin/"+c);
+            Click("Leaderboard Pin/OK");
+            Assert.True(panel.Find("Leaderboard Pin").gameObject.activeSelf);
+            Assert.AreEqual(7,game.Board.Flights);
+            Click("Leaderboard Pin/Cancel");
+            Click("Leaderboard Scores/Clear");
+            foreach (var k in new[]{Key.Digit1,Key.Numpad1,Key.Digit9,Key.Numpad0,Key.Enter}) yield return Press(k);
+            Click("Leaderboard Confirm/Keep scores");
             Assert.That(game.Board.Entry(0),Is.EqualTo(673));
-            Click(0);
-            Assert.That(game.Board.Entry(0),Is.EqualTo(673));
-            Click(3);
-            Click(2);
-            Click(6);
-            Click(1);
+            Click("Leaderboard Scores/Clear");
+            foreach (char c in "1190") Click("Leaderboard Pin/"+c);
+            Click("Leaderboard Pin/OK");
+            Assert.AreEqual(7,game.Board.Flights);
+            Click("Leaderboard Confirm/Erase all");
+            Assert.Zero(game.Board.Flights);
+            Assert.Zero(new ChallengeLeaderboard(testKey).Flights);
             Assert.That(new ChallengeLeaderboard(testKey).Entry(0),Is.EqualTo(-1));
-            Click(3);
-            Click(1);
+            Assert.True(options.GentleTurn);
+            Click("Leaderboard Scores/Back");
+            Click("Flight desk/Option 1");
             Assert.True(flight.Practicing);
         }
 
@@ -112,6 +135,7 @@ namespace AirBridge.Tests
         {
             const string layout="AirBridgeChallengeTouch";
             InputDevice left=null,right=null;
+            Mouse mouse=quest ? null : InputSystem.AddDevice<Mouse>();
             var eye=quest ? platform.questCamera : platform.desktopCamera;
             var scene=world.gameObject.scene;
             int startFrame=Time.frameCount;
@@ -141,12 +165,42 @@ namespace AirBridge.Tests
                 world.scenario.StartScenario();
                 yield return new WaitForSeconds(.4f);
                 Capture(eye,"menu");
+                var hands=Object.FindFirstObjectByType<TrackedRescueControllers>();
+                foreach (var model in new[]{hands.leftModel,hands.rightModel})
+                foreach (var tip in new[]{"Thumb contact","Index contact"})
+                {
+                    var part=model.Find(tip);
+                    Assert.NotNull(part.GetComponent<MeshFilter>().sharedMesh);
+                    Assert.IsNull(part.GetComponent<Collider>());
+                }
+                game.Board.Submit(966);
+                game.Board.NameCurrent("KAI");
+                game.Board.Submit(754);
+                game.Board.NameCurrent("SONG");
+                yield return PointAt("Solgae preflight/Flight desk/Option 6");
+                Capture(eye,"board");
+                yield return PointAt("Solgae preflight/Leaderboard Scores/Clear");
+                foreach (char c in "1190") yield return PointAt("Solgae preflight/Leaderboard Pin/"+c);
+                Capture(eye,"pin");
+                yield return PointAt("Solgae preflight/Leaderboard Pin/OK");
+                Capture(eye,"confirm");
+                yield return PointAt("Solgae preflight/Leaderboard Confirm/Erase all");
+                Assert.Zero(game.Board.Flights);
+                yield return PointAt("Solgae preflight/Leaderboard Scores/Back");
                 world.scenario.BeginTutorial();
                 yield return Until(()=>flight.Training.CanSkip,"Training did not arm");
                 yield return new WaitForSeconds(.6f);
                 Input(brake:true);
-                yield return Until(()=>game.Phase==ChallengePhase.FreeFlight,"Tutorial skip");
+                yield return Until(()=>game.Phase==ChallengePhase.FreeFlight,"Tutorial skip",9);
+                yield return new WaitForSecondsRealtime(1.7f);
+                Assert.AreEqual(ChallengePhase.FreeFlight,game.Phase,"Held brake crossed two phases");
+                Assert.Zero(game.SkipProgress);
                 Input();
+                yield return null; yield return null;
+                Input(brake:true);
+                yield return Until(()=>game.Phase==ChallengePhase.Ready,"Brake skip before lift");
+                Input();
+                game.StartFree();
                 yield return new WaitForSeconds(.9f);
                 Capture(eye,"free");
                 Assert.That(GameObject.Find("Challenge score"),Is.Not.Null);
@@ -155,6 +209,13 @@ namespace AirBridge.Tests
                 Input();
                 yield return new WaitForSeconds(.3f);
                 Capture(eye,"gate");
+                Input(brake:true);
+                yield return new WaitForSecondsRealtime(1.7f);
+                Assert.True(flight.controller.ActiveBrake);
+                Assert.Zero(game.SkipProgress);
+                Assert.AreEqual(ChallengePhase.FreeFlight,game.Phase);
+                Input();
+                yield return null; yield return null;
                 var controls=(RectTransform)platform.hud.transform.Find("Pilot radio");
                 Assert.That(controls.gameObject.activeInHierarchy);
                 if (quest)
@@ -265,14 +326,13 @@ namespace AirBridge.Tests
                 Assert.That(GameObject.Find("Name entry"),Is.Null);
                 Assert.That(GameObject.Find("Challenge result/Local top five/Pilot 2").GetComponent<UnityEngine.UI.Text>().text,
                     Is.EqualTo(game.Board.Name(2)));
+                Assert.IsNull(GameObject.Find("Challenge result/Tie note"));
                 Capture(eye,"complete");
-                Input(move:quest ? 1 : -1);
-                yield return Until(()=>game.Choice==(quest ? 1 : 2),"Result selection");
+                Input(move:quest ? -1 : 1);
+                yield return Until(()=>game.Choice==(quest ? 2 : 1),"Result selection");
                 Input();
                 yield return null;
-                Input(confirm:true);
-                yield return null; yield return null;
-                Input();
+                yield return PointAt("Challenge result/Finish actions/"+(quest ? "Free Flight" : "Main Menu"),true);
                 yield return new WaitForSeconds(.3f);
                 Assert.That(game.Phase,Is.EqualTo(quest ? ChallengePhase.FreeFlight : ChallengePhase.Off));
                 Assert.That(game.Target.Center.gameObject.activeInHierarchy,Is.False);
@@ -291,6 +351,7 @@ namespace AirBridge.Tests
             }
             finally
             {
+                if (mouse!=null) InputSystem.RemoveDevice(mouse);
                 if (left!=null) InputSystem.RemoveDevice(left);
                 if (right!=null) InputSystem.RemoveDevice(right);
                 if (quest) InputSystem.RemoveLayout(layout);
@@ -298,24 +359,57 @@ namespace AirBridge.Tests
 
             IEnumerator Tap(string label)
             {
-                var key=(RectTransform)GameObject.Find("Pilot keyboard/Key "+label).transform;
-                Assert.That(key.Find("Letter").GetComponent<UnityEngine.UI.Text>().text,Is.EqualTo(label));
+                yield return PointAt("Pilot keyboard/Key "+label);
+            }
+
+            IEnumerator PointAt(string path,bool footer=false)
+            {
+                var button=GameObject.Find(path);
+                Assert.NotNull(button,path);
+                var key=(RectTransform)button.transform;
                 var point=key.TransformPoint(key.rect.center);
                 var space=eye.transform.parent;
-                var origin=eye.transform.TransformPoint(.18f,-.23f,.12f);
                 foreach (bool click in new[]{false,true,false})
                 {
-                    using (StateEvent.From(right,out var e))
+                    if (!quest)
                     {
-                        ((Vector3Control)right["pointerPosition"]).WriteValueIntoEvent(space.InverseTransformPoint(origin),e);
-                        ((QuaternionControl)right["pointerRotation"]).WriteValueIntoEvent(
-                            Quaternion.LookRotation(space.InverseTransformDirection(point-origin)),e);
-                        ((ButtonControl)right["isTracked"]).WriteValueIntoEvent(1f,e);
-                        ((IntegerControl)right["trackingState"]).WriteValueIntoEvent(3,e);
-                        ((ButtonControl)right["triggerPressed"]).WriteValueIntoEvent(click ? 1f : 0f,e);
-                        InputSystem.QueueEvent(e);
+                        var xy=footer ? RectTransformUtility.WorldToScreenPoint(null,point) :
+                            (Vector2)eye.WorldToScreenPoint(point);
+                        InputSystem.QueueStateEvent(mouse,new MouseState{position=xy}.WithButton(MouseButton.Left,click));
+                    }
+                    else
+                    {
+                        // Supply both grip poses as well as the independent pointer pose.
+                        foreach (var hand in new[]{left,right})
+                        using (StateEvent.From(hand,out var pose))
+                        {
+                            var local=eye.transform.TransformPoint(hand==left ? -.22f : .22f,-.19f,.51f);
+                            ((Vector3Control)hand["devicePosition"]).WriteValueIntoEvent(space.InverseTransformPoint(local),pose);
+                            ((QuaternionControl)hand["deviceRotation"]).WriteValueIntoEvent(Quaternion.identity,pose);
+                            ((ButtonControl)hand["isTracked"]).WriteValueIntoEvent(1f,pose);
+                            ((IntegerControl)hand["trackingState"]).WriteValueIntoEvent(3,pose);
+                            if (hand==left) InputSystem.QueueEvent(pose);
+                            else
+                            {
+                                ((Vector3Control)right["pointerPosition"]).WriteValueIntoEvent(space.InverseTransformPoint(local),pose);
+                                ((QuaternionControl)right["pointerRotation"]).WriteValueIntoEvent(
+                                    Quaternion.LookRotation(space.InverseTransformDirection(point-local)),pose);
+                                ((ButtonControl)right["triggerPressed"]).WriteValueIntoEvent(click ? 1f : 0f,pose);
+                                InputSystem.QueueEvent(pose);
+                            }
+                        }
                     }
                     yield return null; yield return null;
+                    if (footer && !click && game.ShowMenu)
+                    {
+                        if (quest)
+                        {
+                            var tracked=Object.FindFirstObjectByType<TrackedRescueControllers>();
+                            Assert.True(tracked.leftModel.gameObject.activeInHierarchy && tracked.rightModel.gameObject.activeInHierarchy);
+                            Assert.True(tracked.beam.enabled);
+                        }
+                        Capture(eye,"pointer");
+                    }
                 }
             }
 
@@ -488,6 +582,16 @@ namespace AirBridge.Tests
             var pos=game.Coins.Positions;
             Assert.That(pos.Length,Is.EqualTo(100));
             Assert.That(pos[0],Is.EqualTo(flight.launch.position+Vector3.up*3));
+            // Sample every segment of the original race at its authored spacing.
+            var launch=flight.launch.position;
+            var finish=game.Target.Center.position;
+            var route=new System.Collections.Generic.List<Vector3>{launch+Vector3.up*3,
+                launch+new Vector3(1,8,10),launch+new Vector3(7,16,28)};
+            route.AddRange(world.corridor[2..]);
+            route.AddRange(new[]{finish+new Vector3(4,16,-35),finish+new Vector3(1,10,-14),finish+Vector3.up*4});
+            var path=new MountainGuidancePath(route.ToArray());
+            Assert.That(path.Length,Is.EqualTo(563.108f).Within(.05f));
+            for(int i=0;i<100;i++) Assert.Less(Vector3.Distance(pos[i],path.PointAt(path.Length*i/99)),.001f);
             Assert.That(game.Target.Ground.name,Is.EqualTo("Pass relief"));
             for (int i=0;i<pos.Length;i++)
             {
@@ -565,6 +669,7 @@ namespace AirBridge.Tests
             Assert.That(game.Score.Total,Is.EqualTo(game.Coins.Count*5+400));
             yield return Until(()=>game.ShowMenu,"No name needed outside top five",7);
             Assert.That(game.Board.Rank,Is.EqualTo(6));
+            Assert.IsNull(GameObject.Find("Challenge result/Tie note"));
             Assert.That(world.scenario.ResetFlight());
             Assert.That(view.IsThirdPerson,Is.False);
         }
@@ -598,6 +703,103 @@ namespace AirBridge.Tests
         }
 
         [UnityTest]
+        public IEnumerator PracticeLayoutAcrossSeeds()
+        {
+            game.StartFree();
+            var free=game.Free;
+            var coins=free.Practice;
+            var pad=flight.launch.position;
+            var visited=new System.Collections.Generic.HashSet<Vector3>();
+            for (int seed=0;seed<40;seed++)
+            {
+                free.Reset(true,false,seed);
+                Assert.That(coins.Count,Is.Zero);
+                for (int i=0;i<coins.Positions.Length;i++)
+                {
+                    Assert.True(coins.Available(i),$"seed {seed}, coin {i}");
+                    Vector3 p=coins.Positions[i];
+                    Assert.False(Physics.CheckSphere(p,2.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore));
+                    Assert.That(Vector3.Distance(pad,p),Is.GreaterThan(11.9f));
+                    for (int j=0;j<i;j++)
+                        Assert.Greater(Vector3.Distance(p,coins.Positions[j]),5.5f);
+                    if (i>3 && i<8) Assert.That(Vector3.Distance(p,coins.Positions[i-1]),Is.EqualTo(5.69f).Within(.01f));
+                }
+                Assert.That(Vector3.Distance((coins.Positions[8]+coins.Positions[9])*.5f,free.Opening(0).position),Is.LessThan(.1f));
+                float now=Time.time;
+                for (int n=0;n<6;n++)
+                {
+                    var opening=free.Opening(n%3);
+                    var center=opening.position;
+                    visited.Add(center);
+                    var delta=opening.forward*5;
+                    free.Sample(center-delta,now,platform.desktopCamera);
+                    free.Sample(center+delta,now+.1f,platform.desktopCamera);
+                    free.Sample(center+delta,now+1,platform.desktopCamera);
+                    Assert.Greater(Vector3.Distance(center,opening.position),1);
+                    now+=2;
+                }
+                Assert.GreaterOrEqual(free.Passed,6);
+            }
+            Assert.That(visited.Count,Is.GreaterThanOrEqualTo(24));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PracticePickupsAndRecovery()
+        {
+            game.StartFree();
+            flight.ReadLaunch(0,false);
+            flight.ReadLaunch(1,false);
+            var free=game.Free;
+            free.Reset(true,false,7);
+            var coins=free.Practice;
+            var pad=flight.launch.position;
+            float now=Time.time;
+            var eye=platform.desktopCamera;
+            var target=coins.Positions[0];
+            coins.Sample(target,now,eye);
+            int before=coins.Count;
+            Assert.Positive(before);
+            coins.Sample(target,now+.3f,eye);
+            Assert.AreEqual(before,coins.Count);
+            coins.Sample(target,now+2,eye);
+            Assert.True(coins.Available(0));
+            Assert.Greater(Vector3.Distance(target,coins.Positions[0]),11.9f);
+            var a=coins.Positions[3];
+            var b=coins.Positions[7];
+            coins.Resume(a);
+            before=coins.Count;
+            coins.Sample(b,now+3,eye);
+            Assert.AreEqual(before+5,coins.Count);
+            coins.Sample(b,now+4,eye);
+            coins.Sample(b,now+6,eye);
+            Assert.True(coins.Available(4));
+            Assert.Greater(Vector3.Distance(a,coins.Positions[3]),5);
+            var leave=coins.Positions[3];
+            var near=leave+Vector3.up*5;
+            coins.Resume(near);
+            coins.Sample(near,now+65,eye);
+            Assert.AreEqual(leave,coins.Positions[3],"Never move an approaching target");
+            var far=pad+Vector3.up*45;
+            coins.Resume(far);
+            coins.Sample(far,now+66,eye);
+            Assert.AreEqual(leave,coins.Positions[3],"An untouched trail never expires");
+            free.Sample(free.Opening(0).position+Vector3.forward*5,now+70,eye);
+            before=coins.Count;
+            int gates=free.Passed;
+            Assert.Positive(gates);
+            flight.Fail("Test practice reset");
+            yield return Until(()=>flight.AwaitingLift,"Return to pad");
+            Assert.That(coins.Count,Is.EqualTo(before));
+            Assert.That(free.Passed,Is.EqualTo(gates));
+            Assert.False(game.CanSkipWithBrake);
+            Assert.That(game.Board.Entry(0),Is.EqualTo(-1));
+            game.StartScore();
+            Assert.Zero(game.Coins.Count+game.Passed+coins.Count+game.Points);
+            Assert.IsNull(GameObject.Find("Practice coins"));
+        }
+
+        [UnityTest]
         public IEnumerator FieldHasClearOpeningsAndApproach()
         {
             game.StartScore();
@@ -611,7 +813,7 @@ namespace AirBridge.Tests
                     site.Rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 foreach (var hit in obstacles) blocked.Add($"{site.Offset} intersects {hit.name}");
             }
-            Assert.That(blocked,Is.Empty);
+            Assert.That(blocked,Is.Empty,string.Join(", ",blocked));
             Vector3 center=game.Target.Center.position;
             var objects=Physics.OverlapSphere(center,ChallengeScore.Radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             foreach (var obj in objects)

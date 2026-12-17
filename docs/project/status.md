@@ -1,6 +1,6 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 17 December 2026.** Flight Challenge is a post-submission addition. The team played the earlier Linux and standalone Quest 3 demos. The course APK matches the **TutorialHud** build tested before submission. The [Flight Challenge](#flight-challenge) APK has since launched on Quest 3. The [short demo](../../README.en.md#reading-the-flight-display) shows the Quest HUD in flight. Windows playback and on-device performance measurements remain unconfirmed.
+**Solgae Village · 17 December 2026.** The submitted [TutorialHud APK](#device-artifact-provenance) covers the 119 delivery mission. The current [Flight Challenge build](#flight-challenge) also offers free flight and a scored race. The Linux demo passed a manual playtest. The same gameplay code launched on Quest 3. Full headset gameplay checks, performance measurements and Windows playback remain open.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
@@ -22,18 +22,20 @@
 
 ### Flight Challenge
 
-The local Linux player under `Artifacts/Builds/RescueMission/FlightChallenge/Linux/` includes both modes. It opened at the Solgae menu in one 3072 × 1920 fullscreen window. The SHA-256 of `AirBridge_Data/Managed/AirBridge.Runtime.dll` is `56fab45eaa74669db3087264595103b84b9e0b0c9fa0f5248e152ed2eba6716d`. The submitted Quest APK and earlier videos cover the delivery version only. The new game still needs a human balance check.
+**Current build.** The local outputs below share the `RescueMission` scene and the same gameplay code. A fresh checkout needs a [local build](development.md#자동-테스트와-빌드). Build paths are relative to `Artifacts/Builds/RescueMission/RotorPractice/`.
 
-**Flight Challenge on Quest 3.** Unity 6000.3.24f1 built the updated gates and name entry in the isolated Android project (ARM64 IL2CPP, OptimizeSize). After clean installation, the on-device APK matched `Artifacts/Builds/RescueMission/FlightChallenge/Android/AirBridgeRescueMission.apk` (SHA-256 `aa4b208ef2870094b391d898ba324fa4e6cd2b18833d4d46679b1b5b8718caa0`). OpenXR reached `FOCUSED`. See local `Artifacts/Diagnostics/flight-challenge-quest/`.
+| Platform | Artifact and verification |
+| --- | --- |
+| Linux | `Linux/AirBridge.x86_64 -screen-fullscreen 1` ran fullscreen at 3072 × 1920. `AirBridge_Data/Managed/AirBridge.Runtime.dll` SHA-256 `aa37dd1ca85b4be39180ee3c64bf688e9e54052c058072ae5e466a30650efb05` |
+| Quest 3 | `Android/AirBridgeRescueMission.apk` (ARM64 IL2CPP, OptimizeSize). After clean installation the device copy matched SHA-256 `7d6834aba4ef58c0ac20bb827627bb8c0f18f2e7c690f46c4ce410a28430374c`. OpenXR reached `FOCUSED`. See `Artifacts/Diagnostics/rotor-practice-quest/`. |
 
-Startup logged four missing `SphereCollider` errors when [TouchControlMotion](../../Assets/_AirBridge/VR/TouchControlMotion.cs) created the finger indicators. The code immediately discards those colliders. Check the indicators, actual Touch input, gameplay and saved names after an app restart on the headset.
+The earlier Quest build logged four missing `SphereCollider` errors when creating finger markers. [TouchControlMotion](../../Assets/_AirBridge/VR/TouchControlMotion.cs) now loads the sphere mesh directly. No recurrence appeared in the new startup log. Verify the four markers and [flight behavior on the headset](#preflight-and-flight-checks-requiring-a-headset).
 
-**Gate and leaderboard update.** On Unity 6000.3.24f1 for Linux, two gate tests and ten input, scoring and regression tests passed (`Artifacts/Diagnostics/challenge-names/gate-check.xml` and `result-check.xml`). The tests check 25 m in both directions at all 16 sites, existing anonymous records, ties, name entry, deletion, saving, skipping, retry and delivery reset. PC and simulated Touch captures show a full board at 1920 × 1080. Physical pointing and headset comfort remain unverified.
+**Unity 6000.3.24f1 on Linux.** All 30 selected Play Mode cases passed on their final run. For local evidence, take the last result per test in `Artifacts/Diagnostics/rotor-practice/` in order across `targets.xml`, `visual.xml`, `rotors.xml`, `spin2.xml`, `regression.xml`, `repeat.xml`. [How to run the checks](development.md#솔개마을-pr-검증)
 
-**Initial game on Unity 6000.3.24f1, Linux.** Before the gate and leaderboard update, 61 distinct Play Mode tests passed across targeted runs. Local evidence is in `Artifacts/Diagnostics/challenge/`. Use `lesson.xml` (empty desktop Tutorial), `missionlesson2.xml` (loaded simulated Touch Tutorial), `regression.xml` (57 cases including both delivery handoffs), `polish.xml` and then `flight-run.xml`. The last two runs wrote complete Unity XML despite their command wrappers exiting early.
-
-- Scripted keyboard and Touch inputs covered skips, lift, scoring, result choices and return to the other mode. The tests exercise a temporary local score key, reload and deletion. They use controlled poses for repeatable crossings, impacts, recovery and scoring boundaries. The desktop and simulated Touch captures exercise both HUD layouts at 1920 × 1080. The latter uses the earlier recording's optical center and focal length in a mono camera.
-- A separate controller-driven run used continuous physics at 4× simulation speed. It reached the green ring by coasting (2.80 m). The pilot test then braked before descending and finished with 94 coins, 125.6 s, 0.36 m error and no crashes for 879 points. The landing rules did not change between runs. This verifies reachability. A visitor's score distribution remains unknown.
+- The Tutorial powers the motors on the pad. Free Flight starts with them off. Tests check thrust changes during steering, spin-down after failure, and both loaded deliveries through handover. Compare multiple frames in `spin2/`.
+- Practice checks cover 40 gate layouts, 32 view and approach cases, 20 detached gates and 32 refill cycles with simulated time, including blocked placement. Temporary leaderboard keys exercise migration, tied ranks 1–5, reload and PIN clearing. Desktop and simulated Touch images in `targets/` and `visual/` use a mono camera.
+- The 4× controller-driven race matched the previous run at 94 coins in 125.6 s, 0.36 m from center and 879 points. Other tests set poses for repeatable crossings, crashes and landings.
 
 ### Shared project check
 
@@ -64,8 +66,8 @@ Paired Editor renders at 1152 × 648 averaged 13.97 and 13.57 ms across view med
 
 A clone includes the project inputs. [Build locally](development.md#자동-테스트와-빌드) or request a particular artifact from the team. A fresh build can have a different hash. Compare the installed APK with the chosen file since every demo shares an app ID.
 
-- **Linux.** The team tested `Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64` fullscreen at 3072 × 1920 with the stopping estimate. Runtime DLL SHA-256 `4649d0ed73d32a6aacff3aa5e96f5008320ff3f871e86790370d141e38442446`. See `solgae-auto-hud/`. The Quest layout changed afterward.
-- **Quest 3.** `AirBridge_VR_Quest3.apk` is a byte-for-byte copy of `Artifacts/Builds/RescueMission/TutorialHud/Android/AirBridgeRescueMission.apk`. Its SHA-256 matches both the team's submission record and the device copy checked after clean installation in `quest-hud-layout/installed.sha256`.
+- **Earlier Linux delivery build.** The team tested `Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64` fullscreen at 3072 × 1920 with the stopping estimate. Runtime DLL SHA-256 `4649d0ed73d32a6aacff3aa5e96f5008320ff3f871e86790370d141e38442446`. See `solgae-auto-hud/`. The Quest layout changed afterward.
+- **Submitted Quest 3 build.** `AirBridge_VR_Quest3.apk` is a byte-for-byte copy of `Artifacts/Builds/RescueMission/TutorialHud/Android/AirBridgeRescueMission.apk`. Its SHA-256 matches both the team's submission record and the device copy checked after clean installation in `quest-hud-layout/installed.sha256`.
 
 ```text
 1d1c30f97fc59438e5936f5091f501ca1f7efb7e78e64fdaac949eff55790728  AirBridge_VR_Quest3.apk
@@ -85,7 +87,7 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 2. Fly the empty Tutorial. Look away and return to the white marker without steering. Check the chase anchor and optional orbit. Release both axes. Accelerate to the chime and stop with right grip. Compare right-grip braking with releasing the stick. Check view comfort during both half-turns, narration timing, wrong inputs, the optional X retry and A after a crash.
 3. Fly the loaded lesson through all three gates. Look behind and tilt your head. Check that the orange pointer remains readable, disappears on finding the frame and leaves aircraft turn guidance intact. Test a reverse crossing. Tap the right trigger once for the return order. Check for a single confirmation, compare the fixed dashed circle with the ground dot while braking, release the right grip and try a low hover or a direct gentle landing with the left grip. On another run skip before liftoff. Verify the chosen starting view, preserved head tilt and a fresh climb to start the clock.
 4. Check forest transitions, rain in both eyes, hazards, search clues and both receipts. Approach each yard with left grip and partial or full right-stick descent. Check drift, abort a landing by climbing, then keep precision held through confirmation. Check that the first receipt restores the touchdown view and heading before relaunch. Ask about the wave, grip and carry. Test a failed sortie and retry with A.
-5. In Flight Challenge, check both skips, both directions through the rear gate, the first-person coin trail and checkpoint recovery. On a top-five finish, check right-trigger typing, Delete, Save, Skip, and the transition to left-stick selection. Check the 16:9 crop and the headset separately.
+5. On the public board, try Cancel and Keep scores without erasing real records. In Flight Challenge, release and re-press the grip between skips, brake in flight and collect practice coins from both sides of a gate. Turn your head toward remaining coins while flying away. Check that they stay visible. In chase view, watch all four rotors during spin-up and shutdown and check for flicker in both eyes. Check race recovery and a top-five finish. Verify Save or Skip never activates the next action. Test both pointing and stick selection. Restart to check saved names and totals. Compare the headset view with the 16:9 recording.
 6. Measure frame times, dropped frames and peak memory at a fixed refresh rate during launch, rain, slopes and approach. Check stereo readability, comfort, tracking and casting in the demonstration room.
 
 ## Next work

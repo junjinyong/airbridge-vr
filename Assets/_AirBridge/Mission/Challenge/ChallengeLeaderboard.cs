@@ -20,9 +20,12 @@ namespace AirBridge.Mission
         private History history = new();
         private readonly int[] top = new int[Capacity];
 
+        internal int Flights { get; private set; }
         internal int Rank { get; private set; }
         internal bool Record { get; private set; }
         internal int CurrentSlot { get; private set; } = -1;
+        // Competition rank counts higher scores. Names also have to fit behind earlier ties.
+        internal bool TiedOutsideBoard => Rank>0 && Rank<=Capacity && CurrentSlot<0;
         internal int Entry(int index) => top[index];
         internal string Name(int index) => history.names[index];
 
@@ -48,6 +51,7 @@ namespace AirBridge.Mission
                 if (string.IsNullOrEmpty(name) || name.Length>NameLimit || !Array.TrueForAll(name.ToCharArray(),Allowed))
                     history.names[i]=Anonymous;
             }
+            foreach (int count in history.counts) Flights+=count;
             Refresh();
         }
 
@@ -73,6 +77,7 @@ namespace AirBridge.Mission
                 history.names[slot]=Anonymous;
             }
             history.counts[score]++;
+            Flights++;
             Refresh();
             Save();
         }
@@ -94,7 +99,7 @@ namespace AirBridge.Mission
 
         internal void Clear()
         {
-            Rank = 0;
+            Flights = Rank = 0;
             Record = false;
             CurrentSlot = -1;
             history = new History();
