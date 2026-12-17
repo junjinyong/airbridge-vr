@@ -28,11 +28,28 @@ namespace AirBridge.Editor
         public static void BuildRescueAndroid() => BuildAndroid(true);
 
         [MenuItem("AirBridge/Rescue Mission/Build Linux demo")]
-        public static void BuildRescueLinux()
+        public static void BuildRescueLinux() => BuildLinux("Artifacts/Builds/RescueMission/Linux");
+
+        [MenuItem("AirBridge/Rescue Mission/Build Flight Challenge Linux demo")]
+        public static void BuildChallengeLinux()
         {
-            const string folder="Artifacts/Builds/RescueMission/Linux";
-            Directory.CreateDirectory(folder);
-            var report=BuildPipeline.BuildPlayer(new[]{RescueScenePath},folder+"/AirBridge.x86_64",
+            // Let a CLI validation build use a fresh directory alongside the last demo.
+            var args = System.Environment.GetCommandLineArgs();
+            int output = Array.IndexOf(args, "-buildOutput");
+            if (output>=0 && output+1<args.Length)
+            {
+                BuildLinuxPlayer(Path.GetFullPath(args[output+1]));
+                return;
+            }
+            BuildLinux("Artifacts/Builds/RescueMission/FlightChallenge/Linux");
+        }
+
+        private static void BuildLinux(string folder) => BuildLinuxPlayer(Path.Combine(folder,"AirBridge.x86_64"));
+
+        private static void BuildLinuxPlayer(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var report=BuildPipeline.BuildPlayer(new[]{RescueScenePath},path,
                 BuildTarget.StandaloneLinux64,BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded)throw new InvalidOperationException("Solgae Linux build failed.");
         }

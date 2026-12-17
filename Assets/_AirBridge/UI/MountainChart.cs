@@ -21,9 +21,11 @@ namespace AirBridge.UI
             mesh.Clear();
             if (!course) return;
             var rect=rectTransform.rect;
-            Vector2 center=Project(course.village.position);
+            bool game=course.flight.InChallenge;
+            Vector2 center=Project(game ? course.flight.destination.position : course.village.position);
             var radius=new Vector2(rect.width*course.searchRadius/564,rect.height*course.searchRadius/620);
-            Color mint=new Color(.51f,.94f,.73f);
+            if (game) radius = Vector2.one*5;
+            Color mint=game ? PilotUi.Amber : new Color(.51f,.94f,.73f);
             for (int i=0;i<40;i++)
             {
                 Vector2 Arc(int n) { float a=n*Mathf.PI/20;return center+Vector2.Scale(radius,new Vector2(Mathf.Cos(a),Mathf.Sin(a))); }

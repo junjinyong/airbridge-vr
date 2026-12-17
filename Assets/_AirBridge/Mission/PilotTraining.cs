@@ -31,7 +31,7 @@ namespace AirBridge.Mission
         public bool Finished => Step == PadDrill.Complete && Time.unscaledTime >= announcedUntil;
         public float HoldProgress => skipStart < 0 ? 0 : Mathf.Clamp01((Time.unscaledTime - skipStart) / 1.5f);
         // Space / right grip is also the brake. Never arm a skip during flight or on return.
-        public bool CanSkip => InMission && !Transferring && !wasAirborne && !player.ResetHeld &&
+        public bool CanSkip => !Transferring && !wasAirborne && !player.ResetHeld &&
             Step is (PadDrill.Orient or PadDrill.Lift) && flight.State == FlightState.Flying && Height < .24f;
         public bool NeedsHeading => offAxis > 1.1f && Step != PadDrill.Orient;
         public bool Detailed => !ControlsLocked && (stalled >= HintSeconds || mistakes >= 2);
@@ -39,7 +39,8 @@ namespace AirBridge.Mission
         public string Correction => ControlsLocked || Observing || (CheckingHover || Landing) && (InRing || PromptBrake) ? null : NeedsHeading ? voice.Line("Face") : Time.unscaledTime < correctedUntil ? correction : null;
         public string Success => Time.unscaledTime < successUntil ? success : null;
         public bool Landing => Step is PadDrill.Descend or PadDrill.Precision or PadDrill.Settle;
-        public string Instruction => voice.Line(Explanation);
+        public string Instruction => Step == PadDrill.Complete && !InMission && !Skipped
+            ? "Tutorial complete. Free flight is next." : voice.Line(Explanation);
         public string Caption => voice.RadioText ?? (Observing ? success :
             Step == PadDrill.Replay && replayHeard ? "Return order received" : Instruction);
         public string RadioText => voice.RadioText;
@@ -182,7 +183,7 @@ namespace AirBridge.Mission
             if (!skip)
             {
                 foreach (var action in Lesson) MarkDone(action);
-                voice.Confirm();
+                if (InMission) voice.Confirm();
             }
             Skipped = skip;
             skipStart = -1f;
@@ -193,8 +194,9 @@ namespace AirBridge.Mission
             ResetLesson();
             Change(PadDrill.Complete);
             voice.Stop();
-            voice.Speak(Explanation);
-            announcedUntil = Time.unscaledTime + Mathf.Max(1.45f, voice.Duration);
+            if (InMission || skip) voice.Speak(Explanation);
+            else voice.Confirm();
+            announcedUntil = Time.unscaledTime + (InMission || skip ? Mathf.Max(1.45f, voice.Duration) : 1.45f);
         }
     }
 }

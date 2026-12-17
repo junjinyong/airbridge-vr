@@ -48,20 +48,22 @@ namespace AirBridge.UI
             var phase = course.scenario.Phase;
             var flight = course.flight;
             bool airbornePhase = phase == RescuePhase.Flying;
-            bool failed = airbornePhase && flight.State == FlightState.Failed;
+            bool failed = airbornePhase && !flight.InChallenge && flight.State == FlightState.Failed;
             bool unload = airbornePhase && flight.State == FlightState.ParkedForDelivery && !course.ReleasingKit;
             bool depart = airbornePhase && flight.AwaitingDeparture;
             bool arm = phase == RescuePhase.PilotBriefing && !ground.Connecting;
             bool start = phase == RescuePhase.ChooseExercise;
             bool complete = phase == RescuePhase.Complete;
+            bool results = flight.Challenge?.Revealed == true;
+            bool naming = flight.Challenge?.EnteringName == true;
             float hold = ground.ResetHoldProgress;
             bool resetCue = failed || ground.ResetHeld;
             bool retry = flight.Training?.OfferRetry == true;
-            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete || retry);
+            bool leftPrimary = !resetCue && ((start && !ground.EditingSettings) || arm || unload || complete || results || retry);
 
             bool view = flight.Drill is PadDrill.Onboard or PadDrill.View;
             bool replay = flight.Drill == PadDrill.Replay;
-            bool showTouch = platform.IsQuest && (view || retry || replay || unload || depart || (airbornePhase && resetCue));
+            bool showTouch = platform.IsQuest && (view || retry || replay || unload || depart || results || (airbornePhase && resetCue));
             transmitter.SetActive(airbornePhase && flight.State == FlightState.Flying && !depart && !showTouch);
             hands.SetFlightCue(showTouch);
 
@@ -71,6 +73,7 @@ namespace AirBridge.UI
                 var eye = platform.questCamera;
                 bool leftVisible = left.Draw(eye,hands.ContactPoint(true,TouchPart.Primary),leftPrimary);
                 TouchPart next = resetCue || complete ? TouchPart.Primary : depart ? TouchPart.Stick :
+                    naming ? TouchPart.Trigger :
                     flight.Training?.Recommended == PadDrill.Off ? TouchPart.None :
                     view ? TouchPart.Secondary : replay ? TouchPart.Trigger : TouchPart.None;
                 bool rightVisible = right.Draw(eye,hands.ContactPoint(false,next),next!=TouchPart.None);
@@ -90,7 +93,7 @@ namespace AirBridge.UI
             }
             else glyph = start || unload ? "ENTER" : depart ? "E" : failed ? "R" : complete ? "R or ENTER" : null;
 
-            missionInput.gameObject.SetActive(!start && !flight.Practicing && glyph!=null);
+            missionInput.gameObject.SetActive(!results && !start && !flight.Practicing && glyph!=null);
             if (glyph!=null)
             {
                 missionInput.text=glyph;

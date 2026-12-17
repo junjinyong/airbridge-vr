@@ -386,6 +386,9 @@ namespace AirBridge.Tests
             Assert.That(woodland.Find("Wooded valley shoulders").childCount, Is.GreaterThan(10));
             Assert.That(woodland.Find("Trees below the transmission crossing").childCount, Is.GreaterThan(4));
             yield return Dispatch();
+            var rotors=flight.GetComponentInChildren<AirBridge.Drone.RotorVisuals>(true);
+            Assert.NotNull(rotors);
+            bool poweredWithCargo=false;
             var oldScale=Time.timeScale;
             Assert.That(flight.Body.mass, Is.EqualTo(1.50f).Within(.01f));
             Assert.That(flight.timeLimitSeconds, Is.EqualTo(240f));
@@ -417,6 +420,8 @@ namespace AirBridge.Tests
                 int index=0;
                 while(flight.State is FlightState.Flying or FlightState.ParkedForDelivery)
                 {
+                    if (flight.State==FlightState.Flying && course.DeliveredCount==0 && rotors.Rate(0)>0)
+                        poweredWithCargo=true;
                     if (flight.State==FlightState.ParkedForDelivery)
                     {
                         float firstArrival=flight.Elapsed;
@@ -459,6 +464,8 @@ namespace AirBridge.Tests
                         Assert.That(camera.enabled,Is.True,"The aircraft view must be active when the E prompt appears.");
                         Assert.That(Vector3.Distance(camera.transform.position,camera.TakeoffView(quest).position),Is.LessThan(.1f));
                         Assert.That(flight.controller.Running,Is.False,"Wait for an explicit second takeoff.");
+                        Assert.True(poweredWithCargo);
+                        Assert.Zero(rotors.Rate(0),"Stopped during the first receipt");
                         yield return Relaunch(quest);
                         yield return new WaitForSeconds(.25f);
                         Assert.That(Vector3.Distance(course.firstResident.transform.position,departure),Is.GreaterThan(.20f));
@@ -564,6 +571,7 @@ namespace AirBridge.Tests
                     prev = resident.transform.position;
                     yield return null;
                 }
+                Assert.Zero(rotors.Rate(0),"Stopped during the final receipt");
                 Assert.That(inbound && outbound, Is.True, "Walk towards both the aircraft and the door.");
                 Assert.That(carriedFromDrone,Is.True,"The resident visibly takes custody.");
                 foreach (var part in course.loadedParcel.GetComponentsInChildren<Renderer>(true))
@@ -601,6 +609,18 @@ namespace AirBridge.Tests
                 Assert.That(course.Searching || course.loadedParcel.activeSelf,Is.False);
                 yield return new WaitForSecondsRealtime(.15f);
                 AssertResultReset();
+                scenario.StartScenario();
+                yield return null;
+                scenario.BeginTutorial();
+                yield return null;
+                Assert.True(flight.Practicing);
+                Assert.That(scenario.LoadedCount,Is.Zero);
+                flight.Challenge.StartFree();
+                yield return null;
+                Assert.That(flight.Challenge.Phase,Is.EqualTo(ChallengePhase.FreeFlight));
+                Assert.That(course.DeliveredCount,Is.Zero);
+                Assert.False(course.Guiding || course.loadedParcel.activeSelf || course.firstParcel.activeSelf);
+                Assert.That(course.Radio.Caption,Is.Null.Or.Empty);
             }
             finally {Time.timeScale=oldScale;}
         }

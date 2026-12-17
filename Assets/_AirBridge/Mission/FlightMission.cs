@@ -26,6 +26,8 @@ namespace AirBridge.Mission
         public float landingSpeed = 0.8f;
         public float landingHoldSeconds = 1.5f;
         [Min(1)] public float timeLimitSeconds = 180f;
+        internal FlightChallenge Challenge { get; set; }
+        internal bool InChallenge => Challenge != null && Challenge.Phase != ChallengePhase.Off;
         public PilotTraining Training { get; internal set; }
         public PadDrill Drill => Training?.Step ?? PadDrill.Off;
         public bool AwaitingLift { get; private set; }
@@ -98,6 +100,14 @@ namespace AirBridge.Mission
             ResetFlight();
         }
 
+        internal void RecoverChallenge(Vector3 position, Quaternion bearing)
+        {
+            float elapsed = Elapsed;
+            ResetAt(position,bearing);
+            BeginFlight();
+            Elapsed = elapsed;
+        }
+
         public void ResetFlight() => ResetAt(launch.position, launch.rotation);
 
         internal void ResetAt(Vector3 position, Quaternion heading)
@@ -154,7 +164,7 @@ namespace AirBridge.Mission
             controller.ResetController();Body.isKinematic=false;
             Body.interpolation=flightInterpolation;Body.WakeUp();controller.Running=true;
             State=FlightState.Flying;Elapsed=0;
-            if (!Practicing) RunNumber++;
+            if (!Practicing && !InChallenge) RunNumber++;
             Outcome="Fly to the destination";
         }
 
@@ -162,7 +172,7 @@ namespace AirBridge.Mission
         {
             if(AwaitingLift || State is not (FlightState.Flying or FlightState.ParkedForDelivery))return;
             if (!Practicing) Elapsed+=Time.deltaTime;
-            if (!Practicing && TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
+            if (!Practicing && !InChallenge && TimeLeft <= 0) Fail(FlightFailureCause.TimeExpired, "Delivery time expired");
             else if(Mathf.Abs(transform.position.x)>heightfield.size*.475f || Mathf.Abs(transform.position.z)>heightfield.size*.475f)
                 Fail(FlightFailureCause.OutOfBounds, "Outside the training area");
             else if(transform.position.y<heightfield.Sample(transform.position.x,transform.position.z)-5)
@@ -175,13 +185,13 @@ namespace AirBridge.Mission
             LandingProgress=stable ? LandingProgress+Time.deltaTime : 0;
             if(LandingProgress>=landingHoldSeconds)
             {
-                if (Practicing)
+                if (Practicing || InChallenge)
                 {
                     controller.Running = false;
                     controller.Command = Vector3.zero;
                     controller.YawCommand = 0;
                     State = FlightState.Succeeded;
-                    Outcome = "Practice complete";
+                    Outcome = InChallenge ? "Landing confirmed" : "Practice complete";
                     return;
                 }
                 if (intermediateDestination) FirstTouchdownSpeed = contactSpeed;

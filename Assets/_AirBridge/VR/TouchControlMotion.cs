@@ -51,10 +51,12 @@ namespace AirBridge.VR
 
         private Transform MakeTip(string name,Material material)
         {
-            var go=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name=name; go.transform.SetParent(grip,false);
+            // A contact light needs only the built-in render mesh. CreatePrimitive also
+            // requests a SphereCollider which IL2CPP may strip from the Android player.
+            var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+            go.GetComponent<MeshFilter>().sharedMesh=Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
+            go.transform.SetParent(grip,false);
             go.transform.localScale=new Vector3(.014f,.009f,.017f);
-            Object.Destroy(go.GetComponent<Collider>());
             var r=go.GetComponent<Renderer>(); r.sharedMaterial=material;
             r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows=false;

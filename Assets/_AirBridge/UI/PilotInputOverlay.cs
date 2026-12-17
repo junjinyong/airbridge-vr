@@ -122,7 +122,7 @@ namespace AirBridge.UI
                 RescuePhase.WitnessCollection or RescuePhase.WitnessFirstCollection) && !scenario.mountain.ReleasingKit;
             // The interaction phase owns the hands even when tracking drops out.
             bool hands = touch && usesHandModels;
-            bool visible = available && (scenario.Options.Overlay switch
+            bool visible = available && flight.Challenge?.Phase != ChallengePhase.Results && (scenario.Options.Overlay switch
             {
                 InputOverlayMode.TrainingOnly => flight.Practicing && !hands,
                 InputOverlayMode.Auto => touch && !hands,
@@ -177,7 +177,7 @@ namespace AirBridge.UI
             {
                 var part=(Part)i;
                 bool down=value[i]>.05f;
-                bool suggested=flight.State == FlightState.Failed ? part is Part.AButton or Part.R : step switch {
+                bool suggested=flight.State == FlightState.Failed && !flight.InChallenge ? part is Part.AButton or Part.R : step switch {
                     PadDrill.Orient => part == Part.Up && drill.LookUpNeeded || part == Part.Down && drill.LookDownNeeded,
                     PadDrill.Lift => part is Part.E or Part.RStick,
                     PadDrill.Forward or PadDrill.RunUp => part is Part.W or Part.LStick,

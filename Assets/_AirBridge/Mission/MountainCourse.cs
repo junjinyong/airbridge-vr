@@ -202,7 +202,7 @@ namespace AirBridge.Mission
         {
             if (flight.Practicing) trainingMarkers.Paint(flight);
             else trainingMarkers.Hide();
-            if (flight.State == FlightState.Flying && !flight.AwaitingDeparture && ValleyCleared && !flight.Practicing)
+            if (flight.State == FlightState.Flying && !flight.AwaitingDeparture && ValleyCleared && !flight.Practicing && !flight.InChallenge)
                 landingArea.Show(flight);
             else
                 landingArea.Hide();
@@ -248,6 +248,8 @@ namespace AirBridge.Mission
             if (wireBypassMarker) wireBypassMarker.SetActive(false);
             wireSampleAt = 0f;
             arcPlayed = false;
+            if (arc) arc.enabled = false;
+            if (arcSpeaker) arcSpeaker.Stop();
             DeliveredCount = 0;
             ReleasingKit = false;
             if (HasFirstDelivery)
@@ -350,6 +352,15 @@ namespace AirBridge.Mission
             scenario.ConfirmFirstRelease();
         }
 
+        internal void ClearChallengeWeather()
+        {
+            GustLoad = Crosswind = RainIntensity = 0;
+            arcPlayed = false;
+            FlockWarningActive = WireWarningActive = false;
+            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            RestoreWeather();
+        }
+
         private void RestoreWeather()
         {
             SetStormLight(0);
@@ -412,6 +423,11 @@ namespace AirBridge.Mission
                 return;
             }
             Vector3 pos = flight.transform.position;
+            if (flight.InChallenge)
+            {
+                if (flight.Challenge.Phase == ChallengePhase.Run) SampleWeatherAndWires(pos,true);
+                return;
+            }
             UpdateValley(pos);
             if (!Searching && ValleyCleared && VillageDistance <= searchRadius) Searching = true;
             if (wireBypassMarker)
@@ -423,13 +439,23 @@ namespace AirBridge.Mission
             if (ReturningToValley) route.DrawReturn(pos, valleyCheckpoint);
             else if (!Searching) route.Draw(pos);
             else guidance.positionCount = 0;
+            SampleWeatherAndWires(pos,false);
+        }
+
+        private void SampleWeatherAndWires(Vector3 pos, bool arcade)
+        {
             float z = pos.z;
             RainIntensity = Band(z, -232, -199, -118, -82);
-            SetStormLight(RainIntensity);
             Crosswind = Band(z, -116, -91, -34, -4) * (4.9f + 1.35f * Mathf.Sin(flight.Elapsed * 1.35f));
+            if (arcade)
+            {
+                RainIntensity *= .68f;
+                Crosswind *= .78f;
+            }
+            SetStormLight(RainIntensity);
             float villageMist = Searching ? .006f : .00155f;
             float cloud = Band(z,-217,-155,107,154) * Mathf.InverseLerp(37f,69f,flight.HeightAboveGround);
-            RenderSettings.fogDensity = Mathf.Lerp(villageMist,.021f,Mathf.Max(RainIntensity,cloud*.82f));
+            RenderSettings.fogDensity = Mathf.Lerp(villageMist,.021f,Mathf.Max(RainIntensity,cloud*(arcade ? .58f : .82f)));
             RenderSettings.fogColor = Color.Lerp(new Color(.63f,.73f,.76f),new Color(.52f,.6f,.65f),RainIntensity);
             rain.transform.position = pos + Vector3.up * 9;
             var emission = rain.emission;
@@ -439,6 +465,7 @@ namespace AirBridge.Mission
             AdvisoryKind = Searching ? FlightAdvisory.Search : z < -230 ? FlightAdvisory.Departure :
                 RainIntensity > .12f ? FlightAdvisory.Rain : Crosswind > .2f ? FlightAdvisory.Crosswind :
                 z < 127 ? FlightAdvisory.EnRoute : FlightAdvisory.Village;
+            if (arcade && flight.Challenge.Recovering) return;
             if (wireVolumes != null && wireVolumes.Length > 0 && Time.time >= wireSampleAt)
             {
                 wireSampleAt=Time.time+.10f;
@@ -477,6 +504,7 @@ namespace AirBridge.Mission
         {
             if (flight.Practicing) { flight.Training.Stabilize(); return; }
             if (flight.AwaitingLift || flight.State != FlightState.Flying) return;
+            if (flight.InChallenge && (flight.Challenge.Phase != ChallengePhase.Run || flight.Challenge.Recovering)) return;
             // A crosswind rolls an uncompensated airframe and costs lift. Level the tracked view independently.
             Vector3 commanded = Quaternion.Euler(0,flight.transform.eulerAngles.y,0) * flight.controller.Command;
             bool braced = pilot && pilot.Braking;

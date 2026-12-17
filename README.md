@@ -1,6 +1,6 @@
 # AirBridge VR
 
-**한국어** · [English](README.en.md) ｜ [데모 실행 방법](#데모-실행-방법) · [조작법](#조작법) · [개발 방법](#개발-방법)
+**한국어** · [English](README.en.md) ｜ [데모 실행 방법](#데모-실행-방법) · [Flight Challenge](#flight-challenge로-비행해-보기) · [조작법](#조작법) · [개발 방법](#개발-방법)
 
 ## 개요
 
@@ -87,10 +87,10 @@ VR에서 특히 어려웠던 점은 **조종사가 고개를 돌려도 기체의
 3. Unity 상단의 **AirBridge → Rescue Mission → Open Full Demo**를 선택합니다. 전체 임무가 담긴 [`RescueMission` 씬](Assets/_AirBridge/Scenes/RescueMission.unity)이 열립니다.
 4. **Play**를 누르고 **Game** 창을 클릭합니다. **Solgae Village** 메뉴가 보이면 준비가 끝났습니다. 종료할 때는 **Play**를 다시 누르세요.
 
-Linux에서 Editor 없이 실행하려면 Play를 끄고 **AirBridge → Rescue Mission → Build Linux demo**를 선택합니다. 빌드가 끝나면 저장소 루트에서 [전체화면으로 실행](docs/project/development.md#pc-데모-실행)할 수 있습니다.
+Linux에서 Editor 없이 실행하려면 Play를 끄고 **AirBridge → Rescue Mission → Build Flight Challenge Linux demo**를 선택합니다. 빌드가 끝나면 저장소 루트에서 [전체화면으로 실행](docs/project/development.md#pc-데모-실행)할 수 있습니다.
 
 ```bash
-./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64 -screen-fullscreen 1
+./Artifacts/Builds/RescueMission/FlightChallenge/Linux/AirBridge.x86_64 -screen-fullscreen 1
 ```
 
 ### Quest 3에 설치하고 실행하기
@@ -112,9 +112,22 @@ Quest 3는 **설치할 때만 PC에 연결**합니다. 앱이 설치돼 있다�
 
 처음이라면 **Start Mission**을 선택하세요. PC에서는 왼쪽 클릭으로, Quest에서는 오른손 컨트롤러로 가리킨 뒤 트리거를 당겨 선택합니다. 조종석에 앉으면 물자를 실은 채 시간 제한 없이 연습합니다. 조작에 익숙하다면 연습 이륙 전에 PC의 `Space` 또는 Quest의 오른쪽 그립을 1.5초 동안 눌러 건너뛸 수 있습니다.
 
-비행만 익히려면 메뉴에서 **Tutorial**을 선택하세요. 빈 드론으로 같은 과정을 연습하고 착륙 후 메뉴로 돌아옵니다.
-
 **배송 제한 시간은 4분입니다.** 연습을 마치고 본 비행을 위해 이륙할 때부터 두 번째 마당에 안정적으로 착륙할 때까지 시간을 잽니다. 첫 번째 주민이 물품을 받아 가는 시간도 포함됩니다.
+
+### Flight Challenge로 비행해 보기
+
+**Flight Challenge**에서는 빈 드론으로 조종을 익힌 뒤 산길을 날아 마을 과녁에 착륙합니다. 수업 제출 후 추가한 게임이라 위 영상과 제출 APK에는 없습니다. 현재 소스로 빌드하고 시작 메뉴에서 **Flight Challenge**를 선택하세요.
+
+1. **Tutorial**에서 기본 조작을 익힙니다. 이륙 전에 `Space` 또는 오른쪽 그립을 1.5초 누르면 건너뜁니다.
+2. **Free Flight**에서는 시간 제한 없이 날아 보세요. 주황색 게이트는 어느 쪽에서든 통과할 수 있고, 동전으로 정밀 조종을 연습할 수 있습니다. 연습 기록은 점수에 포함되지 않습니다. 출발 패드에 다시 착륙하거나 `Enter` 또는 왼쪽 `X`를 1.5초 누르면 다음 단계로 넘어갑니다.
+3. **Score Challenge**는 1인칭으로 시작합니다. `E`를 누르거나 오른쪽 스틱을 위로 밀고 있으면 카운트다운 후 이륙합니다. 동전 100개 중 모은 개수, 비행 시간, 과녁 중심까지의 착륙 오차로 최대 1,000점을 받습니다. 추락하면 조작을 놓으세요. 50점이 감점되고 직전 체크포인트에서 이어갑니다.
+
+바로 점수에 도전하려면 Tutorial을 건너뛴 뒤 **버튼을 놓았다가** 자유비행 첫 이륙 전에 다시 1.5초 누르세요. 이륙 후에는 `Space`와 오른쪽 그립으로 제동합니다.
+
+시작 메뉴의 **Leaderboard**에는 기기별 상위 5개 기록과 총 완주 횟수가 표시됩니다. 동점은 공동 순위로 표시하되, 마지막 자리는 먼저 세운 기록에 돌아갑니다. [점수와 기록 관리](docs/project/development.md#flight-challenge)
+
+- **이름 등록** 창이 뜨면 영문과 숫자로 최대 8자를 입력하고 PC에서는 `Enter`, Quest에서는 가상 키보드의 **Save**로 저장하세요. 건너뛰면 `PILOT`으로 남습니다.
+- **결과 화면**에서 재도전, 자유비행, 메인 메뉴 중 하나를 고르세요. PC에서는 클릭하거나 `A`·`D`로 이동한 뒤 `Enter`를 누릅니다. Quest에서는 오른손으로 가리키고 트리거를 누르거나 왼쪽 스틱으로 이동한 뒤 왼쪽 `X`를 누릅니다.
 
 ## 조작법
 

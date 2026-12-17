@@ -1,6 +1,6 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 17 December 2026.** The team played the Linux and standalone Quest 3 demos. The reported course APK matches the installed **TutorialHud** build of the full mission. The [short demo](../../README.en.md#reading-the-flight-display) shows the Quest HUD in flight. Windows playback and on-device performance measurements remain unconfirmed.
+**Solgae Village · 17 December 2026.** The submitted [TutorialHud APK](#device-artifact-provenance) covers the 119 delivery mission. The current [Flight Challenge build](#flight-challenge) also offers free flight and a scored race. The Linux demo passed a manual playtest. The same gameplay code launched on Quest 3. Full headset gameplay checks, performance measurements and Windows playback remain open.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
@@ -14,11 +14,28 @@
 | 2 · Flight | Complete or skip loaded training. Launch in first person by default. Follow the road, counter the gust, fly under the flock and bypass the power lines. Find the shed, land, release the blanket and relaunch. Find the waving resident on the upper road. |
 | 3 · Final receipt | After a stable landing, watch the resident collect the medicine. Review delivery count, flight time, remaining battery and both touchdown speeds. |
 
-**Training and timing.** Menu **Tutorial** flies empty and returns to the menu. **Start Mission** runs the same 21 steps with both kits after boarding. Hold Space or right grip for 1.5 s before practice liftoff to skip. Both paths use the same controls, inertia and landing logic as delivery. Training costs no mission time, charge or attempts. The 240 s clock starts on a fresh climb command, includes the first receipt and stops at the second stable landing. [Lesson and retry rules](part2-plan.md#training-flow) · [Scenario](scenarios/mountain-dispatch.md)
+**Training and timing.** **Flight Challenge** uses an empty aircraft for the Tutorial, then offers untimed Free Flight and a scored run to a single village bullseye. [Rules and transitions](part2-plan.md#flight-challenge) **Start Mission** runs the same 21 steps with both kits after boarding. Hold Space or right grip for 1.5 s before practice liftoff to skip. Both paths use the same controls, inertia and landing logic as delivery. Training costs no mission time, charge or attempts. The 240 s clock starts on a fresh climb command, includes the first receipt and stops at the second stable landing. [Lesson and retry rules](part2-plan.md#training-flow) · [Scenario](scenarios/mountain-dispatch.md)
 
 **Other scenes.** `RescuePractice` combines three dispatches, three routes and three handovers in Inje. `Part2Flight` isolates flight on the default 824 m Inje route. The observation map, input prototype and asset trial are separate [development scenes](development.md#씬과-조작).
 
 ## Validation
+
+### Flight Challenge
+
+**Current build.** The local outputs below share the `RescueMission` scene and the same gameplay code. A fresh checkout needs a [local build](development.md#자동-테스트와-빌드). Build paths are relative to `Artifacts/Builds/RescueMission/RotorPractice/`.
+
+| Platform | Artifact and verification |
+| --- | --- |
+| Linux | `Linux/AirBridge.x86_64 -screen-fullscreen 1` ran fullscreen at 3072 × 1920. `AirBridge_Data/Managed/AirBridge.Runtime.dll` SHA-256 `aa37dd1ca85b4be39180ee3c64bf688e9e54052c058072ae5e466a30650efb05` |
+| Quest 3 | `Android/AirBridgeRescueMission.apk` (ARM64 IL2CPP, OptimizeSize). After clean installation the device copy matched SHA-256 `7d6834aba4ef58c0ac20bb827627bb8c0f18f2e7c690f46c4ce410a28430374c`. OpenXR reached `FOCUSED`. See `Artifacts/Diagnostics/rotor-practice-quest/`. |
+
+The earlier Quest build logged four missing `SphereCollider` errors when creating finger markers. [TouchControlMotion](../../Assets/_AirBridge/VR/TouchControlMotion.cs) now loads the sphere mesh directly. No recurrence appeared in the new startup log. Verify the four markers and [flight behavior on the headset](#preflight-and-flight-checks-requiring-a-headset).
+
+**Unity 6000.3.24f1 on Linux.** All 30 selected Play Mode cases passed on their final run. For local evidence, take the last result per test in `Artifacts/Diagnostics/rotor-practice/` in order across `targets.xml`, `visual.xml`, `rotors.xml`, `spin2.xml`, `regression.xml`, `repeat.xml`. [How to run the checks](development.md#솔개마을-pr-검증)
+
+- The Tutorial powers the motors on the pad. Free Flight starts with them off. Tests check thrust changes during steering, spin-down after failure, and both loaded deliveries through handover. Compare multiple frames in `spin2/`.
+- Practice checks cover 40 gate layouts, 32 view and approach cases, 20 detached gates and 32 refill cycles with simulated time, including blocked placement. Temporary leaderboard keys exercise migration, tied ranks 1–5, reload and PIN clearing. Desktop and simulated Touch images in `targets/` and `visual/` use a mono camera.
+- The 4× controller-driven race matched the previous run at 94 coins in 125.6 s, 0.36 m from center and 879 points. Other tests set poses for repeatable crossings, crashes and landings.
 
 ### Shared project check
 
@@ -49,8 +66,8 @@ Paired Editor renders at 1152 × 648 averaged 13.97 and 13.57 ms across view med
 
 A clone includes the project inputs. [Build locally](development.md#자동-테스트와-빌드) or request a particular artifact from the team. A fresh build can have a different hash. Compare the installed APK with the chosen file since every demo shares an app ID.
 
-- **Linux.** The team tested `Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64` fullscreen at 3072 × 1920 with the stopping estimate. Runtime DLL SHA-256 `4649d0ed73d32a6aacff3aa5e96f5008320ff3f871e86790370d141e38442446`. See `solgae-auto-hud/`. The Quest layout changed afterward.
-- **Quest 3.** `AirBridge_VR_Quest3.apk` is a byte-for-byte copy of `Artifacts/Builds/RescueMission/TutorialHud/Android/AirBridgeRescueMission.apk`. Its SHA-256 matches both the team's submission record and the device copy checked after clean installation in `quest-hud-layout/installed.sha256`.
+- **Earlier Linux delivery build.** The team tested `Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64` fullscreen at 3072 × 1920 with the stopping estimate. Runtime DLL SHA-256 `4649d0ed73d32a6aacff3aa5e96f5008320ff3f871e86790370d141e38442446`. See `solgae-auto-hud/`. The Quest layout changed afterward.
+- **Submitted Quest 3 build.** `AirBridge_VR_Quest3.apk` is a byte-for-byte copy of `Artifacts/Builds/RescueMission/TutorialHud/Android/AirBridgeRescueMission.apk`. Its SHA-256 matches both the team's submission record and the device copy checked after clean installation in `quest-hud-layout/installed.sha256`.
 
 ```text
 1d1c30f97fc59438e5936f5091f501ca1f7efb7e78e64fdaac949eff55790728  AirBridge_VR_Quest3.apk
@@ -70,10 +87,11 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 2. Fly the empty Tutorial. Look away and return to the white marker without steering. Check the chase anchor and optional orbit. Release both axes. Accelerate to the chime and stop with right grip. Compare right-grip braking with releasing the stick. Check view comfort during both half-turns, narration timing, wrong inputs, the optional X retry and A after a crash.
 3. Fly the loaded lesson through all three gates. Look behind and tilt your head. Check that the orange pointer remains readable, disappears on finding the frame and leaves aircraft turn guidance intact. Test a reverse crossing. Tap the right trigger once for the return order. Check for a single confirmation, compare the fixed dashed circle with the ground dot while braking, release the right grip and try a low hover or a direct gentle landing with the left grip. On another run skip before liftoff. Verify the chosen starting view, preserved head tilt and a fresh climb to start the clock.
 4. Check forest transitions, rain in both eyes, hazards, search clues and both receipts. Approach each yard with left grip and partial or full right-stick descent. Check drift, abort a landing by climbing, then keep precision held through confirmation. Check that the first receipt restores the touchdown view and heading before relaunch. Ask about the wave, grip and carry. Test a failed sortie and retry with A.
-5. Measure frame times, dropped frames and peak memory at a fixed refresh rate during launch, rain, slopes and approach. Check stereo readability, comfort, tracking and casting in the demonstration room.
+5. On the public board, try Cancel and Keep scores without erasing real records. In Flight Challenge, release and re-press the grip between skips, brake in flight and collect practice coins from both sides of a gate. Turn your head toward remaining coins while flying away. Check that they stay visible. In chase view, watch all four rotors during spin-up and shutdown and check for flicker in both eyes. Check race recovery and a top-five finish. Verify Save or Skip never activates the next action. Test both pointing and stick selection. Restart to check saved names and totals. Compare the headset view with the 16:9 recording.
+6. Measure frame times, dropped frames and peak memory at a fixed refresh rate during launch, rain, slopes and approach. Check stereo readability, comfort, tracking and casting in the demonstration room.
 
 ## Next work
 
-- For the [exhibition handoff](evaluation.md), match the APK above, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
+- For the [course handoff](evaluation.md), keep the submitted APK separate from any new Challenge build, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
 - Use the [headset checklist](#preflight-and-flight-checks-requiring-a-headset) for changes affecting stereo layout, tracking, comfort or performance.
 - Open scope includes free inventory selection, load-dependent energy use, battery depletion behavior and reviewed first-aid guidance. [Requirements and deferred proposals](requirements-review.md#남아-있는-일)

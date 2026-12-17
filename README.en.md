@@ -1,6 +1,6 @@
 # AirBridge VR
 
-[한국어](README.md) · **English** ｜ [Run the demo](#running-the-demo) · [Controls](#controls) · [Development](#development)
+[한국어](README.md) · **English** ｜ [Run the demo](#running-the-demo) · [Flight Challenge](#playing-flight-challenge) · [Controls](#controls) · [Development](#development)
 
 ## Overview
 
@@ -87,10 +87,10 @@ After landing in the first yard, release the kit and watch the resident collect 
 3. Choose **AirBridge → Rescue Mission → Open Full Demo** from the Editor menu. This opens the [`RescueMission` scene](Assets/_AirBridge/Scenes/RescueMission.unity) with the full mission.
 4. Press **Play** and click the **Game** view. You’re ready when you see the **Solgae Village** menu. Press **Play** again to stop.
 
-For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue Mission → Build Linux demo**. Once the build finishes, [run it fullscreen](docs/project/development.md#pc-데모-실행) from the repository root.
+For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue Mission → Build Flight Challenge Linux demo**. Once the build finishes, [run it fullscreen](docs/project/development.md#pc-데모-실행) from the repository root.
 
 ```bash
-./Artifacts/Builds/RescueMission/Linux/AirBridge.x86_64 -screen-fullscreen 1
+./Artifacts/Builds/RescueMission/FlightChallenge/Linux/AirBridge.x86_64 -screen-fullscreen 1
 ```
 
 ### Installing and playing on Quest 3
@@ -112,9 +112,22 @@ For a standalone Linux build, exit Play mode and choose **AirBridge → Rescue M
 
 Choose **Start Mission** for your first run. Left-click on PC or point with the right controller and squeeze the trigger on Quest. Once you take the pilot’s seat, you get an untimed practice flight with both kits on board. To skip it, hold `Space` on PC or the right grip on Quest for 1.5 seconds before the practice takeoff.
 
-To practice flying without taking a call, choose **Tutorial** from the menu. You’ll fly the same lesson with an empty drone and return to the menu after landing.
-
 **You have four minutes for the delivery flight.** The clock starts when you take off after training and stops once you land safely in the second yard. It keeps running while the first resident collects the package.
+
+### Playing Flight Challenge
+
+In **Flight Challenge**, you learn to fly an empty drone, then race through the mountain pass and land on a village bullseye. We added this game after submitting the course project, so it does not appear in the videos or the submitted APK. Build the current source and select **Flight Challenge** from the start menu.
+
+1. **Tutorial** teaches the basic controls. To skip it, hold `Space` or the right grip for 1.5 seconds before takeoff.
+2. **Free Flight** gives you unlimited time to explore. Fly through orange gates from either side or practice fine control by collecting coins. Practice totals do not count toward your score. Land back on the launch pad or hold `Enter` or left `X` for 1.5 seconds to move on.
+3. **Score Challenge** starts in first person. Hold `E` or push the right stick up through the countdown to take off. Earn up to 1,000 points based on how many of the 100 coins you collect, how fast you fly and how close you land to the center of the target. After a crash, release the controls to resume at the last checkpoint with a 50-point penalty.
+
+To go straight to the race, **release the button** after skipping the Tutorial, then hold it again for 1.5 seconds before your first Free Flight takeoff. Once you’ve taken off, `Space` and the right grip act as brakes.
+
+Open **Leaderboard** from the start menu to see the five best scores and the total number of completed runs on this device. Tied scores share a rank. If two runs tie for the last slot, the earlier one keeps it. [Scoring and local records](docs/project/development.md#flight-challenge)
+
+- **Enter a name** when prompted. Use up to eight letters (A–Z) or digits. Press `Enter` on PC or select **Save** on the Quest virtual keyboard. Skip to keep the name `PILOT`.
+- **On the results screen**, choose to retry, return to free flight or open the main menu. On PC, click or use `A` and `D` followed by `Enter`. On Quest, point and pull the right trigger, or choose with the left stick and press left `X`.
 
 ## Controls
 

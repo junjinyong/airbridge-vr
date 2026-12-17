@@ -32,7 +32,8 @@ namespace AirBridge.UI
         private RectTransform reticle;
         private MountainChart chart;
         private CameraRain droplets;
-        private SkipPrompt dispatchHold;
+        private SkipPrompt dispatchHold, freeHold;
+        private ChallengeHud challengeHud;
         private FlightCamera cameraView;
         private FlightInput pilot;
         private PilotTransmitter transmitter;
@@ -174,6 +175,7 @@ namespace AirBridge.UI
             Line(reticle,"Horizontal stroke",-14,2,28,4,Color.white);
             Line(reticle,"Vertical stroke",-2,14,4,28,Color.white);
 
+            freeHold=SkipPrompt.Create(canvas,"Free flight skip");
             dispatchHold=SkipPrompt.Create(canvas, "Dispatch hold");
             gameObject.AddComponent<PilotFlightInstruments>().Initialize((RectTransform)canvas,course,presentation,cameraView);
             // Instruments insert the attitude ladder at the back. The lens is behind that too.
@@ -187,6 +189,7 @@ namespace AirBridge.UI
             gateCue = cue.gameObject.AddComponent<TrainingGateCue>();
             gateCue.Bind(hazardCanvas,tutorial.Header,tutorial.Data,inputs.rectTransform,instruments,rateTape,
                 radioDeck,canvas.Find("Aircraft heading") as RectTransform);
+            challengeHud=new ChallengeHud(canvas,player.hands,pilot);
             StationLink=gameObject.AddComponent<PilotStationLink>();
             StationLink.Initialize(course.scenario,cameraView,presentation);
             player.StationLink=StationLink;
@@ -269,6 +272,10 @@ namespace AirBridge.UI
             if (!objective) return;
             dispatchHold.Show(player.DispatchSkipProgress, presentation.IsQuest, course.scenario.Phase == RescuePhase.ListenToReport);
             tutorial.Paint(course.flight,presentation.IsQuest,course.scenario.Options.LargeCaptions);
+            var game = course.flight.Challenge;
+            freeHold.Show(game?.SkipProgress ?? 0,presentation.IsQuest,game?.Phase==ChallengePhase.FreeFlight,
+                presentation.IsQuest ? 225 : 175);
+            challengeHud.Paint(course.flight,presentation.IsQuest);
             PaintLesson();
             if (Time.unscaledTime < nextPaint && paintedPhase == course.scenario.Phase &&
                 paintedFlightState == course.flight.State) return;
@@ -305,7 +312,7 @@ namespace AirBridge.UI
                 flight.AwaitingDeparture || course.DeliveredCount > 0 || player.ResetHeld)
                 return PilotLesson.None;
 
-            if (flight.Practicing) return PilotLesson.None;
+            if (flight.Practicing || flight.InChallenge) return PilotLesson.None;
             if (course.Searching && !practicedDescent && flight.Distance <= 28f && flight.HeightAboveGround < 14f)
             {
                 practicedDescent = pilot.Precision && flight.controller.Command.y < -.02f;
@@ -356,7 +363,7 @@ namespace AirBridge.UI
             PlaceReadouts(phase==RescuePhase.Flying);
             paintedPhase=phase;
             paintedFlightState=flight.State;
-            bool air=phase==RescuePhase.Flying;
+            bool air=phase==RescuePhase.Flying && flight.Challenge?.Phase!=ChallengePhase.Results;
             bool firstReceipt=phase==RescuePhase.WitnessFirstCollection;
             bool observing=firstReceipt || phase is RescuePhase.WitnessCollection or RescuePhase.Complete;
             bool failed=air && flight.State==FlightState.Failed;
@@ -365,17 +372,17 @@ namespace AirBridge.UI
             bool staged=air && flight.AwaitingDeparture;
             LandingMode=air && !failed && !parked && !staged && (flight.Practicing
                 ? flight.Training.Landing
-                : course.Searching && flight.HeightAboveGround<14);
+                : (flight.InChallenge ? flight.LandingCleared && flight.Distance<22 : course.Searching) && flight.HeightAboveGround<14);
             bool showingControls=pilot && (shownLesson!=PilotLesson.None || pilot.Precision || pilot.Braking || pilot.RadioHold > 0f || staged || parked);
             radioOpacity.alpha=showingControls ? .9f : .59f;
             radioHold.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,268f*(pilot ? pilot.RadioHold : 0f));
-            flightClock.gameObject.SetActive((air && !failed && !flight.Practicing) || firstReceipt);
+            flightClock.gameObject.SetActive((air && !failed && !flight.Practicing && !flight.InChallenge) || firstReceipt);
             int seconds=Mathf.CeilToInt(flight.TimeLeft);
             timeValue.text=$"{seconds/60}:{seconds%60:00}";
             Color32 clockTint=seconds<=30 ? Amber : White;
             clockTint.a=seconds<=30 ? (byte)220 : (byte)184;
             timeValue.color=clockTint;
-            PaintResult(flight, failed && !flight.Practicing, phase==RescuePhase.Complete);
+            PaintResult(flight, failed && !flight.Practicing && !flight.InChallenge, phase==RescuePhase.Complete);
             string caption=null;
             string title=phase switch {
                 RescuePhase.ChooseExercise=>"Emergency Drone Center",
@@ -405,7 +412,7 @@ namespace AirBridge.UI
                 RescuePhase.Complete=>"Replay or return to start",
                 _=>"Delivery confirmed"
             };
-            objective.transform.parent.gameObject.SetActive(phase != RescuePhase.ChooseExercise && !flight.Practicing);
+            objective.transform.parent.gameObject.SetActive(phase != RescuePhase.ChooseExercise && !flight.Practicing && !flight.InChallenge);
             objective.text=title;
             int step=observing ? 4 :
                 air && course.Searching ? 3 : air || phase==RescuePhase.PilotBriefing ? 2 : 1;
@@ -441,10 +448,10 @@ namespace AirBridge.UI
                 supplyName.text=prompt;
                 supplyPurpose.text=player.TargetSupplyPurpose;
             }
-            context.gameObject.SetActive(!air && !observing && phase!=RescuePhase.PilotBriefing &&
+            context.gameObject.SetActive(!flight.InChallenge && !air && !observing && phase!=RescuePhase.PilotBriefing &&
                 !inspectingSupply && !string.IsNullOrEmpty(prompt));
             keyPrompt.text=prompt;
-            reticle.gameObject.SetActive(!presentation.IsQuest && !air && !observing && phase is not
+            reticle.gameObject.SetActive(!presentation.IsQuest && !flight.InChallenge && !air && !observing && phase is not
                 (RescuePhase.ChooseExercise or RescuePhase.PilotBriefing));
             map.gameObject.SetActive(air && !failed && !flight.Practicing);
             instruments.gameObject.SetActive(air && !failed);

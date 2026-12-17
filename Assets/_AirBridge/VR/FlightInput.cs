@@ -23,6 +23,8 @@ namespace AirBridge.VR
         public bool Precision => enabled && precision != null && precision.IsPressed();
         public bool ViewHeld => enabled && view != null && view.IsPressed();
         private InputAction radioTrigger, repeatOrder, requestHint;
+        private Keyboard nameKeyboard;
+        internal bool TriggerPressed => radioTrigger != null && radioTrigger.WasPressedThisFrame();
         private float triggerDownAt = -1f;
         private bool hintSent;
         private bool startRequested,resetRequested,viewRequested;
@@ -76,7 +78,23 @@ namespace AirBridge.VR
             // Look, head tracking and reset stay live throughout a lesson. Never queue a
             // button held over the instructor's last word as the next piloting action.
             var lesson = mission.Training;
-            ReadChaseStick();
+            bool naming = mission.Challenge?.EnteringName == true;
+            SetNameKeyboard(naming && !cameraView.UsesHeadTracking ? Keyboard.current : null);
+            if (nameKeyboard != null)
+            {
+                if (nameKeyboard.backspaceKey.wasPressedThisFrame) mission.Challenge.TypeName('\b');
+                if (nameKeyboard.numpadEnterKey.wasPressedThisFrame) startRequested=true;
+            }
+            if (!naming) ReadChaseStick();
+            if (mission.InChallenge && mission.Challenge.ReadInput(this,start.IsPressed(),startRequested))
+            {
+                keyDirection = 0;
+                viewRequested = startRequested = false;
+                mission.controller.ActiveBrake = false;
+                mission.controller.Command = Vector3.zero;
+                mission.controller.YawCommand = 0;
+                return;
+            }
             if (lesson?.ControlsLocked == true)
             {
                 keyDirection = 0;
@@ -114,8 +132,8 @@ namespace AirBridge.VR
                     lesson.Retry();
                     return;
                 }
-                if (rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
-                mission.BeginFlight();
+                if (!mission.InChallenge && rescueScenario && rescueScenario.TryReleaseFirstKit()) return;
+                if (!mission.InChallenge) mission.BeginFlight();
             }
             ReadRadio();
             if (lesson?.ControlsLocked == true) return; // Radio playback took control this frame.
@@ -126,10 +144,23 @@ namespace AirBridge.VR
             float scale=precision.IsPressed()?0.2f:1f;
             if (mission.AwaitingLift)
                 mission.ReadLaunch(height.ReadValue<float>(), braking || stickReserved || mission.Training.Transferring);
-            mission.ResumeAfterDelivery(lift);
+            if (!mission.InChallenge) mission.ResumeAfterDelivery(lift);
             mission.controller.ActiveBrake = braking && mission.CanPilot && mission.controller.Running;
             mission.controller.Command=mission.CanPilot && !braking?new Vector3(horizontal.x,lift,horizontal.y)*scale:Vector3.zero;
             mission.controller.YawCommand = ReadTurn() * scale;
+        }
+
+        private void SetNameKeyboard(Keyboard keyboard)
+        {
+            if (nameKeyboard==keyboard) return;
+            if (nameKeyboard!=null) nameKeyboard.onTextInput-=TypeName;
+            nameKeyboard=keyboard;
+            if (nameKeyboard!=null) nameKeyboard.onTextInput+=TypeName;
+        }
+
+        private void TypeName(char c)
+        {
+            if (!char.IsControl(c)) mission.Challenge?.TypeName(c);
         }
 
         private void ReadChaseStick()
@@ -187,7 +218,7 @@ namespace AirBridge.VR
         private void ReadRadio()
         {
             var radio = rescueScenario ? rescueScenario.mountain?.Radio : null;
-            if (!radio || mission.State != FlightState.Flying || !mission.controller.Running)
+            if (mission.InChallenge || !radio || mission.State != FlightState.Flying || !mission.controller.Running)
             {
                 triggerDownAt = -1f;
                 return;
@@ -215,6 +246,7 @@ namespace AirBridge.VR
         }
         private void OnDisable()
         {
+            SetNameKeyboard(null);
             keyDirection = 0;
             stickReserved = false;
             foreach(var a in new[]{move,height,yaw,pitch,look,freeLook,roll,centerView,orbitModifier,precision,brake,start,reset,view,radioTrigger,repeatOrder,requestHint})a?.Dispose();
