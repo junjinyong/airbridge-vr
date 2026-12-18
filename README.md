@@ -205,7 +205,9 @@ PC의 `↑`와 `↓`는 1인칭에서 시선을 위아래로 움직이고, 3인�
 
 ## 공로
 
-서울대학교 공과대학 5조 · [프로젝트 수행계획서](docs/project/proposal.pdf)
+서울대학교 공과대학 5조
+
+[수행계획서](docs/project/proposal.pdf) · [최종 결과보고서](docs/project/report.pdf) · [기말 발표자료](docs/project/slides.pdf) · [제출 기록과 평가 기준](docs/project/evaluation.md)
 
 | 이름 | 학번 | 소속 |
 | --- | --- | --- |

@@ -32,11 +32,13 @@ For academic constraints use the course PDFs; for actual behavior use code/tests
 | [Data guide](data/README.md) | Contributors / Korean-English | Downloading, converting, or regenerating geographic data |
 | [Data notices](data/NOTICE.md), [art notices](Assets/_AirBridge/Environment/AssetPreview/ThirdParty/NOTICE.md), [flight controller notice](Assets/_AirBridge/Drone/ThirdParty/UnityDroneControl/NOTICE.md), [bundled credits](Assets/StreamingAssets/AirBridgeLicenses/) | Redistributors/maintainers / English | Using or redistributing geographic inputs, third-party art or code, builds, or captures |
 | [Workflow profiling](docs/project/workflow-profiling.md) | Contributors / Korean-English | Measuring/diagnosing development latency; substantial Unity work uses its command-timing procedure |
-| [Proposal](docs/project/proposal.pdf) | Team / original reference | Planning mission scope or revising its baseline |
-| [Evaluation and handoff](docs/project/evaluation.md), [evaluation notice](docs/project/evaluation.pdf) | Team / Korean | Final deliverables, Windows archive, presentation or exhibition. Use the latest notice for schedule changes, the course brief for submission formats and the team's TA clarifications for on-site roles. Keep suggestions separate from requirements. |
-| [Course project](docs/course/project.pdf), [syllabus](docs/course/syllabus.pdf), [orientation](docs/course/orientation.pdf) | Team / original references | Academic scope, deliverables, deadlines, or course constraints |
+| [Proposal](docs/project/proposal.pdf) | Team / Korean | Comparing the initial training goals with the implemented mission |
+| [Final report](docs/project/report.pdf), [presentation slides](docs/project/slides.pdf) | Team / Korean | Reviewing the delivery simulator, team roles and tests at submission, before Flight Challenge |
+| [Course materials and submission record](docs/project/evaluation.md), [evaluation notice](docs/project/evaluation.pdf) | Team / Korean | Locating videos, checking the rubric and final schedule, or distinguishing the submitted APK from later builds |
+| [Project brief](docs/course/project.pdf), [syllabus](docs/course/syllabus.pdf), [orientation](docs/course/orientation.pdf) | Team / Korean | Checking course scope and submission formats. The orientation cover says spring but its schedule runs September–December. Use the evaluation notice for final dates. |
+| [Fall 2025 orientation](docs/course/archive/orientation-2025-fall.pdf), [equipment and studio rentals](docs/course/archive/rentals-2025-fall.pdf), [Spring 2026 orientation](docs/course/archive/orientation-2026-spring.pdf) | Team / Korean | Historical context only when comparing past semesters |
 
-Preserve original reference materials. For team credits use the [corrected roster](README.md#공로) because the proposal contains a student ID typo. Mark proposed requirements explicitly until the team accepts them.
+Preserve original reference materials. Mark proposed requirements explicitly until the team accepts them.
 
 ## Working with people and the shared Editor
 
