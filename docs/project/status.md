@@ -1,12 +1,12 @@
 # AirBridge implementation and validation
 
-**Solgae Village · 17 December 2026.** The submitted [TutorialHud APK](#device-artifact-provenance) covers the 119 delivery mission. The current [Flight Challenge build](#flight-challenge) also offers free flight and a scored race. The Linux demo passed a manual playtest. The same gameplay code launched on Quest 3. Full headset gameplay checks, performance measurements and Windows playback remain open.
+**Solgae Village.** The [course report, slides and recordings](evaluation.md#프로젝트-자료) cover the 119 delivery mission in the submitted [TutorialHud APK](#device-artifact-provenance). The later [Flight Challenge build](#flight-challenge) also offers free flight and a scored race. That build passed a Linux playtest and launched on Quest 3. A full headset playtest of the race, performance measurements and Windows playback remain unverified.
 
 [Controls and setup](development.md#구조-임무-데모) · [Build identity](#device-artifact-provenance) · [Quest checklist](#preflight-and-flight-checks-requiring-a-headset) · [Open requirements](requirements-review.md#남아-있는-일)
 
 ## Current milestone
 
-**Open `RescueMission` for the exhibition.** The fixed scenario trains a 119 drone operator to select cargo, navigate a mountain pass and confirm two deliveries. Use the [feature checklist](requirements-review.md#솔개마을-후속-작업) to locate source and tests, the [runtime map](architecture.md#mountain-exhibition) to trace state changes and the [flight plan](part2-plan.md#acceptance-checks) to check expected behavior.
+**Open `RescueMission` and select Start Mission** to train as a 119 drone operator. Use the [feature checklist](requirements-review.md#솔개마을-후속-작업) to locate source and tests, the [runtime map](architecture.md#mountain-exhibition) to trace state changes and the [flight plan](part2-plan.md#acceptance-checks) to check expected behavior.
 
 | Mission stage | What the operator can do |
 | --- | --- |
@@ -92,6 +92,6 @@ Use the [cable-free handoff and feedback checklist](development.md#quest-검증-
 
 ## Next work
 
-- For the [course handoff](evaluation.md), keep the submitted APK separate from any new Challenge build, verify room casting and check the [Windows archive](development.md#windows-보관본) on Windows. Keep the team's submission report separate from independent receipt confirmation.
+- Verify the [Windows build](development.md#windows-보관본) on a Windows PC before claiming desktop support beyond Linux.
 - Use the [headset checklist](#preflight-and-flight-checks-requiring-a-headset) for changes affecting stereo layout, tracking, comfort or performance.
 - Open scope includes free inventory selection, load-dependent energy use, battery depletion behavior and reviewed first-aid guidance. [Requirements and deferred proposals](requirements-review.md#남아-있는-일)

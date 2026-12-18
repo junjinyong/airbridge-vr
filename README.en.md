@@ -205,14 +205,16 @@ Respect contributors of all backgrounds and experience levels. Base reviews on t
 
 ## Credits
 
-Team 5, College of Engineering, Seoul National University · [Project proposal](docs/project/proposal.pdf)
+Team 5, College of Engineering, Seoul National University
+
+[Project proposal](docs/project/proposal.pdf) · [Final report](docs/project/report.pdf) · [Presentation slides](docs/project/slides.pdf) · [Submission record and grading criteria](docs/project/evaluation.md)
 
 | Name | Student ID | Department |
 | --- | --- | --- |
-| 고현수 (team lead) | 2021-16746 | Mechanical Engineering |
-| 전진용 | 2021-11566 | Computer Science and Engineering |
-| 김기웅 | 2022-18165 | Computer Science and Engineering |
-| 이윤서 | 2024-13731 | Aerospace Engineering |
+| Hyunsu Go (team lead) | 2021-16746 | Mechanical Engineering |
+| Jinyong Jun | 2021-11566 | Computer Science and Engineering |
+| Kiwoong Kim | 2022-18165 | Computer Science and Engineering |
+| Yunseo Lee | 2024-13731 | Aerospace Engineering |
 
 ## License
 

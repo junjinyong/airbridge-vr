@@ -4,7 +4,7 @@
 
 1. [저장소](https://github.com/junjinyong/airbridge-vr)를 clone합니다. PR을 검토할 때는 해당 작업 브랜치를 먼저 선택합니다.
 2. Unity Hub에서 **6000.3.24f1 LTS**를 설치하고 **Add project from disk**로 `Assets`, `Packages`, `ProjectSettings`가 있는 저장소 루트를 엽니다. 팀이 사용하는 버전은 [ProjectVersion.txt](../../ProjectSettings/ProjectVersion.txt), 패키지는 [manifest](../../Packages/manifest.json)와 [lockfile](../../Packages/packages-lock.json)에 있습니다.
-3. 임포트와 컴파일이 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택합니다. **Play → Game 뷰 → Start Mission**으로 시작합니다. 종료하려면 Editor 상단의 Play 버튼을 다시 누릅니다.
+3. 임포트와 컴파일이 끝나면 **AirBridge → Rescue Mission → Open Full Demo**를 선택하고 **Play**를 누릅니다. Game 뷰에서 [기말 프로젝트](evaluation.md#프로젝트-자료)를 체험하려면 **Start Mission**, 자유비행과 점수 도전을 하려면 **Flight Challenge**를 선택합니다. 종료하려면 Editor 상단의 Play 버튼을 다시 누릅니다.
 4. Quest용 APK를 빌드할 때는 같은 Editor 설치에 **Android Build Support**, **Android SDK & NDK Tools**, **OpenJDK**를 추가합니다. 노트북에서 Play만 할 때에는 이 모듈과 헤드셋, Python, CLI 없이도 진행할 수 있습니다.
 
 처음 열 때 Unity가 패키지를 내려받고 `Library/`를 생성합니다. 원본 지도나 음성 합성 도구는 데이터를 다시 만들 때만 쓰입니다.
@@ -278,7 +278,7 @@ bash tools/workflow/sync_quest.sh "$QUEST_COPY" --apply &&
 
 ### Windows 보관본
 
-[평가 안내와 조교 답변](evaluation.md#두-실행본의-용도)에 따라 Windows에서 별도로 실행 가능한 보관본을 준비합니다. 이 저장소의 [전시용 빌드 메뉴](../../Assets/_AirBridge/Editor/FlightBuild.cs)는 Linux와 Android를 지원합니다. 아래는 **Windows에서 검증할 절차**입니다.
+[수업에서 요청한 보관본](evaluation.md#두-실행본의-용도)은 헤드셋 없이 실행하는 Windows 빌드입니다. [프로젝트 빌드 메뉴](../../Assets/_AirBridge/Editor/FlightBuild.cs)는 Linux와 Android를 지원하므로 Windows에서는 아래 절차를 사용합니다. **Windows에서의 실행은 아직 검증하지 않았습니다.**
 
 1. 팀에서 정한 APK와 같은 버전의 소스·에셋으로 시작합니다. [빌드 기록](status.md#device-artifact-provenance)에서 검증한 대상을 확인하고, APK를 만든 뒤 추가된 변경이 있다면 두 플랫폼에서 다시 확인할 범위를 기록합니다.
 2. Unity **6000.3.24f1**에서 **File → Build Profiles**를 열고 Windows용 프로필을 만듭니다. 일반 PC용으로는 x86-64를 권장합니다. 이 프로필에서 **Add Settings → Scene List**를 추가하고 [RescueMission.unity](../../Assets/_AirBridge/Scenes/RescueMission.unity)만 활성화합니다. [공용 씬 목록](../../ProjectSettings/EditorBuildSettings.asset)의 첫 씬은 초기 실험용 `WorkflowDemo`입니다. 공용 순서는 유지하세요. [Unity의 프로필별 씬 목록](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profile-scene-list)
@@ -400,7 +400,7 @@ printf '%s\n' "$local_hash"
 
 #### 제출용 영상 녹화하기
 
-[과제 안내 4쪽](../course/project.pdf#page=4)은 시연 영상에 Quest 자체 녹화 또는 Oculus Link를 이용한 Unity Game 뷰 녹화를 안내합니다. 이 프로젝트에서는 Quest 자체 녹화를 권합니다. 발표 영상과 시연 영상은 별도 MP4입니다. [분량·제출처와 추천 구성](evaluation.md)
+[과제 안내 4쪽](../course/project.pdf#page=4)은 Quest 자체 녹화와 Oculus Link를 이용한 Unity Game 뷰 녹화를 제시합니다. 팀은 Quest에서 시연 영상을 녹화했습니다. [발표·시연 영상](evaluation.md#프로젝트-자료)과 [분량 기준](evaluation.md#수업-기준과-일정)을 참고하세요.
 
 제출용 권장값은 **가로 1920 × 1080, 20 Mbps**입니다. 헤드셋의 **Camera → 카메라 설정 → 동영상 화면 비율 → 가로(16:9)**를 선택합니다. **설정 더 보기 → 동영상 압축 품질**에서 **20 Mbps**를 고른 뒤 **Camera → Record video**로 녹화합니다. 파일을 옮길 때는 USB로 연결해 헤드셋에서 파일 접근을 승인하고, 노트북의 파일 탐색기에서 `Oculus/Videoshots/`를 엽니다. macOS에서는 MVDH의 File Manager를 사용할 수 있습니다. [Quest 카메라 설정](https://www.meta.com/ko-kr/help/quest/2514032915451395/) · [Meta 녹화·전송 가이드](https://developers.meta.com/vr/resources/video-capture-mr-vr/)
 
